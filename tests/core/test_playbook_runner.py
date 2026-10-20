@@ -7,7 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from regis.core.application.playbook_runner import run_playbooks, validate_report
+from regis.core.application.playbook_runner import (
+    SCHEMAS_BASE_URI,
+    run_playbooks,
+    validate_report,
+)
 from regis.core.domain.errors import PlaybookError
 
 _REPORT = json.loads(
@@ -45,3 +49,22 @@ def test_run_playbooks_unknown_path_raises_playbook_error():
 def test_validate_report_raises_playbook_error_on_invalid():
     with pytest.raises(PlaybookError):
         validate_report({"not": "a regis report"})
+
+
+def test_schema_ids_share_the_registered_base_uri():
+    """A schema ``$id`` on GitHub and ``SCHEMAS_BASE_URI`` must move together."""
+    schemas = Path(__file__).parents[2] / "regis" / "schemas"
+    github_ids = {
+        path.relative_to(schemas).as_posix(): schema_id
+        for path in schemas.rglob("*.json")
+        if (
+            schema_id := json.loads(path.read_text(encoding="utf-8")).get("$id", "")
+        ).startswith("https://raw.githubusercontent.com/")
+    }
+    assert github_ids, "no GitHub-hosted $id found under regis/schemas"
+    stray = {
+        rel: schema_id
+        for rel, schema_id in github_ids.items()
+        if not schema_id.startswith(SCHEMAS_BASE_URI)
+    }
+    assert not stray, f"$id outside {SCHEMAS_BASE_URI}: {stray}"
