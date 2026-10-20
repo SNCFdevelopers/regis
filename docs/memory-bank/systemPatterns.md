@@ -111,7 +111,9 @@ ignorés. `--no-cov` désactive les deux gates.
   tracked, and internal Markdown links (lychee, offline).
 - **`release.yml`**: release-please on `main`; when a release is cut, builds each variant from
   `.github/images.json`, pushes to GHCR with buildx provenance (`mode=max`) and SBOM, signs
-  keyless with cosign, and smoke-tests the published image.
+  keyless with cosign, and smoke-tests the published image. A manual `workflow_dispatch` runs only
+  the `resign` job: it re-signs the given digests of `ghcr.io/<owner>/<repo>` without building, from
+  `main` only, so the signature keeps the release identity (`release.yml@refs/heads/main`).
 - **GitHub App**: workflows that write use the `oci-ci-ttc` app through
   `actions/create-github-app-token` (`client-id: ${{ secrets.CI_APP_CLIENT_ID }}` and
   `CI_APP_PRIVATE_KEY`), each with a token scoped to what it needs. Never use `GITHUB_TOKEN`
