@@ -19,6 +19,12 @@ import jsonschema
 
 from regis.core.domain.errors import PlaybookError
 
+# Base of the published schema ``$id``; every GitHub-hosted ``$id`` under
+# ``regis/schemas`` must start with it (tests/core/test_playbook_runner.py).
+SCHEMAS_BASE_URI = (
+    "https://raw.githubusercontent.com/trivoallan/regis/main/regis/schemas/"
+)
+
 
 def run_playbooks(
     playbook_paths: tuple[str, ...],
@@ -132,7 +138,7 @@ def validate_report(report: dict[str, Any]) -> None:
     schemas_dir = resources.files("regis.schemas")
     registry: Any = Registry()
     report_schema = None
-    base_uri = "https://raw.githubusercontent.com/trivoallan/regis/main/regis/schemas/"
+    base_uri = SCHEMAS_BASE_URI
 
     def _get_all_schemas(node: Any, prefix: str = "") -> list[tuple[str, Any]]:
         found = []
