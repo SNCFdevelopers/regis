@@ -5,9 +5,9 @@
 <!-- trio:begin -->
 > **regis** says whether. **knock** does. **uske** beats time, and records.
 
-Together they form an admission gate for container images. [knock](https://github.com/trivoallan/knock)
-plans every import, update or rebuild; [regis](https://github.com/trivoallan/regis) judges each image
-against a declarative playbook; knock applies only what was accepted; [uske](https://github.com/trivoallan/uske)
+Together they form an admission gate for container images. [knock](https://github.com/SNCFdevelopers/knock)
+plans every import, update or rebuild; [regis](https://github.com/SNCFdevelopers/regis) judges each image
+against a declarative playbook; knock applies only what was accepted; [uske](https://github.com/SNCFdevelopers/uske)
 runs this screening on a schedule and records every decision.
 
 ```mermaid
@@ -55,7 +55,7 @@ flowchart LR
 Run it with Docker against a public image:
 
 ```bash
-docker run --rm -v "$PWD:/out" ghcr.io/trivoallan/regis analyze alpine:latest --evaluate --html -D /out
+docker run --rm -v "$PWD:/out" ghcr.io/sncfdevelopers/regis analyze alpine:latest --evaluate --html -D /out
 ```
 
 Open `report.html`: the verdict, each rule that passed or failed, and the facts behind it. Next,

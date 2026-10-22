@@ -11,7 +11,7 @@ include:
   - remote: "https://raw.githubusercontent.com/trivoallan/regis-gitlab/v1/templates/regis-mr.yml"
 
 variables:
-  REGIS_IMAGE: ghcr.io/trivoallan/regis:latest
+  REGIS_IMAGE: ghcr.io/sncfdevelopers/regis:latest
   REGIS_PLAYBOOK: playbook.yaml
 ```
 

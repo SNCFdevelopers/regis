@@ -171,7 +171,7 @@ jobs:
           mkdir -p reports
           docker run --rm \
             -v "$PWD/reports:/home/regis/reports" \
-            ghcr.io/trivoallan/regis:latest \
+            ghcr.io/sncfdevelopers/regis:latest \
             analyze ghcr.io/${{ github.repository }}:latest \
               --auth ghcr.io=${{ github.actor }}:${{ secrets.GITHUB_TOKEN }} \
               --html \
@@ -246,7 +246,7 @@ regis analyze <image-url> --auth ghcr.io=<username>:<token>
 By default, `regis` uses its built-in evaluation logic. For standardized security enforcement, you can point to the project's recommended security playbook.
 
 ```bash
-regis analyze <image-url> --playbook https://raw.githubusercontent.com/trivoallan/regis/main/regis/playbooks/default/playbook.yaml
+regis analyze <image-url> --playbook https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/playbooks/default/playbook.yaml
 ```
 
 > [!TIP]

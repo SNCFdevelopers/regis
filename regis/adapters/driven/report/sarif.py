@@ -12,7 +12,7 @@ import hashlib
 import json
 from typing import Any
 
-DOCS_BASE = "https://github.com/trivoallan/regis/blob/main/docs/reference/rules"
+DOCS_BASE = "https://github.com/SNCFdevelopers/regis/blob/main/docs/reference/rules"
 
 # Regis level -> (SARIF level, security-severity). security-severity buckets in
 # GitHub: >=9.0 Critical, 7.0-8.9 High, 4.0-6.9 Medium, <4.0 Low.
@@ -176,7 +176,7 @@ def build_sarif(
                 "tool": {
                     "driver": {
                         "name": "Regis",
-                        "informationUri": "https://github.com/trivoallan/regis",
+                        "informationUri": "https://github.com/SNCFdevelopers/regis",
                         "version": str(report.get("version", "")),
                         "rules": descriptors,
                     }

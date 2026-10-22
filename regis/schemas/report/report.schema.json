@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/trivoallan/regis/main/regis/schemas/report/report.schema.json",
+  "$id": "https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/report/report.schema.json",
   "title": "report",
   "description": "Final report envelope produced by regis, containing request metadata and analyzer results.",
   "type": "object",

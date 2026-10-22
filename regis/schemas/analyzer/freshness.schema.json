@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/trivoallan/regis/main/regis/schemas/analyzer/freshness.schema.json",
+  "$id": "https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/analyzer/freshness.schema.json",
   "title": "freshness.output",
   "description": "Image age and delta versus latest tag.",
   "type": "object",

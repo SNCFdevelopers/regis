@@ -25,7 +25,7 @@ When you run `regis`, it requires certain external binaries depending on which a
 
 3. **Using Docker** is the easiest path—the official image comes pre-packaged with all dependencies:
    ```bash
-   docker run --rm ghcr.io/trivoallan/regis analyze nginx:latest
+   docker run --rm ghcr.io/sncfdevelopers/regis analyze nginx:latest
    ```
 
 ## Registry Authentication Errors
@@ -182,7 +182,7 @@ Yes. Regis is designed for CI/CD. Use Docker for simplicity:
 ```bash
 docker run --rm \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  ghcr.io/trivoallan/regis analyze myimage:latest --html
+  ghcr.io/sncfdevelopers/regis analyze myimage:latest --html
 ```
 
 Then collect the generated `report.html` (and `report.json`) as a CI artifact. See the [GitHub](./integrations/github.md) and [GitLab](./integrations/gitlab.md) integration guides for more details.

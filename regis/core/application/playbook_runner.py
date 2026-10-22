@@ -22,7 +22,7 @@ from regis.core.domain.errors import PlaybookError
 # Base of the published schema ``$id``; every GitHub-hosted ``$id`` under
 # ``regis/schemas`` must start with it (tests/core/test_playbook_runner.py).
 SCHEMAS_BASE_URI = (
-    "https://raw.githubusercontent.com/trivoallan/regis/main/regis/schemas/"
+    "https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/"
 )
 
 

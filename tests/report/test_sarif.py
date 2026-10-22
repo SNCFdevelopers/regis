@@ -299,5 +299,5 @@ def test_houba_ingestion_profile_contract():
 def test_help_uri_points_to_the_rule_page_on_github():
     assert (
         DOCS_BASE
-        == "https://github.com/trivoallan/regis/blob/main/docs/reference/rules"
+        == "https://github.com/SNCFdevelopers/regis/blob/main/docs/reference/rules"
     )
