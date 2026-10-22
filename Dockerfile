@@ -137,10 +137,10 @@ FROM python:3.14-alpine@sha256:9e9fde4d32eedce0b661d9ab91e826b62dddf28e928c230ec
 
 LABEL org.opencontainers.image.title="regis" \
       org.opencontainers.image.description="Regis — Slim variant (scanners lazy-loaded at first use)." \
-      org.opencontainers.image.url="https://github.com/trivoallan" \
-      org.opencontainers.image.source="https://github.com/trivoallan/regis" \
-      org.opencontainers.image.documentation="https://github.com/trivoallan/regis/tree/main/docs" \
-      org.opencontainers.image.vendor="trivoallan" \
+      org.opencontainers.image.url="https://github.com/SNCFdevelopers" \
+      org.opencontainers.image.source="https://github.com/SNCFdevelopers/regis" \
+      org.opencontainers.image.documentation="https://github.com/SNCFdevelopers/regis/tree/main/docs" \
+      org.opencontainers.image.vendor="SNCFdevelopers" \
       org.opencontainers.image.authors="trivoallan" \
       org.opencontainers.image.licenses="Apache-2.0"
 
@@ -180,10 +180,10 @@ FROM python:3.14-alpine@sha256:9e9fde4d32eedce0b661d9ab91e826b62dddf28e928c230ec
 
 LABEL org.opencontainers.image.title="regis" \
       org.opencontainers.image.description="Regis — Full variant (all scanners baked)." \
-      org.opencontainers.image.url="https://github.com/trivoallan" \
-      org.opencontainers.image.source="https://github.com/trivoallan/regis" \
-      org.opencontainers.image.documentation="https://github.com/trivoallan/regis/tree/main/docs" \
-      org.opencontainers.image.vendor="trivoallan" \
+      org.opencontainers.image.url="https://github.com/SNCFdevelopers" \
+      org.opencontainers.image.source="https://github.com/SNCFdevelopers/regis" \
+      org.opencontainers.image.documentation="https://github.com/SNCFdevelopers/regis/tree/main/docs" \
+      org.opencontainers.image.vendor="SNCFdevelopers" \
       org.opencontainers.image.authors="trivoallan" \
       org.opencontainers.image.licenses="Apache-2.0"
 

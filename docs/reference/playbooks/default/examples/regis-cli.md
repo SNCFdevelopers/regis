@@ -3,7 +3,7 @@
 ## Command
 
 ```bash
-uv run regis analyze ghcr.io/trivoallan/regis:0.18.0 --evaluate --html --output-dir reports/regis
+uv run regis analyze ghcr.io/sncfdevelopers/regis:0.18.0 --evaluate --html --output-dir reports/regis
 ```
 
 ## Playbook used

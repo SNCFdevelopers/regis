@@ -15,7 +15,8 @@ on:
 permissions:
   contents: read
 
-concurrency: release
+# Un groupe ne garde qu'un run en attente : la re-signature a le sien, pour ne jamais annuler une release en attente.
+concurrency: ${{ github.event_name == 'workflow_dispatch' && 'resign' || 'release' }}
 
 jobs:
   release-please:

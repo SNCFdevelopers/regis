@@ -521,7 +521,7 @@ This command will prompt you for basic information (name, slug, etc.) and genera
 The following example shows a minimal valid playbook definition:
 
 ```yaml
-# yaml-language-server: $schema=https://raw.githubusercontent.com/trivoallan/regis/main/regis/schemas/playbook/v1alpha1/playbook.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/playbook/v1alpha1/playbook.schema.json
 apiVersion: regis.io/v1alpha1
 kind: Playbook
 metadata:

@@ -9,7 +9,7 @@
 The easiest way to use `regis` without managing local dependencies is to use the official Docker image. It comes pre-packaged with regctl, grype, syft, trufflehog, Hadolint, and Dockle.
 
 ```bash
-docker run --rm ghcr.io/trivoallan/regis --help
+docker run --rm ghcr.io/sncfdevelopers/regis --help
 ```
 
 ### Local Installation
@@ -30,7 +30,7 @@ The requirements depend on whether you use the Docker image or install the tool 
 Install the `regis` CLI from source with **[uv](https://docs.astral.sh/uv/)**:
 
 ```bash
-uv tool install git+https://github.com/trivoallan/regis.git
+uv tool install git+https://github.com/SNCFdevelopers/regis.git
 ```
 
 > [!TIP]

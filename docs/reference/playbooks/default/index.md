@@ -113,13 +113,13 @@ regis analyze alpine:latest -s -D reports/alpine
 
 ### Benchmark: `regis`
 
-Finally, we analyze [regis](https://github.com/trivoallan/regis) itself. As a tool designed to enforce security, its own image is built following all the "Gold Standard" practices: minimal base image, no vulnerabilities, and full provenance.
+Finally, we analyze [regis](https://github.com/SNCFdevelopers/regis) itself. As a tool designed to enforce security, its own image is built following all the "Gold Standard" practices: minimal base image, no vulnerabilities, and full provenance.
 
 > [!TIP]
 > Run this analysis yourself with the [default playbook](../../../../regis/playbooks/default/playbook.yaml), then open `reports/regis/report.html`:
 >
 > ```bash
-> regis analyze ghcr.io/trivoallan/regis:latest -s -D reports/regis
+> regis analyze ghcr.io/sncfdevelopers/regis:latest -s -D reports/regis
 > ```
 
 - **100% Mandatory Compliance**: Passes all critical checks (`no-root`, `cve-critical`, `registry-domain-whitelist`).
@@ -159,7 +159,7 @@ The default playbook automatically generates a security evidence document for Me
 
 | Template                                                                       | Condition                                                                                                   |
 | :----------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `https://github.com/trivoallan/regis` (dir: `regis/cookiecutters/mr-evidence`) | Always generated (no condition). Outputs a `SECURITY_EVIDENCE.md` file in the `.regis-evidence/` directory. |
+| `https://github.com/SNCFdevelopers/regis` (dir: `regis/cookiecutters/mr-evidence`) | Always generated (no condition). Outputs a `SECURITY_EVIDENCE.md` file in the `.regis-evidence/` directory. |
 
 > [!TIP]
 > For more information on how to define your own compliance rules, see the [Playbooks](../../../concepts/playbooks.md) guide.

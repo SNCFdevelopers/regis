@@ -31,7 +31,7 @@ Layout: `<cache>/<tool>/<version>/linux-<arch>/<tool>`.
 
 Two options:
 
-1. **Pull the full image** — `ghcr.io/trivoallan/regis:latest-full` bakes all scanners in (≈ 484 MB). Use this when the build environment cannot reach `github.com/releases`.
+1. **Pull the full image** — `ghcr.io/sncfdevelopers/regis:latest-full` bakes all scanners in (≈ 484 MB). Use this when the build environment cannot reach `github.com/releases`.
 2. **Configure a local mirror** — set `REGIS_TOOLS_MIRROR` to a base URL serving `<mirror>/<tool>/<version>/<tool>_<version>_linux_<arch>{ext}`. The lazy fetcher consults the mirror instead of GitHub.
 
 ## Environment variables
@@ -58,7 +58,7 @@ When the `cosign` binary is on `$PATH` and the manifest declares an issuer/ident
     key: regis-tools-${{ hashFiles('regis/tools/manifest.yaml') }}
 - run: |
     docker run -v "$HOME/.cache/regis:/home/regis/.cache/regis" \
-      ghcr.io/trivoallan/regis:latest analyze $IMAGE
+      ghcr.io/sncfdevelopers/regis:latest analyze $IMAGE
 ```
 
 ### GitLab CI
@@ -70,7 +70,7 @@ cache:
   paths: [.regis-cache/]
 script:
   - docker run -v "$PWD/.regis-cache:/home/regis/.cache/regis" \
-    ghcr.io/trivoallan/regis:latest analyze $IMAGE
+    ghcr.io/sncfdevelopers/regis:latest analyze $IMAGE
 ```
 
 ## Image variants
@@ -83,7 +83,7 @@ script:
 Both run as `regis:1001`. To debug the slim image, use Alpine's bundled BusyBox shell:
 
 ```bash
-docker run --rm -it --entrypoint /bin/sh ghcr.io/trivoallan/regis:latest
+docker run --rm -it --entrypoint /bin/sh ghcr.io/sncfdevelopers/regis:latest
 ```
 
 ## For maintainers

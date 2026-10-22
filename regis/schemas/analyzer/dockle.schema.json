@@ -1,5 +1,5 @@
 {
-  "$id": "https://raw.githubusercontent.com/trivoallan/regis/main/regis/schemas/analyzer/dockle.schema.json",
+  "$id": "https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/analyzer/dockle.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "dockle.output",
   "type": "object",
