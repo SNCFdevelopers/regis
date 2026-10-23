@@ -20,7 +20,8 @@ def resolve_credentials(
 
     Order of precedence:
     1. CLI-provided auth overrides (--auth flag)
-    2. Domain-specific env vars (e.g., REGIS_AUTH_REGISTRY_EXAMPLE_COM_USERNAME)
+    2. Domain-specific env vars (e.g., REGIS_AUTH_REGISTRY_EXAMPLE_COM_USERNAME,
+       host encoded by ``_env_host``)
     3. DOCKER_AUTH_CONFIG (JSON string)
     4. Docker Hub fallbacks (DOCKER_HUB_* / DOCKER_* env vars)
     5. Global env vars (REGIS_USERNAME / REGIS_PASSWORD), only for the
@@ -55,7 +56,7 @@ def resolve_credentials(
 
     # 2. Check domain-specific environment variables
     for alias in sorted(aliases):
-        env_domain = alias.upper().replace(".", "_").replace(":", "_").replace("-", "_")
+        env_domain = _env_host(alias)
         domain_user: str | None = os.environ.get(f"REGIS_AUTH_{env_domain}_USERNAME")
         domain_pass: str | None = os.environ.get(f"REGIS_AUTH_{env_domain}_PASSWORD")
         if domain_user and domain_pass:
@@ -121,6 +122,17 @@ def resolve_credentials(
         logger.debug("Failed to read ~/.docker/config.json: %s", e)
 
     return None, None
+
+
+def _env_host(host: str) -> str:
+    """Encode a registry host as an environment-variable fragment, injectively.
+
+    Hostnames never contain ``_``, so runs of underscores are unambiguous:
+    ``.`` → ``_``, ``-`` → ``__``, ``:`` → ``___``. ``harbor-corp.io`` (which
+    anyone can register) therefore never reads the variables meant for
+    ``harbor.corp.io``.
+    """
+    return host.upper().replace("-", "__").replace(":", "___").replace(".", "_")
 
 
 def _extract_from_docker_config(

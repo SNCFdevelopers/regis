@@ -3,26 +3,30 @@ import logging
 import os
 from unittest.mock import MagicMock, patch
 
+import pytest
 from click.testing import CliRunner
 
 from regis.adapters.driven.registry.client import RegistryClient
 from regis.adapters.driving.cli.cli import main
 
 
-def _token_request(realm: str, username: str = "u", password: str = "p"):
-    """Drive one 401 → token → 200 round trip; return the token request's call."""
+def _challenge(header: str, registry: str = "harbor.example") -> MagicMock:
+    """Drive one 401 → token → 200 round trip; return the mocked session."""
     with patch("regis.adapters.driven.registry.client.requests.Session") as session_cls:
         session = session_cls.return_value
         resp_401 = MagicMock(status_code=401)
-        resp_401.headers = {"WWW-Authenticate": f'Bearer realm="{realm}",service="s"'}
+        resp_401.headers = {"WWW-Authenticate": header}
         resp_200 = MagicMock(status_code=200)
         resp_200.json.return_value = {}
         session.request.side_effect = [resp_401, resp_200]
         session.get.return_value.json.return_value = {"token": "t"}
-        RegistryClient(
-            "harbor.example", "o/r", username=username, password=password
-        ).list_tags()
-    return session.get.call_args
+        RegistryClient(registry, "o/r", username="u", password="p").list_tags()
+    return session
+
+
+def _token_request(realm: str):
+    """Return the token request issued after a Bearer challenge naming *realm*."""
+    return _challenge(f'Bearer realm="{realm}",service="s"').get.call_args
 
 
 class TestRegistryAuth:
@@ -288,6 +292,41 @@ class TestRegistryAuth:
             call = _token_request("http://harbor.example/service/token")
         assert call.kwargs["auth"] is None
         assert "https" in caplog.text
+
+    def test_domain_env_vars_do_not_collide_across_hostnames(self):
+        """`-` and `:` get their own encoding, so a look-alike host resolves nothing."""
+        from regis.adapters.driven.registry.auth import resolve_credentials
+
+        env = {
+            "REGIS_AUTH_HARBOR_CORP_IO_USERNAME": "dot_user",
+            "REGIS_AUTH_HARBOR_CORP_IO_PASSWORD": "dot_pass",
+            "REGIS_AUTH_HARBOR__CORP_IO_USERNAME": "dash_user",
+            "REGIS_AUTH_HARBOR__CORP_IO_PASSWORD": "dash_pass",
+            "REGIS_AUTH_LOCALHOST___5000_USERNAME": "port_user",
+            "REGIS_AUTH_LOCALHOST___5000_PASSWORD": "port_pass",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            assert resolve_credentials("harbor.corp.io") == ("dot_user", "dot_pass")
+            assert resolve_credentials("harbor-corp.io") == ("dash_user", "dash_pass")
+            assert resolve_credentials("localhost:5000") == ("port_user", "port_pass")
+        # Only the dotted host is configured: the attacker-registrable
+        # look-alike must not inherit its credentials.
+        with patch.dict(os.environ, dict(list(env.items())[:2]), clear=True):
+            assert resolve_credentials("harbor-corp.io") == (None, None)
+
+    def test_basic_challenge_never_sends_credentials(self):
+        """No Bearer realm → no token request at all, not a Docker Hub fallback."""
+        from regis.adapters.driven.registry.client import RegistryError
+
+        with pytest.raises(RegistryError, match="Bearer realm"):
+            _challenge('Basic realm="Registry Realm"')
+
+    def test_docker_hub_challenge_without_realm_uses_hub_endpoint(self):
+        """Docker Hub keeps its historical default realm."""
+        session = _challenge("", registry="registry-1.docker.io")
+        call = session.get.call_args
+        assert call.args[0] == "https://auth.docker.io/token"
+        assert call.kwargs["auth"] == ("u", "p")
 
     def test_resolve_credentials_from_docker_auth_config_env(self):
         """Test resolve_credentials from DOCKER_AUTH_CONFIG env var."""
