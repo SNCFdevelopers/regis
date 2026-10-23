@@ -8,6 +8,7 @@ on:
     paths:
       - Dockerfile
       - .dockerignore
+      - regis/adapters/driven/tools/manifest.yaml # the full variant bakes the tools it pins
       - pyproject.toml
       - uv.lock
       - .github/workflows/extra-image-size.yml

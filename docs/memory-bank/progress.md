@@ -12,6 +12,8 @@
 
 ## Completed (Recent)
 
+- **Image : binaires d'outils vérifiés contre le manifeste (2026-10-23, branche `tritri/peaceful-hofstadter-30f2b8`)** — l'étape `tools-fetcher` lit `manifest.yaml` via une étape `tools-pins` et passe chaque binaire à `sha256sum -c` ; plus de `ENV *_VERSION` dans le `Dockerfile`. **Reste** : `scripts/compute_tool_hashes.sh` relit toujours sa propre liste de versions ; pas de custom manager Renovate pour le manifeste.
+
 - **Signatures cosign v3 et `provenance:signed-by` (2026-10-17, branche `docs/signature-referrers`)** — découverte legacy `.sig` + referrers, vérification par signataire, gabarit `signed-by` à paires `{identity, issuer}`. Recette réelle sur regis 0.42.0. **Reste** : recette sur une image signée par knock dans le Harbor pilote (tâche 6.2).
 
 - **Migration hexagonale — P4a (2026-06-16, branche `tritri/hexagonal-p4-moves`, 3 commits)** — **port `PresentationRenderer` (présentation owned par les use-cases)**, non cassant côté user (subagent-driven + revue holistique `READY TO MERGE`, ponytail) :

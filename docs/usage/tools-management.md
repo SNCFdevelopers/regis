@@ -55,7 +55,7 @@ When the `cosign` binary is on `$PATH` and the manifest declares an issuer/ident
 - uses: actions/cache@v4
   with:
     path: ~/.cache/regis/tools
-    key: regis-tools-${{ hashFiles('regis/tools/manifest.yaml') }}
+    key: regis-tools-${{ hashFiles('regis/adapters/driven/tools/manifest.yaml') }}
 - run: |
     docker run -v "$HOME/.cache/regis:/home/regis/.cache/regis" \
       ghcr.io/sncfdevelopers/regis:latest analyze $IMAGE
@@ -66,7 +66,7 @@ When the `cosign` binary is on `$PATH` and the manifest declares an issuer/ident
 ```yaml
 cache:
   key:
-    files: [regis/tools/manifest.yaml]
+    files: [regis/adapters/driven/tools/manifest.yaml]
   paths: [.regis-cache/]
 script:
   - docker run -v "$PWD/.regis-cache:/home/regis/.cache/regis" \
@@ -90,9 +90,9 @@ docker run --rm -it --entrypoint /bin/sh ghcr.io/sncfdevelopers/regis:latest
 
 ### Updating tool pins
 
-Tool versions and sha256s live in `regis/tools/manifest.yaml`. Renovate does not auto-update this file out of the box (per-arch sha256 pins need a bespoke custom manager, not yet configured). The bump workflow is manual:
+Tool versions and sha256s live in `regis/adapters/driven/tools/manifest.yaml`. The `Dockerfile` reads the same file: its `tools-fetcher` stage downloads each binary from the manifest's URL and fails the build unless the binary's sha256 matches the pin (`sha256sum -c`), so bumping the manifest also bumps both image variants. Renovate does not auto-update this file out of the box (per-arch sha256 pins need a bespoke custom manager, not yet configured). The bump workflow is manual:
 
-1. Edit `regis/tools/manifest.yaml`, bump the `version:` field for the tool.
+1. Edit `regis/adapters/driven/tools/manifest.yaml`, bump the `version:` field for the tool.
 2. Recompute its sha256 for amd64 and arm64. Either re-run `scripts/compute_tool_hashes.sh` for the full set, or manually:
 
    ```bash

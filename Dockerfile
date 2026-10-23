@@ -44,83 +44,55 @@ RUN VERSION=$(awk -F'"' '/^version = / { print $2; exit }' pyproject.toml) && \
     find /opt/venv -type f -name '*.pyc' -delete
 
 # ──────────────────────────────────────────────────────────────────────────────
+# Stage 2: tools-pins — reads the tool pins from regis's own manifest
+# ──────────────────────────────────────────────────────────────────────────────
+# regis/adapters/driven/tools/manifest.yaml is the single source of truth for
+# the version, URL and sha256 of every external binary: the lazy fetcher reads
+# it at runtime, this image reads it at build time. For the target
+# architecture, the stage writes a curl config (one URL and output file per
+# tool) and a SHA256SUMS file for the extracted binaries. A stage of its own,
+# so that the download layer below is cached on the pins alone, not on the
+# whole venv.
+FROM python-builder AS tools-pins
+ARG TARGETARCH
+RUN python - <<'PY'
+import os
+from pathlib import Path
+
+from regis.adapters.driven.tools.manifest import load_manifest
+
+EXT = {"none": "", "tar.gz": ".tar.gz"}
+arch = os.environ["TARGETARCH"]
+curlrc, sums = [], []
+for tool in load_manifest().values():
+    if tool.name == "cosign":  # baked from the sigstore image in final-full
+        continue
+    # ponytail: the download stage extracts <name> from <name>.tar.gz; emit a
+    # member list if a tool ever ships its binary under another name or in a zip.
+    if tool.archive not in EXT or tool.member not in (None, tool.name):
+        raise SystemExit(f"{tool.name}: archive {tool.archive!r}, member {tool.member!r} not handled here")
+    curlrc += [f'url = "{tool.url(arch)}"', f'output = "{tool.name}{EXT[tool.archive]}"']
+    sums.append(f"{tool.sha_for(arch)}  {tool.name}")
+Path("/pins").mkdir()
+Path("/pins/tools.curlrc").write_text("\n".join(curlrc) + "\n")
+Path("/pins/SHA256SUMS").write_text("\n".join(sums) + "\n")
+PY
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Stage 3: tools-fetcher — downloads external analyzer binaries
 # ──────────────────────────────────────────────────────────────────────────────
+# Every binary is checked against the sha256 pinned in the manifest before a
+# final stage can copy it: a tampered or republished release fails the build.
 FROM curlimages/curl:8.22.0@sha256:58adaa4e8dca9c988bae2aba4ab3434a0bb2da16bbe3f92dec39ec7785166777 AS tools-fetcher
-ARG TARGETARCH
-ENV HADOLINT_VERSION=2.12.0 \
-    DOCKLE_VERSION=0.4.15 \
-    REGCTL_VERSION=0.11.5 \
-    GRYPE_VERSION=0.112.0 \
-    SYFT_VERSION=1.44.0 \
-    TRUFFLEHOG_VERSION=3.95.3
 
 USER root
 WORKDIR /tools
-
-# grype (static binary)
-RUN case "$TARGETARCH" in \
-      amd64) arch="amd64" ;; \
-      arm64) arch="arm64" ;; \
-      *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
-    esac && \
-    curl -sSfL "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_${arch}.tar.gz" \
-      -o /tmp/grype.tar.gz && \
-    tar -xzf /tmp/grype.tar.gz -C /tools grype && \
-    chmod +x /tools/grype && rm /tmp/grype.tar.gz
-
-# syft (static binary)
-RUN case "$TARGETARCH" in \
-      amd64) arch="amd64" ;; \
-      arm64) arch="arm64" ;; \
-      *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
-    esac && \
-    curl -sSfL "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_${arch}.tar.gz" \
-      -o /tmp/syft.tar.gz && \
-    tar -xzf /tmp/syft.tar.gz -C /tools syft && \
-    chmod +x /tools/syft && rm /tmp/syft.tar.gz
-
-# trufflehog (static binary)
-RUN case "$TARGETARCH" in \
-      amd64) arch="amd64" ;; \
-      arm64) arch="arm64" ;; \
-      *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
-    esac && \
-    curl -sSfL "https://github.com/trufflesecurity/trufflehog/releases/download/v${TRUFFLEHOG_VERSION}/trufflehog_${TRUFFLEHOG_VERSION}_linux_${arch}.tar.gz" \
-      -o /tmp/trufflehog.tar.gz && \
-    tar -xzf /tmp/trufflehog.tar.gz -C /tools trufflehog && \
-    chmod +x /tools/trufflehog && rm /tmp/trufflehog.tar.gz
-
-# Hadolint
-RUN case "$TARGETARCH" in \
-      amd64) hadolint_arch="x86_64" ;; \
-      arm64) hadolint_arch="arm64" ;; \
-      *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
-    esac && \
-    curl -sSfL "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-${hadolint_arch}" \
-      -o /tools/hadolint && \
-    chmod +x /tools/hadolint
-
-# Dockle
-RUN case "$TARGETARCH" in \
-      amd64) dockle_arch="64bit" ;; \
-      arm64) dockle_arch="ARM64" ;; \
-      *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
-    esac && \
-    curl -sSfL "https://github.com/goodwithtech/dockle/releases/download/v${DOCKLE_VERSION}/dockle_${DOCKLE_VERSION}_Linux-${dockle_arch}.tar.gz" \
-      -o /tmp/dockle.tar.gz && \
-    tar -xzf /tmp/dockle.tar.gz -C /tools dockle && \
-    chmod +x /tools/dockle && \
-    rm /tmp/dockle.tar.gz
-
-# regctl (static binary; replaces skopeo for registry inspection)
-RUN case "$TARGETARCH" in \
-      amd64|arm64) regctl_arch="$TARGETARCH" ;; \
-      *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
-    esac && \
-    curl -sSfL "https://github.com/regclient/regclient/releases/download/v${REGCTL_VERSION}/regctl-linux-${regctl_arch}" \
-      -o /tools/regctl && \
-    chmod +x /tools/regctl
+COPY --from=tools-pins /pins/ ./
+RUN curl -sSfL --parallel --config tools.curlrc && \
+    for f in *.tar.gz; do tar -xzf "$f" "${f%.tar.gz}" && rm "$f" || exit 1; done && \
+    sha256sum -c SHA256SUMS && \
+    rm SHA256SUMS tools.curlrc && \
+    chmod +x -- *
 
 USER curl_user
 
