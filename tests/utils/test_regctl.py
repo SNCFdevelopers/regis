@@ -60,13 +60,24 @@ def test_run_regctl_no_creds(mock_run):
 
 
 @patch("regis.utils.regctl.subprocess.run")
-def test_run_regctl_inline_creds(mock_run):
-    mock_run.return_value = subprocess.CompletedProcess([], 0, stdout="OUT", stderr="")
+def test_run_regctl_creds_never_on_argv(mock_run):
+    """Credentials travel through a per-call DOCKER_CONFIG, never the command line."""
+    captured: dict = {}
+
+    def _side_effect(cmd, **kwargs):
+        config_path = os.path.join(kwargs["env"]["DOCKER_CONFIG"], "config.json")
+        with open(config_path, encoding="utf-8") as fh:
+            captured["auth"] = json.load(fh)["auths"]["docker.io"]["auth"]
+        return subprocess.CompletedProcess(cmd, 0, stdout="OUT", stderr="")
+
+    mock_run.side_effect = _side_effect
     run_regctl(_client("alice", "s3cret"), ["tag", "ls", "x"])
+
     cmd = mock_run.call_args.args[0]
-    assert "--host" in cmd
-    host_val = cmd[cmd.index("--host") + 1]
-    assert host_val == "reg=docker.io,user=alice,pass=s3cret"
+    assert "--host" not in cmd
+    assert not any("s3cret" in arg for arg in cmd)
+    assert base64.b64decode(captured["auth"]).decode() == "alice:s3cret"
+    assert not os.path.exists(mock_run.call_args.kwargs["env"]["DOCKER_CONFIG"])
 
 
 @patch("regis.utils.regctl.subprocess.run")

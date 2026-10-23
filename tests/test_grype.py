@@ -57,7 +57,10 @@ class TestRunGrype:
 
     @patch("regis.utils.grype.ensure_tool")
     @patch("regis.utils.grype.subprocess.run")
-    def test_creds_from_regis_env_fallback(self, mock_run, mock_ensure, monkeypatch):
+    def test_regis_env_not_forwarded_without_explicit_creds(
+        self, mock_run, mock_ensure, monkeypatch
+    ):
+        """The global pair is scoped upstream (auth.py); the wrapper never reads it."""
         mock_ensure.return_value = "/usr/local/bin/grype"
         mock_run.return_value = MagicMock(stdout=_SAMPLE)
         monkeypatch.setenv("REGIS_USERNAME", "envuser")
@@ -66,8 +69,8 @@ class TestRunGrype:
         run_grype("alpine:3.20")
 
         env = mock_run.call_args[1]["env"]
-        assert env["SYFT_REGISTRY_AUTH_USERNAME"] == "envuser"
-        assert env["SYFT_REGISTRY_AUTH_PASSWORD"] == "envpass"
+        assert "SYFT_REGISTRY_AUTH_USERNAME" not in env
+        assert "SYFT_REGISTRY_AUTH_PASSWORD" not in env
 
     @patch("regis.utils.grype.ensure_tool")
     @patch("regis.utils.grype.subprocess.run")

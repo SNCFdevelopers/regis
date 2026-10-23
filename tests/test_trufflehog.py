@@ -73,6 +73,21 @@ class TestRunTrufflehog:
 
     @patch("regis.utils.trufflehog.ensure_tool")
     @patch("regis.utils.trufflehog.subprocess.run")
+    def test_regis_env_not_forwarded_without_explicit_creds(
+        self, mock_run, mock_ensure, monkeypatch
+    ):
+        """The global pair is scoped upstream (auth.py); the wrapper never reads it."""
+        mock_ensure.return_value = "/usr/local/bin/trufflehog"
+        mock_run.return_value = MagicMock(stdout="", returncode=0)
+        monkeypatch.setenv("REGIS_USERNAME", "envuser")
+        monkeypatch.setenv("REGIS_PASSWORD", "envpass")
+
+        run_trufflehog("ghcr.io/acme/app:1.0")
+
+        assert "DOCKER_CONFIG" not in mock_run.call_args[1]["env"]
+
+    @patch("regis.utils.trufflehog.ensure_tool")
+    @patch("regis.utils.trufflehog.subprocess.run")
     def test_credentials_written_to_temp_docker_config(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/trufflehog"
         captured = {}
