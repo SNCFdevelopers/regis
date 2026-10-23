@@ -151,8 +151,9 @@ While JSON Logic handles the evaluation "truth," `regis` uses **Jinja2** for dyn
 
 Templates render in Jinja2's immutable sandbox: they can read the context, format it
 and call filters, but cannot reach Python internals (`__class__`, `__globals__`…) or
-mutate the data they render. For the same reason a playbook is only fetched over
-`https://`; a plain `http://` URL is refused.
+mutate the data they render. Link URLs written with single-brace `{key.path}` placeholders
+walk the report's keys only, never Python attributes. For the same reason a playbook is only
+fetched over `https://`; a plain `http://` URL is refused.
 
 For example, to display the overall compliance score in a widget, you might use:
 

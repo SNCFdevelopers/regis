@@ -14,7 +14,7 @@ from typing import Any
 
 from regis.core.domain.playbook.context import NamedList
 from regis.core.domain.playbook.presentation import resolve_presentation
-from regis.core.domain.playbook.templates import _resolve_template
+from regis.core.domain.playbook.templates import _resolve_template, format_key_paths
 from regis.core.domain.rules.evaluator import evaluate_rules
 
 logger = logging.getLogger(__name__)
@@ -57,7 +57,7 @@ def _resolve_links(
                     url_tmpl, full_context, nested_context=full_context
                 )
             else:
-                url = url_tmpl.format(**report)
+                url = format_key_paths(url_tmpl, report)
 
             if url:
                 resolved_links.append({"label": link_def.get("label", ""), "url": url})

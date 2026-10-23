@@ -5,11 +5,14 @@ Provides:
 - ``_format_*``         — Jinja2 filter functions (date, datetime, time, number)
 - ``_resolve_template`` — Render a string as a Jinja2 template
 - ``_resolve_path``     — Resolve a dot-separated path in a nested context
+- ``format_key_paths``  — ``str.format`` whose fields are key paths, never attributes
 """
 
 from __future__ import annotations
 
 import logging
+import string
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from jinja2 import BaseLoader, ChainableUndefined
@@ -130,3 +133,25 @@ def _resolve_path(
         else:
             return None
     return val
+
+
+class _KeyPathFormatter(string.Formatter):
+    """``str.format`` that walks dict keys and list indexes only.
+
+    ``str.format`` lets ``{repo.__class__.__mro__}`` traverse attributes; a
+    playbook string gets dotted key paths instead, and a path that resolves to
+    nothing is a ``KeyError`` so the caller skips the link as it always did.
+    """
+
+    def get_field(
+        self, field_name: str, args: Sequence[Any], kwargs: Mapping[str, Any]
+    ) -> Any:
+        value = _resolve_path(field_name, dict(kwargs))
+        if value is None:
+            raise KeyError(field_name)
+        return value, field_name
+
+
+def format_key_paths(template: str, context: dict[str, Any]) -> str:
+    """Format ``{key.path}`` placeholders from *context* without attribute access."""
+    return _KeyPathFormatter().vformat(template, (), context)
