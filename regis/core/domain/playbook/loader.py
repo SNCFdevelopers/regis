@@ -3,7 +3,8 @@
 Supports loading playbook definitions from:
 - Local YAML or JSON files
 - Local bundle directories (containing playbook.yaml)
-- Remote HTTP/HTTPS URLs
+- Remote HTTPS URLs (plain HTTP is refused: a playbook decides the verdict and
+  its templates are rendered by regis, so it must not be swappable in transit)
 
 Every playbook must declare ``apiVersion`` and ``kind: Playbook`` at the top level.
 The loader dispatches to the matching JSON Schema via the schema registry
@@ -21,6 +22,7 @@ import jsonschema
 import yaml
 from referencing import Registry, Resource
 
+from regis.core.domain.errors import PlaybookError
 from regis.core.domain.playbook import schema_registry
 
 
@@ -62,17 +64,32 @@ def normalize_playbook(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def remote_url(path: str | Path) -> str | None:
+    """Return *path* when it is an HTTPS URL, ``None`` for a local path.
+
+    Raises:
+        PlaybookError: for a plain ``http://`` URL. Whoever controls the
+            transport would control the verdict and the templates regis renders.
+    """
+    if not isinstance(path, str) or not path.startswith(("http://", "https://")):
+        return None
+    if path.startswith("http://"):
+        raise PlaybookError(
+            f"refusing to load playbook '{path}' over plain HTTP: a playbook "
+            f"decides the verdict, so serve it over https:// or use a local path."
+        )
+    return path
+
+
 def _read_raw(path: str | Path) -> dict[str, Any]:
-    if isinstance(path, str) and (
-        path.startswith("http://") or path.startswith("https://")
-    ):
+    if (url := remote_url(path)) is not None:
         import requests
 
         try:
-            response = requests.get(path, timeout=30)
+            response = requests.get(url, timeout=30)
             response.raise_for_status()
             text = response.text
-            if path.lower().endswith(".json"):
+            if url.lower().endswith(".json"):
                 return json.loads(text)
             return yaml.safe_load(text)
         except Exception as exc:
@@ -189,9 +206,7 @@ def _check_unique_tier_ids(raw: dict[str, Any]) -> None:
 
 def is_bundle(path: str | Path) -> bool:
     """Return True if *path* is a local directory (i.e. a playbook bundle)."""
-    if isinstance(path, str) and (
-        path.startswith("http://") or path.startswith("https://")
-    ):
+    if isinstance(path, str) and "://" in path:
         return False
     return Path(path).is_dir()
 

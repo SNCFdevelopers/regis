@@ -1,7 +1,7 @@
 """Jinja2 template environment and path-resolution utilities.
 
 Provides:
-- ``_WIDGET_ENV``       — Jinja2 environment with custom filters
+- ``_WIDGET_ENV``       — sandboxed Jinja2 environment with custom filters
 - ``_format_*``         — Jinja2 filter functions (date, datetime, time, number)
 - ``_resolve_template`` — Render a string as a Jinja2 template
 - ``_resolve_path``     — Resolve a dot-separated path in a nested context
@@ -12,7 +12,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from jinja2 import BaseLoader, ChainableUndefined, Environment
+from jinja2 import BaseLoader, ChainableUndefined
+from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 from regis.core.domain.playbook.context import NamedList
 
@@ -53,7 +54,9 @@ def _format_number(v: Any) -> str:
         return str(v)
 
 
-_WIDGET_ENV = Environment(
+# Templates are playbook-authored: the sandbox keeps them out of Python internals
+# (``__class__``, ``__globals__``…) and from mutating the context they render.
+_WIDGET_ENV = ImmutableSandboxedEnvironment(
     loader=BaseLoader(), undefined=ChainableUndefined, autoescape=True
 )
 _WIDGET_ENV.filters["format_date"] = _format_date

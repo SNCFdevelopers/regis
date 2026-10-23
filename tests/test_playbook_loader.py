@@ -52,6 +52,7 @@ class TestIsBundle:
 
     def test_url_is_not_bundle(self):
         assert is_bundle("https://example.com/playbook.yaml") is False
+        assert is_bundle("http://example.com/playbook.yaml") is False
 
     def test_nonexistent_path_is_not_bundle(self, tmp_path):
         assert is_bundle(tmp_path / "does_not_exist") is False

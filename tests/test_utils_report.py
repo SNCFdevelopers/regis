@@ -84,7 +84,7 @@ class TestRunPlaybooks:
 
         with patch("regis.utils.report.click.echo") as mock_echo:
             run_playbooks(
-                ("http://example.com/playbook.yaml",),
+                ("https://example.com/playbook.yaml",),
                 self._ANALYSIS_REPORT,
                 formats=["json"],
             )

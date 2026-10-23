@@ -262,7 +262,7 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     multiple=True,
     envvar="REGIS_PLAYBOOK",
     show_envvar=True,
-    help="Path or URL to custom playbook YAML/JSON file(s). Can be repeated. Default: built-in playbook.",
+    help="Path or https:// URL to custom playbook YAML/JSON file(s). Can be repeated. Default: built-in playbook.",
 )
 @click.option(
     "-o",
@@ -749,7 +749,7 @@ def analyze(
     "--playbook",
     "playbook_paths",
     multiple=True,
-    help="Path or URL to custom playbook YAML/JSON file(s).",
+    help="Path or https:// URL to custom playbook YAML/JSON file(s).",
 )
 @click.option(
     "-o",
