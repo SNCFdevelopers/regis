@@ -81,11 +81,13 @@ def run_trufflehog(
     th_path = ensure_tool("trufflehog")
 
     env = os.environ.copy()
-    user = username or env.get("REGIS_USERNAME")
-    pwd = password or env.get("REGIS_PASSWORD")
+    # Credentials arrive already resolved and scoped (registry/auth.py); reading
+    # REGIS_USERNAME here would send the global pair to any registry.
     docker_config_dir: str | None = None
-    if user and pwd:
-        docker_config_dir = _write_docker_config(_registry_host(image), user, pwd)
+    if username and password:
+        docker_config_dir = _write_docker_config(
+            _registry_host(image), username, password
+        )
         env["DOCKER_CONFIG"] = docker_config_dir
 
     cmd = [th_path, "docker", "--image", image, "--json", "--no-update"]

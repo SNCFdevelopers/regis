@@ -21,8 +21,15 @@ def resolve_credentials(
     Order of precedence:
     1. CLI-provided auth overrides (--auth flag)
     2. Domain-specific env vars (e.g., REGIS_AUTH_REGISTRY_EXAMPLE_COM_USERNAME)
-    3. Global env vars (REGIS_USERNAME / REGIS_PASSWORD)
-    4. Docker config.json (~/.docker/config.json)
+    3. DOCKER_AUTH_CONFIG (JSON string)
+    4. Docker Hub fallbacks (DOCKER_HUB_* / DOCKER_* env vars)
+    5. Global env vars (REGIS_USERNAME / REGIS_PASSWORD), only for the
+       registries listed in REGIS_REGISTRY (comma-separated hostnames)
+    6. Docker config.json (~/.docker/config.json)
+
+    The global pair is scoped on purpose: the registry comes from the image
+    reference under analysis, which may not be one the operator trusts, so it
+    only ever reaches the hosts the operator named.
 
     Args:
         registry: The registry hostname to authenticate against.
@@ -80,12 +87,23 @@ def resolve_credentials(
                 logger.debug("Using %s_* env vars for %s", prefix, registry)
                 return prefix_user, prefix_pwd
 
-    # 5. Check global environment variables
+    # 5. Check global environment variables, scoped to REGIS_REGISTRY
     global_user: str | None = os.environ.get("REGIS_USERNAME")
     global_pass: str | None = os.environ.get("REGIS_PASSWORD")
     if global_user and global_pass:
-        logger.debug("Using global env vars for %s", registry)
-        return global_user, global_pass
+        scope = os.environ.get("REGIS_REGISTRY")
+        allowed = {host.strip() for host in (scope or "").split(",") if host.strip()}
+        if aliases & allowed:
+            logger.debug("Using global env vars for %s", registry)
+            return global_user, global_pass
+        if scope is None:
+            logger.warning(
+                "Ignoring REGIS_USERNAME/REGIS_PASSWORD for %s: set REGIS_REGISTRY "
+                "to the registries allowed to receive them.",
+                registry,
+            )
+        else:
+            logger.debug("Global env vars not scoped to %s, skipping", registry)
 
     # 6. Check Docker config.json
     try:

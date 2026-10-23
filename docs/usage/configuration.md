@@ -35,6 +35,9 @@ The most frequently repeated `regis analyze` flags can be set via the environmen
 | `REGIS_TOOLS_MIRROR`   | Base URL alternative to GitHub releases for fetching scanner binaries. See [Managing Analyzer Tools](./tools-management.md). |
 | `REGIS_OFFLINE`        | `1` → never fetch tools over the network; cache-only. See [Managing Analyzer Tools](./tools-management.md).                  |
 | `REGIS_REQUIRE_COSIGN` | `1` → fail when cosign verification cannot be performed. See [Managing Analyzer Tools](./tools-management.md).               |
+| `REGIS_USERNAME`       | Registry username, sent only to the registries listed in `REGIS_REGISTRY`. See [Registry Authentication](./registries.md).  |
+| `REGIS_PASSWORD`       | Registry password paired with `REGIS_USERNAME`. See [Registry Authentication](./registries.md).                             |
+| `REGIS_REGISTRY`       | Comma-separated registry hostnames allowed to receive `REGIS_USERNAME` / `REGIS_PASSWORD`.                                  |
 
 ## Managing the Cache
 

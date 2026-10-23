@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 
@@ -211,7 +212,11 @@ class RegistryClient:
         )
 
     def _authenticate(self, response: requests.Response) -> None:
-        """Parse a ``WWW-Authenticate`` header and obtain a bearer token."""
+        """Parse a ``WWW-Authenticate`` header and obtain a bearer token.
+
+        Credentials are sent as Basic auth to the realm the registry names, but
+        only over https: a plaintext realm gets an anonymous token request.
+        """
         www_auth = response.headers.get("WWW-Authenticate", "")
         params = _parse_www_authenticate(www_auth)
 
@@ -225,7 +230,15 @@ class RegistryClient:
 
         auth = None
         if self.username and self.password:
-            auth = (self.username, self.password)
+            if urlsplit(realm).scheme == "https":
+                auth = (self.username, self.password)
+            else:
+                logger.warning(
+                    "Not sending credentials for %s to realm %s: only https realms "
+                    "receive Basic auth.",
+                    self.registry,
+                    realm,
+                )
 
         token_resp = self._session.get(
             realm,

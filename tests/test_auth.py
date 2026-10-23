@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from unittest.mock import MagicMock, patch
 
@@ -6,6 +7,22 @@ from click.testing import CliRunner
 
 from regis.adapters.driven.registry.client import RegistryClient
 from regis.adapters.driving.cli.cli import main
+
+
+def _token_request(realm: str, username: str = "u", password: str = "p"):
+    """Drive one 401 → token → 200 round trip; return the token request's call."""
+    with patch("regis.adapters.driven.registry.client.requests.Session") as session_cls:
+        session = session_cls.return_value
+        resp_401 = MagicMock(status_code=401)
+        resp_401.headers = {"WWW-Authenticate": f'Bearer realm="{realm}",service="s"'}
+        resp_200 = MagicMock(status_code=200)
+        resp_200.json.return_value = {}
+        session.request.side_effect = [resp_401, resp_200]
+        session.get.return_value.json.return_value = {"token": "t"}
+        RegistryClient(
+            "harbor.example", "o/r", username=username, password=password
+        ).list_tags()
+    return session.get.call_args
 
 
 class TestRegistryAuth:
@@ -115,6 +132,7 @@ class TestRegistryAuth:
         env = {
             "REGIS_USERNAME": "env_user",
             "REGIS_PASSWORD": "env_password",
+            "REGIS_REGISTRY": "docker.io",
         }
 
         with patch.dict(os.environ, env):
@@ -154,10 +172,11 @@ class TestRegistryAuth:
             assert user == "domain_user"
             assert pwd == "domain_pass"
 
-        # 3. Test Global Env Vars
+        # 3. Test Global Env Vars (scoped to the registries named in REGIS_REGISTRY)
         env = {
             "REGIS_USERNAME": "global_user",
             "REGIS_PASSWORD": "global_pass",
+            "REGIS_REGISTRY": "registry.example.com",
         }
         with patch.dict(os.environ, env, clear=True):
             user, pwd = resolve_credentials("registry.example.com")
@@ -225,6 +244,50 @@ class TestRegistryAuth:
             _, kwargs = call
             assert kwargs["username"] == "override_user"
             assert kwargs["password"] == "override_pass"
+
+    def test_global_env_only_for_designated_registries(self):
+        """REGIS_USERNAME/REGIS_PASSWORD go only to the hosts listed in REGIS_REGISTRY."""
+        from regis.adapters.driven.registry.auth import resolve_credentials
+
+        env = {
+            "REGIS_USERNAME": "global_user",
+            "REGIS_PASSWORD": "global_pass",
+            "REGIS_REGISTRY": "harbor.example, docker.io",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            assert resolve_credentials("harbor.example") == (
+                "global_user",
+                "global_pass",
+            )
+            # Docker Hub aliases resolve to the listed name.
+            assert resolve_credentials("registry-1.docker.io") == (
+                "global_user",
+                "global_pass",
+            )
+            # A registry taken from an untrusted image reference gets nothing.
+            assert resolve_credentials("evil.example") == (None, None)
+
+    def test_global_env_ignored_without_registry_scope(self, caplog):
+        """Without REGIS_REGISTRY the global pair is never sent, and the operator is told."""
+        from regis.adapters.driven.registry.auth import resolve_credentials
+
+        env = {"REGIS_USERNAME": "global_user", "REGIS_PASSWORD": "global_pass"}
+        with patch.dict(os.environ, env, clear=True), caplog.at_level(logging.WARNING):
+            assert resolve_credentials("harbor.example") == (None, None)
+        assert "REGIS_REGISTRY" in caplog.text
+
+    def test_basic_auth_sent_to_https_realm(self):
+        """Credentials reach the token endpoint when the realm is https."""
+        call = _token_request("https://harbor.example/service/token")
+        assert call.args[0] == "https://harbor.example/service/token"
+        assert call.kwargs["auth"] == ("u", "p")
+
+    def test_basic_auth_refused_for_http_realm(self, caplog):
+        """A plaintext realm never receives Basic auth, whatever the credential source."""
+        with caplog.at_level(logging.WARNING):
+            call = _token_request("http://harbor.example/service/token")
+        assert call.kwargs["auth"] is None
+        assert "https" in caplog.text
 
     def test_resolve_credentials_from_docker_auth_config_env(self):
         """Test resolve_credentials from DOCKER_AUTH_CONFIG env var."""

@@ -28,7 +28,12 @@ class TestGithubEnvironment:
 
         # Global fallback
         with patch.dict(
-            os.environ, {"REGIS_USERNAME": "global", "REGIS_PASSWORD": "secret"}
+            os.environ,
+            {
+                "REGIS_USERNAME": "global",
+                "REGIS_PASSWORD": "secret",
+                "REGIS_REGISTRY": "other.registry.io",
+            },
         ):
             # Clear caches if any or just ensure no domain-specific matches
             user, pwd = resolve_credentials("other.registry.io")
