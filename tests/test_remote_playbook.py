@@ -90,7 +90,7 @@ def test_load_playbook_remote_error():
         status=404,
     )
 
-    with pytest.raises(ValueError, match="Failed to download playbook from"):
+    with pytest.raises(PlaybookError, match="Failed to download playbook from"):
         load_playbook(url)
 
 

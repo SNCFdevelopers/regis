@@ -93,7 +93,9 @@ def _read_raw(path: str | Path) -> dict[str, Any]:
                 return json.loads(text)
             return yaml.safe_load(text)
         except Exception as exc:
-            raise ValueError(f"Failed to download playbook from {path}: {exc}") from exc
+            raise PlaybookError(
+                f"Failed to download playbook from {path}: {exc}"
+            ) from exc
 
     path = Path(path)
     if path.is_dir():
