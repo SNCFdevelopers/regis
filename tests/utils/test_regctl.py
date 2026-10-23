@@ -194,8 +194,12 @@ def test_run_regctl_raises_registry_error_on_nonzero_exit(monkeypatch):
 
     monkeypatch.setattr(mod.subprocess, "run", boom)
     creds = mod._RegctlCreds("docker.io", None, None)
-    with pytest.raises(RegistryError, match="denied"):
+    with pytest.raises(RegistryError, match="denied") as excinfo:
         mod.run_regctl(creds, ["image", "copy", "x", "y"])
+    # CalledProcessError.__str__ embeds the full argv: never chain it into
+    # the traceback a user may see.
+    assert excinfo.value.__cause__ is None
+    assert excinfo.value.__suppress_context__
 
 
 def test_run_regctl_copy_omits_platform_when_none(monkeypatch):

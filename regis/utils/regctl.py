@@ -126,7 +126,9 @@ def run_regctl(
     except subprocess.TimeoutExpired:
         raise RegistryError(f"regctl timed out after {timeout}s.") from None
     except subprocess.CalledProcessError as exc:
-        raise RegistryError(f"regctl failed: {exc.stderr}") from exc
+        # ``from None``: CalledProcessError.__str__ embeds the full argv, which
+        # must never surface in a chained traceback.
+        raise RegistryError(f"regctl failed: {exc.stderr}") from None
     finally:
         if docker_config_dir is not None:
             shutil.rmtree(docker_config_dir, ignore_errors=True)
