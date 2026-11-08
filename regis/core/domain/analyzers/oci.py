@@ -51,19 +51,35 @@ class OciAnalyzer(BaseAnalyzer):
         return [
             {
                 "slug": "user-blacklist",
-                "description": "Image must not run as root.",
+                "description": "Image must not run as root. An empty user is root; a user name is not resolved to its uid.",
                 "level": "critical",
                 "tags": ["security"],
                 "params": {"forbidden_user": "root"},
+                # Root is a fixed pattern, not a param: no playbook can switch it off.
+                # ponytail: reads the config string only; a named user with uid 0
+                # needs /etc/passwd and passes.
                 "condition": {
-                    "!=": [
-                        {"var": "results.oci.platforms.0.user"},
-                        {"var": "criterion.params.forbidden_user"},
-                    ]
+                    "!": {
+                        "or": [
+                            {"!": {"is_set": {"var": "results.oci.platforms.0.user"}}},
+                            {
+                                "matches": [
+                                    {"var": "results.oci.platforms.0.user"},
+                                    "^(root|0)(:.*)?$",
+                                ]
+                            },
+                            {
+                                "==": [
+                                    {"var": "results.oci.platforms.0.user"},
+                                    {"var": "criterion.params.forbidden_user"},
+                                ]
+                            },
+                        ]
+                    }
                 },
                 "messages": {
-                    "pass": "Image does not run as '${criterion.params.forbidden_user}'.",  # nosec B105
-                    "fail": "Image configured to run as '${criterion.params.forbidden_user}'.",
+                    "pass": "Image runs as '${results.oci.platforms.0.user}', not as root.",  # nosec B105
+                    "fail": "Image runs as root or as '${criterion.params.forbidden_user}' (user '${results.oci.platforms.0.user}'; no user means root).",  # nosec B105
                 },
             },
             {
@@ -356,7 +372,7 @@ class OciAnalyzer(BaseAnalyzer):
                 "inspector get_blob/get_manifest failed for %s", ref, exc_info=True
             )
             result.setdefault("labels", {})
-            result.setdefault("user", "unknown")
+            result.setdefault("user", None)  # unreadable: the rule is incomplete
             result.setdefault("env", [])
             result.setdefault("exposed_ports", [])
 
