@@ -1,6 +1,6 @@
 # user-blacklist
 
-Image must not run as root.
+Image must not run as root. An empty user is root; a user name is not resolved to its uid.
 
 | Provider | Level | Tags |
 | :--- | :--- | :--- |
@@ -16,8 +16,8 @@ Image must not run as root.
 
 | Type | Message |
 | :--- | :--- |
-| **Pass** | Image does not run as '${criterion.params.forbidden_user}'. |
-| **Fail** | Image configured to run as '${criterion.params.forbidden_user}'. |
+| **Pass** | Image runs as '${results.oci.platforms.0.user}', not as root. |
+| **Fail** | Image runs as root or as '${criterion.params.forbidden_user}' (user '${results.oci.platforms.0.user}'; no user means root). |
 
 ## Playbook Example
 
@@ -33,13 +33,34 @@ rules:
 
 ```json
 {
-  "!=": [
-    {
-      "var": "results.oci.platforms.0.user"
-    },
-    {
-      "var": "criterion.params.forbidden_user"
-    }
-  ]
+  "!": {
+    "or": [
+      {
+        "!": {
+          "is_set": {
+            "var": "results.oci.platforms.0.user"
+          }
+        }
+      },
+      {
+        "matches": [
+          {
+            "var": "results.oci.platforms.0.user"
+          },
+          "^(root|0)(:.*)?$"
+        ]
+      },
+      {
+        "==": [
+          {
+            "var": "results.oci.platforms.0.user"
+          },
+          {
+            "var": "criterion.params.forbidden_user"
+          }
+        ]
+      }
+    ]
+  }
 }
 ```

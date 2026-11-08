@@ -88,6 +88,41 @@ def _is_optional_namespace(full_key: str) -> bool:
     return full_key == "metadata" or full_key.startswith("metadata.")
 
 
+def _track(val: Any, full_key: str, root: MissingDataTracker) -> Any:
+    """Wrap containers so access below them is tracked too."""
+    if isinstance(val, dict):
+        return MissingDataTracker(val, full_key, root)
+    if isinstance(val, list):
+        return _TrackedList(val, full_key, root)
+    return val
+
+
+class _TrackedList(list):
+    """A list whose indexed access is tracked like a dict key (``platforms.0.user``)."""
+
+    def __init__(self, data: list[Any], path: str, root: MissingDataTracker):
+        super().__init__(data)
+        self.path = path
+        self.root = root
+
+    def __getitem__(self, index: Any) -> Any:
+        if not isinstance(index, int):
+            return super().__getitem__(
+                index
+            )  # slices; str raises TypeError as list does
+        full_key = f"{self.path}.{index}"
+        self.root.accessed_keys.add(full_key)
+        try:
+            val = super().__getitem__(index)
+        except IndexError:
+            self.root._mark_missing(full_key)
+            raise
+        if val is None:
+            self.root._mark_missing(full_key)
+            return None
+        return _track(val, full_key, self.root)
+
+
 class MissingDataTracker(dict):
     """A dictionary wrapper that tracks which keys were accessed and if they were missing."""
 
@@ -133,9 +168,7 @@ class MissingDataTracker(dict):
             self._mark_missing(full_key)
             return None
 
-        if isinstance(val, dict):
-            return MissingDataTracker(val, full_key, self.root)
-        return val
+        return _track(val, full_key, self.root)
 
     def get(self, key: str, default: Any = None) -> Any:
         try:
