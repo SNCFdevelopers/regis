@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.1](https://github.com/SNCFdevelopers/regis/compare/v0.43.0...v0.43.1) (2026-11-08)
+
+
+### Bug Fixes
+
+* **analyzer:** no-root échoue sur une image sans utilisateur déclaré ([#898](https://github.com/SNCFdevelopers/regis/issues/898)) ([9475490](https://github.com/SNCFdevelopers/regis/commit/9475490e4c8c492e9a0f22ec1bf3ac2963d898b5))
+
 ## [0.43.0](https://github.com/trivoallan/regis/compare/v0.42.0...v0.43.0) (2026-10-17)
 
 
