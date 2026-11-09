@@ -71,6 +71,39 @@ class CveAnalyzer(BaseAnalyzer):
                     "fail": "Image has ${results.cve.${criterion.params.level}_count} ${criterion.params.level} CVEs (max allowed: ${criterion.params.max_count}).",
                 },
             },
+            {
+                "slug": "cve-count-by-package",
+                "description": (
+                    "Max allowed vulnerabilities of a severity in some package types "
+                    "(grype artifact types: deb, apk, rpm, go-module, binary, "
+                    "java-archive, python, npm, …), optionally only those with or "
+                    "without a fix."
+                ),
+                "level": "warning",
+                "tags": ["security"],
+                "params": {
+                    "level": "critical",
+                    "max_count": 0,
+                    "package_types": [],
+                    "exclude_package_types": False,
+                    "fix": "any",
+                },
+                "condition": {
+                    "<=": [
+                        {
+                            "cve_count": [
+                                {"var": "results.cve.targets"},
+                                {"var": "criterion.params"},
+                            ]
+                        },
+                        {"var": "criterion.params.max_count"},
+                    ]
+                },
+                "messages": {
+                    "pass": "${criterion.params.level} vulnerabilities in package types ${criterion.params.package_types} (excluded: ${criterion.params.exclude_package_types}, fix: ${criterion.params.fix}) are within limits.",  # nosec B105
+                    "fail": "Image has more than ${criterion.params.max_count} ${criterion.params.level} vulnerabilities in package types ${criterion.params.package_types} (excluded: ${criterion.params.exclude_package_types}, fix: ${criterion.params.fix}).",
+                },
+            },
         ]
 
     @staticmethod
@@ -120,6 +153,7 @@ class CveAnalyzer(BaseAnalyzer):
                     "InstalledVersion": artifact.get("version", ""),
                     "FixedVersion": fixed_versions[0] if fixed_versions else "",
                     "Severity": severity.upper(),
+                    "Fixed": fix.get("state") == "fixed",
                     "Title": vuln.get("id", ""),
                     "Description": vuln.get("description", ""),
                 }

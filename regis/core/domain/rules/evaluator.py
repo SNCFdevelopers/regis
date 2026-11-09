@@ -10,7 +10,11 @@ from typing import Any
 import json_logic
 from json_logic import jsonLogic
 
-from regis.core.domain.playbook.context import MissingDataTracker, _build_context
+from regis.core.domain.playbook.context import (
+    MissingDataTracker,
+    _build_context,
+    _TrackedList,
+)
 from regis.core.domain.rules.fingerprint import ruleset_fingerprint
 from regis.utils.predicates import is_empty, is_falsy, is_truthy, is_url, matches
 
@@ -287,6 +291,43 @@ def resolve_rules(
     return list(final_dict.values())
 
 
+def cve_count(targets: Any, params: Any) -> int:
+    """Count the vulnerabilities of ``results.cve.targets`` that match a rule's scope.
+
+    Scope: ``level`` (case-insensitive severity), ``package_types`` with
+    ``exclude_package_types``, and ``fix`` (``any``, ``available``, ``unavailable``).
+    With a fix restriction, an entry without ``Fixed`` marks the rule incomplete.
+    """
+    if not isinstance(targets, list) or not isinstance(params, dict):
+        return 0
+    level = str(params.get("level", "")).upper()
+    types = params.get("package_types") or []
+    exclude = bool(params.get("exclude_package_types", False))
+    fix = params.get("fix", "any")
+    count = 0
+    # Plain iteration reads the raw entries: tracking every vulnerability would
+    # flood the rule's explanation. A missing ``Fixed`` is reported by hand.
+    for i, target in enumerate(list.__iter__(targets)):
+        if not isinstance(target, dict):
+            continue
+        if (target.get("Target") in types) == exclude:
+            continue
+        for j, vuln in enumerate(target.get("Vulnerabilities") or []):
+            if str(vuln.get("Severity", "")).upper() != level:
+                continue
+            if fix != "any":
+                if "Fixed" not in vuln:
+                    if isinstance(targets, _TrackedList):
+                        targets.root._mark_missing(
+                            f"{targets.path}.{i}.Vulnerabilities.{j}.Fixed"
+                        )
+                    continue
+                if vuln["Fixed"] != (fix == "available"):
+                    continue
+            count += 1
+    return count
+
+
 def _add_custom_operations():
     """Add custom regis-specific operations to jsonLogic."""
     # intersects: any element of a is in b
@@ -355,6 +396,7 @@ def _add_custom_operations():
     json_logic.add_operation("is_empty", is_empty)
     json_logic.add_operation("is_set", lambda a: not is_empty(a))
     json_logic.add_operation("matches", matches)
+    json_logic.add_operation("cve_count", cve_count)
 
 
 _add_custom_operations()

@@ -12,6 +12,8 @@
 
 ## Completed (Recent)
 
+- **`cve:cve-count-by-package` (2026-11-09, branche `feat/cve-count-by-package`)** — failles d'une sévérité restreintes par type de paquet et par existence d'un correctif ; champ `Fixed` par faille. Débloque la coupe `cve-critical-os-fixable` / `-os-unfixed` / `-embedded` du change racine `vocabulaire-reparation`.
+
 - **Signatures cosign v3 et `provenance:signed-by` (2026-10-17, branche `docs/signature-referrers`)** — découverte legacy `.sig` + referrers, vérification par signataire, gabarit `signed-by` à paires `{identity, issuer}`. Recette réelle sur regis 0.42.0. **Reste** : recette sur une image signée par knock dans le Harbor pilote (tâche 6.2).
 
 - **Migration hexagonale — P4a (2026-06-16, branche `tritri/hexagonal-p4-moves`, 3 commits)** — **port `PresentationRenderer` (présentation owned par les use-cases)**, non cassant côté user (subagent-driven + revue holistique `READY TO MERGE`, ponytail) :
