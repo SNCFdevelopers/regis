@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.44.0](https://github.com/SNCFdevelopers/regis/compare/v0.43.1...v0.44.0) (2026-11-09)
+
+
+### Features
+
+* **analyzer:** compter les failles par type de paquet et par correctif ([#901](https://github.com/SNCFdevelopers/regis/issues/901)) ([6e7f411](https://github.com/SNCFdevelopers/regis/commit/6e7f411c1f5f698093341a20c3adfda187644e6b))
+
+
+### Bug Fixes
+
+* **playbook:** refuser un playbook servi en clair et isoler le rendu de ses gabarits ([#895](https://github.com/SNCFdevelopers/regis/issues/895)) ([103c444](https://github.com/SNCFdevelopers/regis/commit/103c444455d66138ad903a92f5f2399e5dfa460c))
+
 ## [0.43.1](https://github.com/SNCFdevelopers/regis/compare/v0.43.0...v0.43.1) (2026-11-08)
 
 
