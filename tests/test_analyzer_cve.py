@@ -73,7 +73,23 @@ class TestCveAnalyzer:
         assert apk_vuln["FixedVersion"] == "1.2.3"
         assert apk_vuln["Severity"] == "CRITICAL"
         assert targets["python"]["Vulnerabilities"][0]["Severity"] == "NEGLIGIBLE"
+        assert apk_vuln["Fixed"] is True
+        assert targets["python"]["Vulnerabilities"][0]["Fixed"] is False
         analyzer.validate(report)
+
+    @pytest.mark.parametrize(
+        ("fix", "expected"),
+        [({"state": "wont-fix"}, False), ({}, False), (None, False)],
+    )
+    def test_fixed_follows_fix_state(self, analyzer, fix, expected):
+        match = {"vulnerability": {"id": "CVE-1", "severity": "High"}, "artifact": {}}
+        if fix is not None:
+            match["vulnerability"]["fix"] = fix
+        report = analyzer.analyze(
+            _ctx(FakeToolRunner(scan_vulnerabilities={"matches": [match]}))
+        )
+        assert report["targets"][0]["Target"] == "unknown"
+        assert report["targets"][0]["Vulnerabilities"][0]["Fixed"] is expected
 
     def test_analyze_propagates_tool_error(self, analyzer):
         class _Boom(FakeToolRunner):

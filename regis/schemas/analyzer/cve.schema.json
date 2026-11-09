@@ -61,6 +61,10 @@
                 "InstalledVersion": { "type": "string" },
                 "FixedVersion": { "type": "string" },
                 "Severity": { "type": "string" },
+                "Fixed": {
+                  "type": "boolean",
+                  "description": "True when the scanner reports a fix for this vulnerability."
+                },
                 "Title": { "type": "string" },
                 "Description": { "type": "string" }
               }

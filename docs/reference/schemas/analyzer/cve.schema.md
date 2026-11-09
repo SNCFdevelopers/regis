@@ -197,15 +197,16 @@ Specific value: `"cve"`
 | **Type**                  | `object`                                                                    |
 | **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
 
-| Property                                                                     | Pattern | Type   | Deprecated | Definition | Title/Description |
-| ---------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
-| + [VulnerabilityID](#targets_items_Vulnerabilities_items_VulnerabilityID )   | No      | string | No         | -          | -                 |
-| + [PkgName](#targets_items_Vulnerabilities_items_PkgName )                   | No      | string | No         | -          | -                 |
-| + [InstalledVersion](#targets_items_Vulnerabilities_items_InstalledVersion ) | No      | string | No         | -          | -                 |
-| - [FixedVersion](#targets_items_Vulnerabilities_items_FixedVersion )         | No      | string | No         | -          | -                 |
-| + [Severity](#targets_items_Vulnerabilities_items_Severity )                 | No      | string | No         | -          | -                 |
-| - [Title](#targets_items_Vulnerabilities_items_Title )                       | No      | string | No         | -          | -                 |
-| - [Description](#targets_items_Vulnerabilities_items_Description )           | No      | string | No         | -          | -                 |
+| Property                                                                     | Pattern | Type    | Deprecated | Definition | Title/Description                                           |
+| ---------------------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | ----------------------------------------------------------- |
+| + [VulnerabilityID](#targets_items_Vulnerabilities_items_VulnerabilityID )   | No      | string  | No         | -          | -                                                           |
+| + [PkgName](#targets_items_Vulnerabilities_items_PkgName )                   | No      | string  | No         | -          | -                                                           |
+| + [InstalledVersion](#targets_items_Vulnerabilities_items_InstalledVersion ) | No      | string  | No         | -          | -                                                           |
+| - [FixedVersion](#targets_items_Vulnerabilities_items_FixedVersion )         | No      | string  | No         | -          | -                                                           |
+| + [Severity](#targets_items_Vulnerabilities_items_Severity )                 | No      | string  | No         | -          | -                                                           |
+| - [Fixed](#targets_items_Vulnerabilities_items_Fixed )                       | No      | boolean | No         | -          | True when the scanner reports a fix for this vulnerability. |
+| - [Title](#targets_items_Vulnerabilities_items_Title )                       | No      | string  | No         | -          | -                                                           |
+| - [Description](#targets_items_Vulnerabilities_items_Description )           | No      | string  | No         | -          | -                                                           |
 
 ###### <a name="targets_items_Vulnerabilities_items_VulnerabilityID"></a>13.1.2.1.1. Property `VulnerabilityID`
 
@@ -237,13 +238,21 @@ Specific value: `"cve"`
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="targets_items_Vulnerabilities_items_Title"></a>13.1.2.1.6. Property `Title`
+###### <a name="targets_items_Vulnerabilities_items_Fixed"></a>13.1.2.1.6. Property `Fixed`
+
+|          |           |
+| -------- | --------- |
+| **Type** | `boolean` |
+
+**Description:** True when the scanner reports a fix for this vulnerability.
+
+###### <a name="targets_items_Vulnerabilities_items_Title"></a>13.1.2.1.7. Property `Title`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="targets_items_Vulnerabilities_items_Description"></a>13.1.2.1.7. Property `Description`
+###### <a name="targets_items_Vulnerabilities_items_Description"></a>13.1.2.1.8. Property `Description`
 
 |          |          |
 | -------- | -------- |
