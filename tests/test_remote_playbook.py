@@ -6,6 +6,7 @@ import pytest
 import responses
 import yaml
 
+from regis.core.domain.errors import PlaybookError
 from regis.core.domain.playbook.engine import load_playbook
 
 
@@ -89,5 +90,13 @@ def test_load_playbook_remote_error():
         status=404,
     )
 
-    with pytest.raises(ValueError, match="Failed to download playbook from"):
+    with pytest.raises(PlaybookError, match="Failed to download playbook from"):
         load_playbook(url)
+
+
+@responses.activate
+def test_load_playbook_refuses_plain_http():
+    """A playbook decides the verdict: it never travels over plain HTTP."""
+    with pytest.raises(PlaybookError, match="https://"):
+        load_playbook("http://example.com/playbook.yaml")
+    assert not responses.calls, "no request may leave for a plain-HTTP playbook"

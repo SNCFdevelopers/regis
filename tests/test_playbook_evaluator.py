@@ -43,6 +43,28 @@ def test_resolve_links_format_from_report():
     ]
 
 
+def test_resolve_links_format_cannot_traverse_attributes():
+    """``{repo.__class__}`` is a dead end: a playbook string must not walk into Python."""
+    playbook = {
+        "links": [{"label": "Leak", "url": "https://x/{repo.__class__.__mro__}"}]
+    }
+    result: dict = {}
+    _resolve_links(playbook, result, {}, {"repo": "acme/regis"})
+    assert "links" not in result
+
+
+def test_resolve_links_format_walks_nested_keys():
+    """Dotted and indexed placeholders resolve through the report's keys only."""
+    playbook = {
+        "links": [{"label": "Reg", "url": "https://{request.registry}/{tags.0}"}]
+    }
+    result: dict = {}
+    _resolve_links(
+        playbook, result, {}, {"request": {"registry": "ghcr.io"}, "tags": ["v1"]}
+    )
+    assert result["links"] == [{"label": "Reg", "url": "https://ghcr.io/v1"}]
+
+
 def test_resolve_links_missing_key_skipped():
     """URL referencing a missing key triggers exception → link is skipped."""
     playbook = {

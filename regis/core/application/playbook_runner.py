@@ -36,7 +36,7 @@ def run_playbooks(
     """Load and evaluate playbooks, returning the merged final report dict.
 
     Args:
-        playbook_paths: Paths (local or remote URLs) to playbook files/dirs.
+        playbook_paths: Paths (local or https:// URLs) to playbook files/dirs.
             When empty, the built-in default playbook is used.
         analysis_report: The analyzer output envelope to evaluate against.
         show_rules: When ``True``, progress messages include per-rule icons.
@@ -53,7 +53,7 @@ def run_playbooks(
             validation, or the path does not exist.
     """
     from regis.core.domain.playbook.engine import evaluate, load_playbook
-    from regis.core.domain.playbook.loader import PlaybookVersionError
+    from regis.core.domain.playbook.loader import PlaybookVersionError, remote_url
 
     def _progress(msg: str) -> None:
         if on_progress is not None:
@@ -68,10 +68,7 @@ def run_playbooks(
     playbook_results: list[dict[str, Any]] = []
 
     for pb_path in resolved_paths:
-        is_remote = isinstance(pb_path, str) and (
-            pb_path.startswith("http://") or pb_path.startswith("https://")
-        )
-        action = "Downloading" if is_remote else "Evaluating"
+        action = "Downloading" if remote_url(pb_path) else "Evaluating"
         _progress(f"  {action} playbook: {pb_path}...")
 
         try:

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+import responses
 
 from regis.core.application.playbook_runner import (
     SCHEMAS_BASE_URI,
@@ -68,3 +69,19 @@ def test_schema_ids_share_the_registered_base_uri():
         if not schema_id.startswith(SCHEMAS_BASE_URI)
     }
     assert not stray, f"$id outside {SCHEMAS_BASE_URI}: {stray}"
+
+
+@responses.activate
+def test_run_playbooks_refuses_plain_http_before_any_request():
+    with pytest.raises(PlaybookError, match="http://example.com/playbook.yaml"):
+        run_playbooks(("http://example.com/playbook.yaml",), _envelope())
+    assert not responses.calls
+
+
+@responses.activate
+def test_run_playbooks_download_failure_is_a_playbook_error():
+    """A 404 on a remote playbook is a user-facing error, not a traceback."""
+    url = "https://example.com/missing.yaml"
+    responses.add(responses.GET, url, status=404)
+    with pytest.raises(PlaybookError, match="Failed to download playbook from"):
+        run_playbooks((url,), _envelope())

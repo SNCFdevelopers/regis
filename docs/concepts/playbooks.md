@@ -149,6 +149,12 @@ Commonly used operators include:
 
 While JSON Logic handles the evaluation "truth," `regis` uses **Jinja2** for dynamic data interpolation within the report. You can use Jinja2 expressions within widgets to format values or calculate percentages directly from the analysis context.
 
+Templates render in Jinja2's immutable sandbox: they can read the context, format it
+and call filters, but cannot reach Python internals (`__class__`, `__globals__`…) or
+mutate the data they render. Link URLs written with single-brace `{key.path}` placeholders
+walk the report's keys only, never Python attributes. For the same reason a playbook is only
+fetched over `https://`; a plain `http://` URL is refused.
+
 For example, to display the overall compliance score in a widget, you might use:
 
 ```yaml
@@ -346,7 +352,7 @@ The schemas actually loaded are recorded in the report under
 an empty list means no requirement was in force.
 
 > [!WARNING]
-> A `--playbook` passed as a **file** (or a URL) cannot carry a `meta.schema.json`. When you
+> A `--playbook` passed as a **file** (or an `https://` URL) cannot carry a `meta.schema.json`. When you
 > supply `--meta` and no schema can be loaded, regis warns on stderr and
 > `schema_sources` stays empty. Use a bundle directory or `--meta-schema` to make a
 > requirement enforceable.

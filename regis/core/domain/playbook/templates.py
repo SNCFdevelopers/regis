@@ -1,18 +1,22 @@
 """Jinja2 template environment and path-resolution utilities.
 
 Provides:
-- ``_WIDGET_ENV``       — Jinja2 environment with custom filters
+- ``_WIDGET_ENV``       — sandboxed Jinja2 environment with custom filters
 - ``_format_*``         — Jinja2 filter functions (date, datetime, time, number)
 - ``_resolve_template`` — Render a string as a Jinja2 template
 - ``_resolve_path``     — Resolve a dot-separated path in a nested context
+- ``format_key_paths``  — ``str.format`` whose fields are key paths, never attributes
 """
 
 from __future__ import annotations
 
 import logging
+import string
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from jinja2 import BaseLoader, ChainableUndefined, Environment
+from jinja2 import BaseLoader, ChainableUndefined
+from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 from regis.core.domain.playbook.context import NamedList
 
@@ -53,7 +57,9 @@ def _format_number(v: Any) -> str:
         return str(v)
 
 
-_WIDGET_ENV = Environment(
+# Templates are playbook-authored: the sandbox keeps them out of Python internals
+# (``__class__``, ``__globals__``…) and from mutating the context they render.
+_WIDGET_ENV = ImmutableSandboxedEnvironment(
     loader=BaseLoader(), undefined=ChainableUndefined, autoescape=True
 )
 _WIDGET_ENV.filters["format_date"] = _format_date
@@ -127,3 +133,25 @@ def _resolve_path(
         else:
             return None
     return val
+
+
+class _KeyPathFormatter(string.Formatter):
+    """``str.format`` that walks dict keys and list indexes only.
+
+    ``str.format`` lets ``{repo.__class__.__mro__}`` traverse attributes; a
+    playbook string gets dotted key paths instead, and a path that resolves to
+    nothing is a ``KeyError`` so the caller skips the link as it always did.
+    """
+
+    def get_field(
+        self, field_name: str, args: Sequence[Any], kwargs: Mapping[str, Any]
+    ) -> Any:
+        value = _resolve_path(field_name, dict(kwargs))
+        if value is None:
+            raise KeyError(field_name)
+        return value, field_name
+
+
+def format_key_paths(template: str, context: dict[str, Any]) -> str:
+    """Format ``{key.path}`` placeholders from *context* without attribute access."""
+    return _KeyPathFormatter().vformat(template, (), context)

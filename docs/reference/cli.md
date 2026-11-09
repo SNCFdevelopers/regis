@@ -26,7 +26,7 @@ _Selection options:_
 
 - `-a, --analyzer NAME`: Run only the specified analyzer(s). Repeatable. Default: all.
 - `--skip NAME`: Exclude the specified analyzer(s) from the run. Repeatable. Run `regis list` to see available names.
-- `-p, --playbook PATH`: Path or URL to custom playbook YAML/JSON file(s). Repeatable. Falls back to the built-in default playbook when omitted.
+- `-p, --playbook PATH`: Path or https:// URL to custom playbook YAML/JSON file(s). Repeatable. Falls back to the built-in default playbook when omitted.
 - `--auth REGISTRY=USER:PASS`: Provide registry credentials. Repeatable.
 - `--platform PLATFORM`: Target platform for multi-arch images (e.g. `linux/amd64`).
 
@@ -127,7 +127,7 @@ regis evaluate [OPTIONS] INPUT_PATH
 
 _Options:_
 
-- `-p, --playbook PATH`: Path or URL to custom playbook YAML/JSON file(s).
+- `-p, --playbook PATH`: Path or https:// URL to custom playbook YAML/JSON file(s).
 - `--html`: Generate a self-contained single-file `report.html`.
 - `--sarif`: Also emit a SARIF report of playbook verdicts (`report.sarif`).
 
