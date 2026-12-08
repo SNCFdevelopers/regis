@@ -28,6 +28,7 @@ jobs:
       major: ${{ steps.release.outputs.major }}
       minor: ${{ steps.release.outputs.minor }}
       sha: ${{ steps.release.outputs.sha }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - id: app
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
@@ -79,9 +80,10 @@ jobs:
     needs: [release-please, images]
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write # joindre les SBOM à la release (étape « Joindre les SBOM »)
       packages: write
-      id-token: write # signature cosign keyless
+      id-token: write # signature cosign keyless, attestation de provenance
+      attestations: write # attestation de provenance (étapes « Attester »)
     strategy:
       fail-fast: false
       matrix:
@@ -137,6 +139,46 @@ jobs:
           IMAGE: ${{ steps.name.outputs.image }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: make smoke CI_IMAGE="$IMAGE@$DIGEST"
+      # Release seulement : un SBOM SPDX par plateforme, celui que BuildKit a attaché à l'image, jamais un second.
+      - name: Extraire les SBOM de l'image, une par plateforme
+        if: needs.release-please.outputs.release_created == 'true'
+        env:
+          IMAGE: ${{ steps.name.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          VERSION: ${{ needs.release-please.outputs.version }}
+          SUFFIX: ${{ matrix.image.suffix }}
+        run: |
+          set -euo pipefail
+          mkdir -p sbom
+          platforms=$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST" \
+            | jq -r '.manifests[] | select(.platform.os != "unknown") | "\(.platform.os)/\(.platform.architecture)"')
+          [ -n "$platforms" ] || { echo "::error::aucune plateforme dans $IMAGE@$DIGEST"; exit 1; }
+          for platform in $platforms; do
+            out="sbom/${GITHUB_REPOSITORY#*/}${SUFFIX}-${VERSION}-${platform/\//-}.sbom.spdx.json"
+            docker buildx imagetools inspect "$IMAGE@$DIGEST" \
+              --format "{{ json (index .SBOM \"$platform\").SPDX }}" > "$out"
+            jq -e '.spdxVersion' "$out" > /dev/null || { echo "::error::SBOM manquant pour $platform"; exit 1; }
+          done
+      # La provenance signée (SLSA Build 2) n'est offerte qu'aux dépôts publics sur le plan de l'organisation.
+      - name: Attester la provenance de l'image
+        if: needs.release-please.outputs.release_created == 'true' && github.event.repository.visibility == 'public'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.name.outputs.image }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: Attester la provenance des SBOM
+        if: needs.release-please.outputs.release_created == 'true' && github.event.repository.visibility == 'public'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: sbom/*.sbom.spdx.json
+      # Sans --clobber : un SBOM joint à une release publiée ne se remplace jamais.
+      - name: Joindre les SBOM à la release
+        if: needs.release-please.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh release upload "$TAG" sbom/*.sbom.spdx.json --repo "$GITHUB_REPOSITORY"
 
   resign:
     if: github.event_name == 'workflow_dispatch'
