@@ -1,9 +1,10 @@
 # Contrat commun à regis, knock et uske : la CI n'appelle que ces cibles.
-.PHONY: ci-tools lint reference test security image smoke settings
+.PHONY: ci-tools lint reference test security image smoke settings views
 
 CI_IMAGE ?= regis:ci
 
-ci-tools: ## Rien à installer : uv suffit
+ci-tools: ## La CLI LikeC4, depuis le lock de docs/architecture
+	npm ci --prefix docs/architecture --ignore-scripts --no-audit --no-fund
 
 lint: ## ruff, mypy, frontières hexagonales, référence à jour, gardes du dépôt
 	uv run ruff check .
@@ -13,6 +14,8 @@ lint: ## ruff, mypy, frontières hexagonales, référence à jour, gardes du dé
 	$(MAKE) reference
 	test -z "$$(git status --porcelain -- docs/reference)" || { git status --short -- docs/reference; echo "docs/reference est périmé : lancer 'make reference' et commiter."; exit 1; }
 	! git ls-files -- 'docs/superpowers/plans/**' | grep . || { echo "plans d'exécution commités"; exit 1; }
+	npm exec --prefix docs/architecture -- likec4 validate docs/architecture/model
+	python3 docs/architecture/embed_views.py --check
 
 reference: ## Régénère la référence des règles et des schémas (README.md des règles est écrit à la main)
 	rm -rf docs/reference/schemas
@@ -46,3 +49,6 @@ smoke: ## Vérifie qu'une image démarre : make smoke CI_IMAGE=<ref>
 
 settings: ## Applique .github/settings.json au dépôt
 	.github/apply-settings.sh
+
+views: ## Écrit les vues du modèle LikeC4 dans les sections arc42
+	python3 docs/architecture/embed_views.py

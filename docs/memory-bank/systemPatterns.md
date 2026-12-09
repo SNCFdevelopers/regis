@@ -8,22 +8,8 @@ contract _"Hexagonal layering"_, run by `make lint`): a layer may import only
 the layers below it. The migration that landed this (P0→P5, 2026-06) is recorded
 in `decisionLog.md`.
 
-```mermaid
-flowchart TB
-    CLI["Driving adapter — adapters/driving/cli<br/>cli.py · commands/ · composition.py"]
-    APP["core.application<br/>AnalyzeImage · Evaluate · playbook_runner"]
-    DOM["core.domain<br/>analyzers/ · playbook/ · rules/ · manifest · context · errors"]
-    PORTS["core.ports<br/>ImageInspector · ToolRunner · ReportSink · PresentationRenderer · AnalyzerProvider"]
-    MODEL["core.model<br/>ImageReference · Report"]
-    DRIVEN["Driven adapters — adapters/driven<br/>registry/ · tools/ · report/ · analyzers/"]
-
-    CLI -->|may import| APP
-    APP -->|may import| DOM
-    DOM -->|may import| PORTS
-    PORTS -->|may import| MODEL
-    DRIVEN -->|implement| PORTS
-    CLI -->|composition root wires| DRIVEN
-```
+The layers are drawn in the architecture document, from the LikeC4 model:
+[section 5, *Building Block View*](../architecture/arc42/05-building-block-view.md).
 
 ### Layers (top → bottom; each imports only those below)
 

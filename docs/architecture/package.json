@@ -1,0 +1,8 @@
+{
+  "name": "regis-architecture",
+  "private": true,
+  "description": "LikeC4 CLI for the architecture model (docs/architecture/model).",
+  "devDependencies": {
+    "likec4": "1.61.1"
+  }
+}

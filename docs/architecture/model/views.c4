@@ -1,0 +1,12 @@
+views {
+
+  view context {
+    title "Context"
+    include regis, caller, playbooks, registry, tools, reports
+  }
+
+  view layers of regis {
+    title "Hexagonal layers"
+    include regis.*
+  }
+}

@@ -1,0 +1,32 @@
+model {
+
+  regis = system "regis" {
+    description "Judges an image against a playbook and produces a verdict and a report"
+
+    cli = layer "Driving adapter (adapters/driving/cli: cli.py, commands/, composition.py)"
+    application = layer "Application (core.application: AnalyzeImage, Evaluate, playbook_runner)"
+    domain = layer "Domain (core.domain: analyzers/, playbook/, rules/, manifest, context, errors)"
+    ports = layer "Ports (core.ports: ImageInspector, ToolRunner, ReportSink, PresentationRenderer, AnalyzerProvider)"
+    model = layer "Model (core.model: ImageReference, Report)"
+    driven = layer "Driven adapters (adapters/driven: registry/, tools/, report/, analyzers/)"
+
+    cli -> application "may import"
+    application -> domain "may import"
+    domain -> ports "may import"
+    ports -> model "may import"
+    driven -> ports "implement"
+    cli -> driven "composition root wires"
+  }
+
+  caller = actor "Caller (a person, a CI job, uske)"
+  playbooks = store "Playbooks"
+  registry = store "OCI registry"
+  tools = tool "Analysis tools (grype, syft, trufflehog, regctl, hadolint, dockle)"
+  reports = store "Report (JSON, HTML)"
+
+  caller -> regis "an image, a playbook / a verdict, an exit code"
+  regis -> playbooks "reads"
+  regis -> registry "inspects the image"
+  regis -> tools "runs"
+  regis -> reports "writes"
+}

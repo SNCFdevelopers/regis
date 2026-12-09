@@ -1,0 +1,13 @@
+// Element kinds of the regis model. Context: what regis works with; layers: the hexagon.
+specification {
+  // No person shape: its Font Awesome icon does not render on GitHub.
+  element actor
+  element system
+  element store {
+    style {
+      shape storage
+    }
+  }
+  element tool
+  element layer
+}

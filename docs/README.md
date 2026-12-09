@@ -53,5 +53,5 @@ Analyze container images, enforce compliance policies, and generate interactive 
 
 ## Architecture
 
-- [Architecture overview (arc42)](architecture/arc42.md): goals, stakeholders and the decision log.
+- [Architecture overview (arc42)](architecture/arc42/01-introduction-and-goals.md): goals, stakeholders and the decision log.
 - [Architecture decision records](adr/): one file per decision, with its verdict.
