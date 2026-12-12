@@ -1,0 +1,55 @@
+# Regenerates the Mermaid views of the LikeC4 model (ADR-0010) and pushes them to the pull request.
+name: diagrams
+
+on:
+  pull_request:
+    paths:
+      - docs/architecture/model/**
+      - package.json
+      - package-lock.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagrams-${{ github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  diagrams:
+    # Secrets are not given to forks or Dependabot: their pull requests cannot be pushed to.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install_args: --locked
+      - run: npm ci --ignore-scripts
+      - run: mise run diagrams
+      - name: Commit the regenerated views
+        id: diff
+        run: |
+          git add -A docs/architecture/model/views
+          git diff --cached --quiet && echo "changed=false" >> "$GITHUB_OUTPUT" || echo "changed=true" >> "$GITHUB_OUTPUT"
+      - id: app
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Push the views
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          TOKEN: ${{ steps.app.outputs.token }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          git config user.name "oci-ci-ttc[bot]"
+          git config user.email "343409626+oci-ci-ttc[bot]@users.noreply.github.com"
+          git commit -m "docs: regenerate the architecture views"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH}"
