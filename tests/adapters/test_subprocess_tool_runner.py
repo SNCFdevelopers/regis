@@ -219,10 +219,30 @@ def test_audit_image_invalid_json_raises_tool_error(monkeypatch) -> None:
     monkeypatch.setattr(
         mod.subprocess,
         "run",
-        lambda *a, **k: SimpleNamespace(stdout="not json", stderr="", returncode=0),
+        lambda *a, **k: SimpleNamespace(
+            stdout="2026 not json", stderr="pull failed", returncode=3
+        ),
     )
-    with pytest.raises(ToolError):
+    with pytest.raises(ToolError) as exc_info:
         SubprocessToolRunner().audit_image(IMAGE)
+    message = str(exc_info.value)
+    assert "exit code 3" in message
+    assert "2026 not json" in message
+    assert "pull failed" in message
+
+
+def test_audit_image_skips_log_lines_before_the_json(monkeypatch) -> None:
+    monkeypatch.setattr(mod, "ensure_tool", lambda name: "/usr/bin/dockle")
+    monkeypatch.setattr(
+        mod.subprocess,
+        "run",
+        lambda *a, **k: SimpleNamespace(
+            stdout='2026/12/08 10:00:00 pulling image\n{"details": []}\n',
+            stderr="",
+            returncode=0,
+        ),
+    )
+    assert SubprocessToolRunner().audit_image(IMAGE) == {"details": []}
 
 
 def test_run_returns_tool_result_with_exit_code(monkeypatch) -> None:

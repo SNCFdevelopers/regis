@@ -1,4 +1,3 @@
-# Baseline file: identical in regis, knock and uske.
 # Grype on every pull request and weekly on main (ADR-0019): fails on a fixable critical vulnerability.
 name: security
 

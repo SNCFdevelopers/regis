@@ -1,4 +1,4 @@
-# Fichier du socle : identique dans regis, knock et uske. Ce qui est propre au dépôt est dans le Makefile.
+# Repository-specific steps live in the tasks of mise.toml.
 name: ci
 
 on:
@@ -57,8 +57,11 @@ jobs:
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
           enable-cache: true
-      - run: make ci-tools
-      - run: make lint
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install_args: --locked
+      - run: mise run lint
 
   test:
     runs-on: ubuntu-latest
@@ -69,8 +72,25 @@ jobs:
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
           enable-cache: true
-      - run: make ci-tools
-      - run: make test
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install_args: --locked
+      - run: mise run test
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install_args: --locked
+      - run: mise run audit
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   image:
     runs-on: ubuntu-latest
@@ -78,4 +98,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - run: make image
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install_args: --locked
+      - run: mise run image

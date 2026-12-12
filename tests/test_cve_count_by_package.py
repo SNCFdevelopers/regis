@@ -82,7 +82,6 @@ def test_level_is_case_insensitive():
 
 
 def test_malformed_input_counts_nothing():
-    assert cve_count(None, {}) == 0
     assert cve_count([], None) == 0
     assert cve_count(["x", {"Target": "deb", "Vulnerabilities": None}], {}) == 0
 
@@ -111,3 +110,22 @@ def test_cve_count_template_unchanged():
     tmpl = next(c for c in CveAnalyzer.default_criteria() if c["slug"] == "cve-count")
     assert tmpl["params"] == {"level": "critical", "max_count": 0}
     assert "cve_count" not in str(tmpl["condition"])
+
+
+def test_missing_scan_fails_closed():
+    """No ``results.cve`` (scanner timeout, analyzer skipped) must not pass (#903)."""
+    assert cve_count(None, {}) is None
+    report = {
+        "request": {"registry": "docker.io", "analyzers": ["metadata"]},
+        "results": {},
+    }
+    rule = {
+        "provider": "cve",
+        "criterion": "cve-count-by-package",
+        "slug": "scoped",
+        "options": {"level": "critical", "max_count": 0, "package_types": OS},
+    }
+    res = evaluate_rules(report, {"rules": [rule]})
+    entry = next(r for r in res["rules"] if r["slug"] == "scoped")
+    assert entry["passed"] is False
+    assert entry["status"] == "incomplete"

@@ -9,17 +9,20 @@ are in the ontrack block below, generated from `docs/adr/` by
 
 - **Decisions**: ADRs under `docs/adr/` (the ruled conventions are summarised in the ontrack block below).
 - **Architecture**: `docs/architecture/arc42.md`.
+- **Vocabulary**: `docs/glossary.md` (finding, metric, criterion, rule…).
 - **Specs** live in `docs/superpowers/specs/`, execution **plans** in `docs/superpowers/plans/`, never at the root. Plans are **deleted at merge** (squash); only specs survive.
 
 ## Commands
 
 ```bash
 uv sync                              # Install all dependencies (incl. dev group)
-make lint                            # ruff, mypy, import-linter, docs/reference up to date
-make test                            # Full run with coverage (fails if total < 90% OR any file < 90%)
-make security                        # syft + Grype, fails on a fixable critical vulnerability (needs syft, grype)
-make image                           # Build and smoke-test both image variants (slim, full)
-make reference                       # Regenerate docs/reference (rules and schemas); commit the result
+mise run lint                        # ruff, mypy, import-linter, docs/reference up to date
+mise run test                        # Full run with coverage (fails if total < 90% OR any file < 90%)
+mise run security                    # syft + Grype, fails on a fixable critical vulnerability
+mise run audit                       # zizmor on .github/workflows
+mise run hooks                       # Once per clone: gitleaks refuses a commit carrying a secret
+mise run image                       # Build and smoke-test both image variants (slim, full)
+mise run reference                   # Regenerate docs/reference (rules and schemas); commit the result
 uv run python -m pytest --no-cov     # Fast loop — disables both the global and per-file coverage gates
 uv run ruff format .                 # Format
 uv run regis --help                  # Run CLI locally
@@ -38,7 +41,7 @@ Use `--no-cov` for fast iteration; run the full suite before opening a PR.
 
 ## Architecture
 
-Hexagonal (ports & adapters). The dependency rule — `adapters > core.application > core.domain > core.ports > core.model` — is enforced in CI by **import-linter** (`make lint`). The core is Click-free; driven adapters own all I/O. Architecture document: `docs/architecture/arc42.md`.
+Hexagonal (ports & adapters). The dependency rule — `adapters > core.application > core.domain > core.ports > core.model` — is enforced in CI by **import-linter** (`mise run lint`). The core is Click-free; driven adapters own all I/O. Architecture document: `docs/architecture/arc42.md`.
 
 ```
 regis/
@@ -104,7 +107,16 @@ The format, types, scopes and language are ruled in ADR-0006 and ADR-0002 (ontra
 
 ## CI/CD
 
-GitHub Actions with the CI socle shared by `regis`, `knock` and `uske` (`ci`, `pr-title`, `release`, `security`, `renovate`, `settings`, `socle-drift`), plus `regis`-only workflows named `extra-*.yml`. [Release Please](https://github.com/googleapis/release-please), [Semantic Versioning](https://semver.org/). Repository settings are versioned in `.github/settings.json` and applied by `.github/apply-settings.sh` (`make settings`). Renovate is self-hosted (`renovate.yml`). Workflows that write use the `oci-ci-ttc` GitHub App (`CI_APP_CLIENT_ID`, `CI_APP_PRIVATE_KEY`).
+GitHub Actions (`ci`, `pr-title`, `release`, `security`, `dependabot-automerge`, `settings`), plus `regis`-only workflows named `extra-*.yml`. `regis` owns its CI; the rules shared with `knock` and `uske` come from the ontrack-engineering ADRs in `docs/adr/ontrack-engineering/`. [Release Please](https://github.com/googleapis/release-please), [Semantic Versioning](https://semver.org/). Repository settings are versioned in `.github/settings.json` and applied by `.github/apply-settings.sh` (`mise run settings`). Dependabot proposes updates (`.github/dependabot.yml`), and `dependabot-automerge.yml` auto-merges patch updates once checks pass. Workflows that write use the `oci-ci-ttc` GitHub App (`CI_APP_CLIENT_ID`, `CI_APP_PRIVATE_KEY`).
+
+## Releases
+
+A release is not finished until its highlights are written (ADR-0012, `delivery.release_notes: highlights`). Once Release Please has tagged `vX.Y.Z`, write a short text for consumers in `highlights.md`: what the release brings, what they must do, and every ADR it revises. Then put it at the head of the GitHub release, never in the release pull request, which Release Please rewrites at every merge:
+
+```bash
+{ cat highlights.md; echo; gh release view vX.Y.Z --json body -q .body; } > notes.md
+gh release edit vX.Y.Z --notes-file notes.md
+```
 
 <!-- ontrack:begin -->
 ## Project instructions (ontrack)
@@ -354,5 +366,9 @@ writing:
 - Write the term of the glossary at `writing.glossary`, never a form from the `avoid <language>` column of the language you are writing, in documentation, code comments, commit messages and pull requests.
 - For a technical term the glossary lacks, follow `writing.loanwords`, and propose an entry in a pull request, which a person accepts.
 - Keep each document within its `writing.reading_time` budget, at 200 words a minute; move what does not fit to the layer it belongs to instead of compressing it.
+
+### Not yet decided
+
+- mise tasks as the task runner (local/0019-mise-as-task-runner)
 
 <!-- ontrack:end -->

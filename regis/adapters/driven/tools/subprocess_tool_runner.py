@@ -120,10 +120,19 @@ class SubprocessToolRunner(ToolRunner):
         )
         if not proc.stdout.strip():
             raise ToolError(f"dockle produced no output. stderr: {proc.stderr}")
+        # dockle may print log lines on stdout before its JSON document: start
+        # at the first "{" and ignore whatever follows the document.
+        start = proc.stdout.find("{")
         try:
-            report: dict[str, Any] = json.loads(proc.stdout)
+            if start < 0:
+                raise json.JSONDecodeError("no JSON object", proc.stdout, 0)
+            report: dict[str, Any]
+            report, _ = json.JSONDecoder().raw_decode(proc.stdout, start)
         except json.JSONDecodeError as exc:
-            raise ToolError(f"dockle produced invalid JSON: {exc}") from exc
+            raise ToolError(
+                f"dockle produced invalid JSON: {exc} (exit code {proc.returncode})."
+                f" stdout: {proc.stdout[:500]!r} stderr: {proc.stderr[:500]!r}"
+            ) from exc
         return report
 
     def verify_signature(

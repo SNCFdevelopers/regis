@@ -258,6 +258,7 @@ itself start at 0015 and follow the same format.
 | [0016](../adr/local/0016-rules-in-json-logic.md) | Rules are JSON Logic, with custom operators | Accepted | 2026-10-17 | 1 Reproducibility, 2 Explainability |
 | [0017](../adr/local/0017-parallel-analysis-one-client-per-thread.md) | Analyzers run in a thread pool, one registry client per thread | Accepted | 2026-10-17 | 3 CI integrability |
 | [0018](../adr/local/0018-external-tools-as-subprocesses.md) | External tools are called as subprocesses, versions pinned | Accepted | 2026-10-17 | 1 Reproducibility |
+| [0020](../adr/local/0020-drop-the-shared-ci-socle.md) | No CI socle shared with `knock` and `uske`: `regis` owns its `.github/` | Accepted | 2026-12-12 | 3 CI integrability |
 | [SDR-0002](../adr/local/SDR-0002-localization.md) | English by default, commit messages in French | Accepted | 2026-10-17 | 2 Explainability (public readers) |
 | [SDR-0006](../adr/local/SDR-0006-commits.md) | Conventional Commits with fixed scopes, checked on the PR title | Accepted | 2026-10-17 | 3 CI integrability (versions derived from messages) |
 | [SDR-0008](../adr/local/SDR-0008-documentation.md) | Plain Markdown under `docs/`, public audience | Accepted | 2026-10-17 | 2 Explainability |
@@ -278,7 +279,7 @@ risks refer to the section *Risks and Technical Debts*.
 **SDR-0003 Hexagonal architecture**
 - Building blocks: `core` (model, ports, domain, application) and `adapters` (driven, driving).
 - Quality goals: 1 Reproducibility (the domain runs without I/O), 4 Extensibility.
-- Constraints created: no import from an outer layer, enforced by import-linter in `make lint`.
+- Constraints created: no import from an outer layer, enforced by import-linter in `mise run lint`.
 - Risks: none.
 
 **SDR-0005 JSON Schema validation**
@@ -328,6 +329,12 @@ risks refer to the section *Risks and Technical Debts*.
 - Quality goals: 1 Reproducibility.
 - Constraints created: the tools are on the `PATH` or fetched, with pinned versions.
 - Risks: RISK-02.
+
+**0020 Drop the shared CI socle**
+- Building blocks: none (`.github/`).
+- Quality goals: 3 CI integrability.
+- Constraints created: none; the CI may diverge from `knock` and `uske`.
+- Risks: none.
 
 # Quality Requirements
 

@@ -55,7 +55,7 @@ La méthode impose déjà **le TDD** et **trois bornes fermées** à ce que « c
 
 ### Consequences
 
-Le seuil est exécutable : `make test` échoue sous 90 % en global ou pour un seul fichier de `regis/`.
+Le seuil est exécutable : `mise run test` échoue sous 90 % en global ou pour un seul fichier de `regis/`.
 Le coût : le gate par fichier est plus strict que la proposition, et un petit module peu testé bloque une pull request entière.
 
 ## More Information
