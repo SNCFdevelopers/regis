@@ -2,22 +2,22 @@
 adr: ADR-0025
 slug: tools
 title: Tools outside the package manager
-status: proposed
+status: accepted
 revision: 1
-date:
-authors: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
 supersedes: []
 check: npx --no-install ontrack-engineering-check ADR-0025
 traits:
   tools:
-    manager:
+    manager: mise
 ---
 
 # Tools outside the package manager
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -92,30 +92,9 @@ Two limits to know before choosing:
 - With aqua, a checksum missing from `aqua-checksums.json` is added on
   first download. Review the file's diff as you would a lockfile's.
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
-
-In place of this block, also write what keeps the pins current (rule 4).
-
-**The `check:` line stays.** Once this ADR is `accepted`, `ontrack check`
-runs it from your repository's root. It lists the tools your rulings name
-outside the package manager: the value of `secrets.guard`
-([ADR-0015](ADR-0015-secrets.md)) and of `forge.audit`
-([ADR-0011](ADR-0011-forge-and-ci.md)), when those ADRs are accepted and not
-superseded, and unless the value is `none`.
-
-- with `mise`, it runs `mise which` for each tool and prints the binary mise
-  pins. It fails on `gitleaks` or `zizmor` when mise does not provide it. Any
-  other value is only noted when mise does not find it: its binary may have
-  another name;
-- with `script` or `aqua`, it lists the tools and says their pins are not
-  verified;
-- with `none`, it fails when a tool is listed.
-
-The checks of ADR-0015 and ADR-0011 take their tool from the same place:
-from mise when this ADR rules `mise`, from the `PATH` otherwise, never from
-`node_modules/.bin`, where any npm package's bin may sit.
+**Ruling.** Ruled by Tristan Rivoallan on 2026-12-12: `mise`, which the recommendation names for several tools
+(zizmor and gitleaks among them). No `mise.toml` exists yet: that is a gap to
+close.
 
 ## Consequences
 

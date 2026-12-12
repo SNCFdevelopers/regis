@@ -2,21 +2,21 @@
 adr: ADR-0026
 slug: agent-identity
 title: Agent identity
-status: proposed
+status: accepted
 revision: 2
-date:
-authors: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
 supersedes: []
 traits:
   agent:
-    identity:
+    identity: maintainer
 ---
 
 # Agent identity
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -180,20 +180,9 @@ goes through, the role does not hold there: rule ADR-0026 without it, and
 say so. **Not measured:** any instance but a disposable one, group access
 tokens, service accounts, deploy keys, and the web interface.
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
-
-If you rule `own` on GitHub, rule ADR-0022 `review.by: peer` with
-`review.approvals: 1` in the same commit. On GitLab, rule it
-`review.by: maintainer` with `review.approvals: 0`.
-
-**There is no check of its own.** The identity and the token's isolation
-live on GitHub and on the maintainer's machine, not in a tracked file.
-ADR-0022's check already reads, in CI, the approvals the ruleset requires;
-it cannot see the bypass list, so the admin role's place in it is not
-verified either. On GitLab, it reads no setting at all: the token's role and
-the branch's protection are not verified.
+**Ruling.** Ruled by Tristan Rivoallan on 2026-12-12: the recommendation is adopted as is, as today: the agent
+works under the maintainer's account, and the deny entries on approving and
+merging pull requests are what protect.
 
 ## Consequences
 

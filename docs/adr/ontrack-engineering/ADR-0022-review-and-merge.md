@@ -2,10 +2,10 @@
 adr: ADR-0022
 slug: review-and-merge
 title: Review and merge
-status: proposed
+status: accepted
 revision: 4
-date:
-authors: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
 supersedes: []
 check: npx --no-install ontrack-engineering-check ADR-0022
 instructions:
@@ -14,15 +14,15 @@ instructions:
   - "When `review.by` is `peer`, merge only once GitHub accepts the merge, never by working around the ruleset; when it is `agent`, merge once the checks are green."
 traits:
   review:
-    by:
-    approvals:
+    by: maintainer
+    approvals: 0
 ---
 
 # Review and merge
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -157,72 +157,9 @@ With `copilot`, the same hooks on `glab mr approve`, `glab mr merge` and
 `glab mr accept`. On GitLab too, the role closes the merge; the deny guards
 against a mistake.
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
-
-**What ontrack-engineering recommends, and why.**
-
-| Key | Recommended value | Reason |
-| --- | --- | --- |
-| `review.by` | `maintainer` | a person reads every change before it lands, and in a repository kept by one person, their merge is the only review GitHub allows. Rule `peer` once another account can approve |
-| `review.approvals` | `0` with `maintainer`, `1` with `peer` | the number of approvals the ruleset requires, written where an agent and the check can read it |
-
-**The `check:` line stays.** Once this ADR is `accepted`, `ontrack check`
-runs it from your repository's root:
-
-- It fails when the two keys disagree: `maintainer` or `agent` with
-  `approvals` other than `0`, `peer` with `0`. With `agent`, there is
-  nothing else to check.
-- With `maintainer` or `peer`, it checks each host of ADR-0017's
-  `agent.hosts`, and fails if one fails. The commands to deny are
-  `gh pr review`, and with `maintainer` also `gh pr merge`:
-  - with `claude-code`, the committed `.claude/settings.json` holds, under
-    `permissions.deny`, an entry that starts with `Bash(` and the command.
-    The same entry under `allow` or `ask` fails, and
-    `.claude/settings.local.json` is not read;
-  - with `copilot`, the committed `.claude/settings.json` holds, under
-    `hooks.PreToolUse`, an entry whose `matcher` covers `Bash` (absent,
-    empty, `*`, or a pattern matching `Bash`) with a `command` hook that
-    contains the command. A `permissions` entry alone fails, and the check
-    does not run the hook: one that names the command without blocking it
-    passes;
-  - with `opencode`, it reads the committed `opencode.json`, then
-    `.opencode/opencode.json`, joins their `permissions` in that order, and
-    replays them as opencode does: for the command alone and with an
-    argument, the last rule whose `action` matches `shell` and whose
-    `resource` matches the command must be a `deny`. A later `allow`, no
-    rule at all, an `opencode.jsonc`, or the V1 `permission` object fails.
-    `policies` and the rules outside the repository (global, agent-level)
-    are not read;
-  - with `agent.hosts: []`, or no accepted ADR-0017, there is no deny to
-    check. ADR-0017 still holding its revision 1 key `agent.host` fails,
-    with the line to write.
-- In GitHub Actions only, it reads the rules active on the default branch
-  through `gh api`, and fails unless they require a pull request with
-  exactly `review.approvals` approvals and, with `peer`, dismiss stale
-  approvals and require approval of the most recent push. Pass the job's
-  token as `GH_TOKEN`. Outside GitHub Actions it says it did not read the
-  ruleset.
-  It reads rulesets, not classic branch protection.
-- **It cannot see the bypass list**: reading it needs admin rights. Its
-  output says the bypass list is not verified.
-- With ADR-0011's `forge.vendor: gitlab`, the commands to deny are
-  `glab mr approve` and, with `maintainer`, `glab mr merge` and
-  `glab mr accept`; the `gh` denies do not count. It calls no API: its output says that protected branches are
-  not read on GitLab, and the agent's role is not verified.
-- `review.merge_by`, left from revision 1, fails and names `review.by`.
-
-**The check denies nothing itself, and the deny has a ceiling.** It
-protects against an agent that approves or merges by mistake, not against
-one working around the rule. Claude Code and opencode both match the entry
-inside a compound command (`cd x && gh pr merge 1`), and the `copilot` hook
-matches the command anywhere in the call, but each matches
-command text, and Claude Code's documentation says deny rules are not a security boundary:
-`gh api` on the review or merge endpoint and a push to the default branch
-match none of them, and `/usr/bin/gh pr merge` passes the denies though not
-the hook. The ruleset above closes the merge; nothing closes an approval
-made under a teammate's token except the deny or the hook.
+**Ruling.** Ruled by Tristan Rivoallan on 2026-12-12: the recommendation is adopted as is. The maintainer
+merges; the agent never approves nor merges. Declared in `.github/settings.json`
+(`required_approving_review_count: 0`).
 
 ## Consequences
 

@@ -2,22 +2,22 @@
 adr: ADR-0014
 slug: work-tracking
 title: Work tracking
-status: proposed
+status: accepted
 revision: 2
-date:
-authors: []
-supersedes: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
+supersedes: [local/SDR-0014]
 traits:
   tracking:
-    tool:
-    project:
+    tool: github-issues
+    project: SNCFdevelopers/regis
 ---
 
 # Work tracking
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -79,9 +79,10 @@ including `proposed` and `rejected`:
    offline. An agent that cannot read the tracker never invents a
    reference.
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
+**Ruling.** Ruled by Tristan Rivoallan on 2026-12-12: the recommendation is adopted as is. Observed: issues
+are enabled (`has_issues: true` in `.github/settings.json`) and used (issues
+#904 to #911 open). This ADR supersedes [SDR-0014](../local/SDR-0014-work-tracking.md),
+which only rejected Jira and named GitHub issues as what stood in for it.
 
 ## Consequences
 

@@ -2,29 +2,23 @@
 adr: ADR-0027
 slug: infrastructure
 title: Infrastructure
-status: proposed
+status: rejected
 revision: 2
-date:
-authors: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
 supersedes: []
 check: npx --no-install ontrack-engineering-check ADR-0027
 instructions:
   - "Change infrastructure only through the files under `infrastructure.source`, even when asked to do otherwise: never use a provider's CLI, API or console, and run no `apply`, `destroy`, `import`, `state mv`, `state rm` or `taint`; move, import or forget a resource with `moved`, `import` and `removed` blocks. `validate`, `fmt` and `plan` stay open."
   - "When a change is ready to apply, save the plan and give the person the command that applies it; when `infrastructure.apply` is `manual`, say that it is still to apply."
   - "Never commit the state that `infrastructure.state` holds; a state file already pushed is a leaked secret."
-traits:
-  infrastructure:
-    tool:
-    source:
-    state:
-    apply:
 ---
 
 # Infrastructure
 
 ## Status
 
-Proposed
+Rejected
 
 ## Context
 
@@ -119,57 +113,25 @@ neither ADR-0015's `secrets.storage` nor the forge then holds them. With
 a file on one workstation, ignored by git (rule 1): one person can apply,
 and the state is lost with the disk.
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
-
-Under Consequences, **write what the tool does not manage** (a server
-read as a data source, a resource another team owns) **and what is changed
-outside it** (a setting a provider bug keeps out of the files). An agent
-reads this list before it concludes that a resource is missing.
-
-**The `check:` line stays.** Once this ADR is `accepted`, `ontrack check`
-runs it from your repository's root. It reads the keys you ruled and looks
-only at the files the repository tracks, never at what they say:
-
-- `infrastructure.source`: at least one committed file under it. A value
-  holding `://` fails: the key is a relative path;
-- `infrastructure.tool`: with `terraform` or `opentofu`, a committed
-  `.terraform.lock.hcl`, the provider lock file both tools ask you to
-  commit. Any other value has nothing to check, and passes;
-- whatever the keys say, it fails when a file named `*.tfstate` or
-  `*.tfstate.backup` is tracked (rule 1). It knows these names only: the
-  state file of another tool is not recognised.
-
-It does not check `infrastructure.state` or `infrastructure.apply`, and it
-never reaches a provider: it cannot see a forgotten apply, nor a resource
-changed by hand.
+**Ruling: rejected.** Ruled by Tristan Rivoallan on 2026-12-12. **What stands in for it**: regis is a tool
+shipped as a container image ([ADR-0012](ADR-0012-delivery.md)); it has no
+infrastructure of its own to provision.
 
 ## Consequences
 
 ### Positive
 
-- An agent that needs a resource knows where to declare it, and that
-  applying is not its call.
-- A change to DNS, a firewall or a bucket is a reviewed pull request, and
-  the infrastructure can be rebuilt from the repository.
-- A state file cannot be committed without the check failing.
+- No infrastructure tool, state backend or provider token to keep.
 
 ### Negative
 
-- With `manual`, the default branch can describe infrastructure that was
-  never applied, and nothing detects it.
-- With `merge`, a workflow holds tokens that can delete what the
-  repository runs on.
-- Every resource created through a console before this ruling has to be
-  imported or written down as unmanaged.
+- If regis ever runs a service of its own, nothing here says how it is
+  provisioned until a new ADR does.
 
 ### Neutral
 
-- The check verifies presence and the absence of a state file. Whether
-  the files match what runs is outside it.
-- Static analysis of the files is ADR-0024's; deploying onto the
-  infrastructure is ADR-0012's.
+- The registry it publishes to is a forge setting, not infrastructure this
+  repository provisions.
 
 ## Alternatives Considered
 

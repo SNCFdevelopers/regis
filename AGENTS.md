@@ -101,25 +101,76 @@ branching:
   prefixes: [feat, fix, chore, docs, ci]
 ```
 
+### Work tracking (ontrack-engineering/ADR-0014-work-tracking)
+
+```yaml
+tracking:
+  tool: github-issues
+  project: SNCFdevelopers/regis
+```
+
+### Changes (ontrack-engineering/ADR-0016-changes)
+
+```yaml
+changes:
+  framework: openspec
+  schema: spec-driven-with-adr
+```
+
+### Review and merge (ontrack-engineering/ADR-0022-review-and-merge)
+
+```yaml
+review:
+  by: maintainer
+  approvals: 0
+```
+
+- Open a pull request ready for review, not as a draft, say when its checks are green, and never approve a pull request, yours or another's, under any account.
+- When `review.by` is `maintainer`, merge nothing, even when asked to, not with `gh pr merge`, not with `--auto`, not through the API, not by pushing to the default branch, and give the maintainer the merge command instead.
+- When `review.by` is `peer`, merge only once GitHub accepts the merge, never by working around the ruleset; when it is `agent`, merge once the checks are green.
+
+### License (ontrack-engineering/ADR-0023-license)
+
+```yaml
+license:
+  spdx: Apache-2.0
+```
+
+### Code scanning (ontrack-engineering/ADR-0024-code-scanning)
+
+```yaml
+code_scanning:
+  tool: codeql
+  fail_on: high
+```
+
+- Never turn a failing code scan green by silencing it: no dismissed alert, no excluded path, no removed query or rule, no lower `code_scanning.fail_on`. Fix the code, tests included. When the finding is a false positive, propose the exclusion with its reason, in a pull request of its own, and leave it to a person to dismiss or merge, whatever `review.by` says.
+
+### Tools outside the package manager (ontrack-engineering/ADR-0025-tools)
+
+```yaml
+tools:
+  manager: mise
+```
+
+### Agent identity (ontrack-engineering/ADR-0026-agent-identity)
+
+```yaml
+agent:
+  identity: maintainer
+```
+
 ### Not yet decided
 
 - Architecture documentation (ontrack-engineering/ADR-0010-architecture-documentation)
 - Forge and continuous integration (ontrack-engineering/ADR-0011-forge-and-ci)
 - Delivery (ontrack-engineering/ADR-0012-delivery)
-- Work tracking (ontrack-engineering/ADR-0014-work-tracking)
 - Secrets (ontrack-engineering/ADR-0015-secrets)
-- Changes (ontrack-engineering/ADR-0016-changes)
 - Agent tooling (ontrack-engineering/ADR-0017-agent-tooling)
 - Dependencies (ontrack-engineering/ADR-0018-dependencies)
 - Vulnerabilities (ontrack-engineering/ADR-0019-vulnerabilities)
 - Adding a dependency (ontrack-engineering/ADR-0020-adding-dependencies)
 - Build provenance (ontrack-engineering/ADR-0021-build-provenance)
-- Review and merge (ontrack-engineering/ADR-0022-review-and-merge)
-- License (ontrack-engineering/ADR-0023-license)
-- Code scanning (ontrack-engineering/ADR-0024-code-scanning)
-- Tools outside the package manager (ontrack-engineering/ADR-0025-tools)
-- Agent identity (ontrack-engineering/ADR-0026-agent-identity)
-- Infrastructure (ontrack-engineering/ADR-0027-infrastructure)
 - Writing (ontrack-engineering/ADR-0028-writing)
 
 <!-- ontrack:end -->
