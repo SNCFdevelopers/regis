@@ -250,24 +250,24 @@ itself start at 0015 and follow the same format.
 
 | ADR | Decision | Status | Date | Quality goals served |
 |-----|----------|--------|------|----------------------|
-| [SDR-0001](../adr/SDR-0001-record-architecture-decisions.md) | Decisions are MADR files with a checked frontmatter | Accepted | 2026-08-29 | 4 Extensibility (decisions readable by agents and contributors) |
-| [SDR-0003](../adr/SDR-0003-architecture.md) | Hexagonal architecture, enforced by import-linter; this arc42 document | Accepted | 2026-10-17 | 1 Reproducibility, 4 Extensibility |
-| [SDR-0004](../adr/SDR-0004-languages.md) | Python is the main language | Accepted | 2026-10-17 | 4 Extensibility |
-| [SDR-0005](../adr/SDR-0005-validation.md) | JSON Schema validates data at the boundary and in data files | Accepted | 2026-10-17 | 3 CI integrability, 2 Explainability |
-| [SDR-0007](../adr/SDR-0007-tests.md) | 90 % line coverage, globally and per file | Accepted | 2026-10-17 | 1 Reproducibility |
-| [SDR-0010](../adr/SDR-0010-forge-and-ci.md) | GitHub, with a blocking CI gate | Accepted | 2026-10-17 | 1 Reproducibility, 3 CI integrability |
-| [SDR-0011](../adr/SDR-0011-delivery.md) | Release Please; images published to `ghcr.io` on tag; no deployment | Accepted | 2026-10-17 | 3 CI integrability |
-| [0015](../adr/0015-analyzers-discovered-through-entry-points.md) | Analyzers are discovered through Python entry points | Accepted | 2026-10-17 | 4 Extensibility |
-| [0016](../adr/0016-rules-in-json-logic.md) | Rules are JSON Logic, with custom operators | Accepted | 2026-10-17 | 1 Reproducibility, 2 Explainability |
-| [0017](../adr/0017-parallel-analysis-one-client-per-thread.md) | Analyzers run in a thread pool, one registry client per thread | Accepted | 2026-10-17 | 3 CI integrability |
-| [0018](../adr/0018-external-tools-as-subprocesses.md) | External tools are called as subprocesses, versions pinned | Accepted | 2026-10-17 | 1 Reproducibility |
-| [SDR-0002](../adr/SDR-0002-localization.md) | English by default, commit messages in French | Accepted | 2026-10-17 | 2 Explainability (public readers) |
-| [SDR-0006](../adr/SDR-0006-commits.md) | Conventional Commits with fixed scopes, checked on the PR title | Accepted | 2026-10-17 | 3 CI integrability (versions derived from messages) |
-| [SDR-0008](../adr/SDR-0008-documentation.md) | Plain Markdown under `docs/`, public audience | Accepted | 2026-10-17 | 2 Explainability |
-| [SDR-0009](../adr/SDR-0009-branching.md) | GitHub flow, squash merge | Accepted | 2026-10-17 | 3 CI integrability |
-| [SDR-0000](../adr/SDR-0000-socle-de-service.md) | No service operating principles: `regis` is an open source tool | Rejected | 2026-10-17 | none |
-| [SDR-0013](../adr/SDR-0013-frontend.md) | No frontend framework: the HTML report is rendered from templates | Rejected | 2026-10-17 | none |
-| [SDR-0014](../adr/SDR-0014-work-tracking.md) | No Jira: work is tracked in GitHub issues | Rejected | 2026-10-17 | none |
+| [SDR-0001](../adr/local/SDR-0001-record-architecture-decisions.md) | Decisions are MADR files with a checked frontmatter | Accepted | 2026-08-29 | 4 Extensibility (decisions readable by agents and contributors) |
+| [SDR-0003](../adr/local/SDR-0003-architecture.md) | Hexagonal architecture, enforced by import-linter; this arc42 document | Accepted | 2026-10-17 | 1 Reproducibility, 4 Extensibility |
+| [SDR-0004](../adr/local/SDR-0004-languages.md) | Python is the main language | Accepted | 2026-10-17 | 4 Extensibility |
+| [SDR-0005](../adr/local/SDR-0005-validation.md) | JSON Schema validates data at the boundary and in data files | Accepted | 2026-10-17 | 3 CI integrability, 2 Explainability |
+| [SDR-0007](../adr/local/SDR-0007-tests.md) | 90 % line coverage, globally and per file | Accepted | 2026-10-17 | 1 Reproducibility |
+| [SDR-0010](../adr/local/SDR-0010-forge-and-ci.md) | GitHub, with a blocking CI gate | Accepted | 2026-10-17 | 1 Reproducibility, 3 CI integrability |
+| [SDR-0011](../adr/local/SDR-0011-delivery.md) | Release Please; images published to `ghcr.io` on tag; no deployment | Accepted | 2026-10-17 | 3 CI integrability |
+| [0015](../adr/local/0015-analyzers-discovered-through-entry-points.md) | Analyzers are discovered through Python entry points | Accepted | 2026-10-17 | 4 Extensibility |
+| [0016](../adr/local/0016-rules-in-json-logic.md) | Rules are JSON Logic, with custom operators | Accepted | 2026-10-17 | 1 Reproducibility, 2 Explainability |
+| [0017](../adr/local/0017-parallel-analysis-one-client-per-thread.md) | Analyzers run in a thread pool, one registry client per thread | Accepted | 2026-10-17 | 3 CI integrability |
+| [0018](../adr/local/0018-external-tools-as-subprocesses.md) | External tools are called as subprocesses, versions pinned | Accepted | 2026-10-17 | 1 Reproducibility |
+| [SDR-0002](../adr/local/SDR-0002-localization.md) | English by default, commit messages in French | Accepted | 2026-10-17 | 2 Explainability (public readers) |
+| [SDR-0006](../adr/local/SDR-0006-commits.md) | Conventional Commits with fixed scopes, checked on the PR title | Accepted | 2026-10-17 | 3 CI integrability (versions derived from messages) |
+| [SDR-0008](../adr/local/SDR-0008-documentation.md) | Plain Markdown under `docs/`, public audience | Accepted | 2026-10-17 | 2 Explainability |
+| [SDR-0009](../adr/local/SDR-0009-branching.md) | GitHub flow, squash merge | Accepted | 2026-10-17 | 3 CI integrability |
+| [SDR-0000](../adr/local/SDR-0000-socle-de-service.md) | No service operating principles: `regis` is an open source tool | Rejected | 2026-10-17 | none |
+| [SDR-0013](../adr/local/SDR-0013-frontend.md) | No frontend framework: the HTML report is rendered from templates | Rejected | 2026-10-17 | none |
+| [SDR-0014](../adr/local/SDR-0014-work-tracking.md) | No Jira: work is tracked in GitHub issues | Rejected | 2026-10-17 | none |
 
 *Architecturally significant decisions first (style, language, validation,
 quality gates, delivery), then conventions, then rejected questions.*
