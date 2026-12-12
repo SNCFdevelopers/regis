@@ -1,0 +1,30 @@
+# Cross-cutting Concepts
+
+## Vocabulary
+
+"Rule" used to mean four things; it is now four layers: **finding**, **metric**, **criterion**, **rule**. Their definitions are in the [glossary](../../glossary.md). The legacy `rule:` key and `rule.*` namespace still resolve, with a deprecation warning, until the next major; `regis playbook migrate` rewrites old playbooks.
+
+## Validation at every boundary
+
+Each analyzer output, the playbook (`apiVersion: regis.io/v1alpha1`, `kind: Playbook`, Kubernetes-style envelope) and the report have a JSON Schema under `regis/schemas/`. `make reference` renders them into `docs/reference/`, and `make lint` fails when that copy is stale.
+
+## Missing data
+
+A rule whose condition reads a key the report lacks is `incomplete`, with `missing_keys`. A criterion must fail closed on missing data: a missing scan is a failure, never zero findings. `cve-count` does so; `cve-count-by-package` does once #928 is merged.
+
+## External tools
+
+Every tool is pinned with a sha256 per architecture in `regis/adapters/driven/tools/manifest.yaml`, read by both the lazy fetcher and the `Dockerfile`. Outputs are parsed from JSON and checked against regis's schemas; an unreadable output becomes a `tool` error carrying the exit code and the start of stdout and stderr.
+
+## Credentials and templates
+
+Registry credentials (`REGIS_USERNAME`/`REGIS_PASSWORD`, or `REGIS_AUTH_<HOST>_*`) are sent only to the registry they name, and never on a command line. Report templates are Cookiecutter templates whose hooks never run; remote templates are refused unless `REGIS_ALLOW_REMOTE_TEMPLATES` is set.
+
+## Report formats
+
+A new output format is a `_render_<fmt>()` helper in `regis/utils/report.py`, a branch in `render_and_save_reports()`, and a CLI flag in `analyze.py` wired into both the normal and the `--rerun` paths. `-m` is taken by `--meta`.
+
+## Development
+
+- Coverage is gated twice, globally and per file, by `tests/_per_file_coverage.py`; `--no-cov` disables both.
+- Entry points are frozen at install time: after a change to `[project.entry-points."regis.analyzers"]`, run `uv sync`, or new analyzers are silently absent.

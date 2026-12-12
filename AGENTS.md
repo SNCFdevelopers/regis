@@ -8,7 +8,7 @@ are in the ontrack block below, generated from `docs/adr/` by
 ## Where knowledge lives
 
 - **Decisions**: ADRs under `docs/adr/` (the ruled conventions are summarised in the ontrack block below).
-- **Architecture**: `docs/architecture/arc42.md`.
+- **Architecture**: `docs/architecture/arc42/` (one file per arc42 section) and the LikeC4 model in `docs/architecture/model/`.
 - **Specs** live in `docs/superpowers/specs/`, execution **plans** in `docs/superpowers/plans/`, never at the root. Plans are **deleted at merge** (squash); only specs survive.
 
 ## Commands
@@ -38,7 +38,7 @@ Use `--no-cov` for fast iteration; run the full suite before opening a PR.
 
 ## Architecture
 
-Hexagonal (ports & adapters). The dependency rule — `adapters > core.application > core.domain > core.ports > core.model` — is enforced in CI by **import-linter** (`make lint`). The core is Click-free; driven adapters own all I/O. Architecture document: `docs/architecture/arc42.md`.
+Hexagonal (ports & adapters). The dependency rule — `adapters > core.application > core.domain > core.ports > core.model` — is enforced in CI by **import-linter** (`make lint`). The core is Click-free; driven adapters own all I/O. Architecture document: `docs/architecture/arc42/`.
 
 ```
 regis/
