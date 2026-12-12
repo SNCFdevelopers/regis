@@ -52,7 +52,7 @@ Le motif mérite d'être développé, parce qu'il n'est pas le motif habituel. U
 
 **Décision.** La proposition est adoptée : `hexagonal`, et le document d'architecture sous `docs/architecture/arc42.md`.
 
-**Provenance.** `pattern: hexagonal` est constatée : le contrat import-linter « Hexagonal layering » de `pyproject.toml`, vérifié en CI par `make lint`, impose `adapters > core.application > core.domain > core.ports > core.model`. `document: arc42` est répondue le 2026-10-17 (onboarding, cadrage passe 1).
+**Provenance.** `pattern: hexagonal` est constatée : le contrat import-linter « Hexagonal layering » de `pyproject.toml`, vérifié en CI par `mise run lint`, impose `adapters > core.application > core.domain > core.ports > core.model`. `document: arc42` est répondue le 2026-10-17 (onboarding, cadrage passe 1).
 
 ### Consequences
 

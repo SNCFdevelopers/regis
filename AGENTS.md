@@ -15,13 +15,13 @@ are in the ontrack block below, generated from `docs/adr/` by
 
 ```bash
 uv sync                              # Install all dependencies (incl. dev group)
-make lint                            # ruff, mypy, import-linter, docs/reference up to date
-make test                            # Full run with coverage (fails if total < 90% OR any file < 90%)
-make security                        # pip-audit, blocking from HIGH
-make audit                           # zizmor on .github/workflows (tools pinned in mise.toml/mise.lock)
-make hooks                           # Once per clone: gitleaks refuses a commit carrying a secret
-make image                           # Build and smoke-test both image variants (slim, full)
-make reference                       # Regenerate docs/reference (rules and schemas); commit the result
+mise run lint                        # ruff, mypy, import-linter, docs/reference up to date
+mise run test                        # Full run with coverage (fails if total < 90% OR any file < 90%)
+mise run security                    # pip-audit, blocking from HIGH
+mise run audit                       # zizmor on .github/workflows
+mise run hooks                       # Once per clone: gitleaks refuses a commit carrying a secret
+mise run image                       # Build and smoke-test both image variants (slim, full)
+mise run reference                   # Regenerate docs/reference (rules and schemas); commit the result
 uv run python -m pytest --no-cov     # Fast loop — disables both the global and per-file coverage gates
 uv run ruff format .                 # Format
 uv run regis --help                  # Run CLI locally
@@ -40,7 +40,7 @@ Use `--no-cov` for fast iteration; run the full suite before opening a PR.
 
 ## Architecture
 
-Hexagonal (ports & adapters). The dependency rule — `adapters > core.application > core.domain > core.ports > core.model` — is enforced in CI by **import-linter** (`make lint`). The core is Click-free; driven adapters own all I/O. Architecture document: `docs/architecture/arc42.md`.
+Hexagonal (ports & adapters). The dependency rule — `adapters > core.application > core.domain > core.ports > core.model` — is enforced in CI by **import-linter** (`mise run lint`). The core is Click-free; driven adapters own all I/O. Architecture document: `docs/architecture/arc42.md`.
 
 ```
 regis/
@@ -106,7 +106,7 @@ The format, types, scopes and language are ruled in ADR-0006 and ADR-0002 (ontra
 
 ## CI/CD
 
-GitHub Actions with the CI socle shared by `regis`, `knock` and `uske` (`ci`, `pr-title`, `release`, `renovate`, `settings`, `socle-drift`), plus `regis`-only workflows named `extra-*.yml`. [Release Please](https://github.com/googleapis/release-please), [Semantic Versioning](https://semver.org/). Repository settings are versioned in `.github/settings.json` and applied by `.github/apply-settings.sh` (`make settings`). Renovate is self-hosted (`renovate.yml`). Workflows that write use the `oci-ci-ttc` GitHub App (`CI_APP_CLIENT_ID`, `CI_APP_PRIVATE_KEY`).
+GitHub Actions with the CI socle shared by `regis`, `knock` and `uske` (`ci`, `pr-title`, `release`, `renovate`, `settings`, `socle-drift`), plus `regis`-only workflows named `extra-*.yml`. [Release Please](https://github.com/googleapis/release-please), [Semantic Versioning](https://semver.org/). Repository settings are versioned in `.github/settings.json` and applied by `.github/apply-settings.sh` (`mise run settings`). Renovate is self-hosted (`renovate.yml`). Workflows that write use the `oci-ci-ttc` GitHub App (`CI_APP_CLIENT_ID`, `CI_APP_PRIVATE_KEY`).
 
 <!-- ontrack:begin -->
 ## Project instructions (ontrack)

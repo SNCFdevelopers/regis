@@ -5,7 +5,7 @@ Apache License 2.0, as section 5 of the [LICENSE](LICENSE) states. No CLA or sig
 
 ## Before you open a pull request
 
-- Run `make lint test security` locally. The CI runs the same targets.
+- Run `mise run lint`, `mise run test` and `mise run security` locally. The CI runs the same tasks (`mise tasks` lists them).
 - Title the pull request with [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat: …`, `fix(cli): …`). The title becomes the squashed commit, and it drives the
   version and the changelog.
