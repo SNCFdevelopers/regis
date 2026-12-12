@@ -4,7 +4,7 @@
 
 **Décembre 2026** — voir `activeContext.md` § Current Objective.
 
-- Trois correctifs de sécurité prêts à merger : `fix/registry-credentials-scope`, `fix/tools-sha256-in-image`, `fix/presentation-templates-no-hooks`
+- Un correctif de sécurité prêt à merger : `fix/tools-sha256-in-image` (#913) ; `fix/registry-credentials-scope` (#912) et `fix/presentation-templates-no-hooks` (#914) sont mergés
 - Recettes pilote en attente : `refus-auto-explicatifs` (6.1, 6.2) et `signature-referrers` (6.2)
 - Refactor `analyze.py` + `utils/` (#807), SBOM syft → grype (#806, 2ᵉ partie)
 - Clos depuis le sprint 1 : bundle de playbook (#438, #855), slim/full (livré), site de doc (retiré 2026-10-16), guide GitLab CI (template dédié)
