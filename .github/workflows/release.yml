@@ -50,7 +50,7 @@ jobs:
           ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
           persist-credentials: false
       - if: steps.release.outputs.pr
-        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Resynchroniser uv.lock sur la version montée
         if: steps.release.outputs.pr
         env:
