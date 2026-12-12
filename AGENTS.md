@@ -106,6 +106,15 @@ The format, types, scopes and language are ruled in ADR-0006 and ADR-0002 (ontra
 
 GitHub Actions (`ci`, `pr-title`, `release`, `renovate`, `settings`), plus `regis`-only workflows named `extra-*.yml`. `regis` owns its CI; the rules shared with `knock` and `uske` come from the ontrack-engineering ADRs in `docs/adr/ontrack-engineering/`. [Release Please](https://github.com/googleapis/release-please), [Semantic Versioning](https://semver.org/). Repository settings are versioned in `.github/settings.json` and applied by `.github/apply-settings.sh` (`make settings`). Renovate is self-hosted (`renovate.yml`). Workflows that write use the `oci-ci-ttc` GitHub App (`CI_APP_CLIENT_ID`, `CI_APP_PRIVATE_KEY`).
 
+## Releases
+
+A release is not finished until its highlights are written (ADR-0012, `delivery.release_notes: highlights`). Once Release Please has tagged `vX.Y.Z`, write a short text for consumers in `highlights.md`: what the release brings, what they must do, and every ADR it revises. Then put it at the head of the GitHub release, never in the release pull request, which Release Please rewrites at every merge:
+
+```bash
+{ cat highlights.md; echo; gh release view vX.Y.Z --json body -q .body; } > notes.md
+gh release edit vX.Y.Z --notes-file notes.md
+```
+
 <!-- ontrack:begin -->
 ## Project instructions (ontrack)
 
