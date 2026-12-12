@@ -14,9 +14,7 @@ class CookiecutterPresentationRenderer(PresentationRenderer):
     ``render`` delegates to ``regis.utils.report.render_presentation_templates``.
     """
 
-    def __init__(
-        self, *, output_dir_template: str, allow_remote: bool = False
-    ) -> None:
+    def __init__(self, *, output_dir_template: str, allow_remote: bool = False) -> None:
         self._output_dir_template = output_dir_template
         self._allow_remote = allow_remote
 

@@ -191,6 +191,8 @@ def test_local_path_template_rendered_by_default(
     local = tmp_path / "my-template"
     local.mkdir()
 
-    render_presentation_templates(_report_with({"url": str(local)}), str(tmp_path / "out"))
+    render_presentation_templates(
+        _report_with({"url": str(local)}), str(tmp_path / "out")
+    )
 
     assert seen == [str(local)]
