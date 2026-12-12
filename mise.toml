@@ -37,6 +37,13 @@ for cat in $(find regis/schemas -mindepth 1 -maxdepth 1 -type d ! -name __pycach
 done
 '''
 
+[tasks.diagrams]
+description = "Validate the LikeC4 model and regenerate its Mermaid views (ADR-0010)"
+run = """
+npx --no-install likec4 validate docs/architecture/model
+npx --no-install likec4 gen mermaid -o docs/architecture/model/views docs/architecture/model
+"""
+
 [tasks.test]
 description = "Tests and branch coverage (90 %)"
 run = "uv run python -m pytest"

@@ -8,7 +8,7 @@ are in the ontrack block below, generated from `docs/adr/` by
 ## Where knowledge lives
 
 - **Decisions**: ADRs under `docs/adr/` (the ruled conventions are summarised in the ontrack block below).
-- **Architecture**: `docs/architecture/arc42.md`.
+- **Architecture**: `docs/architecture/arc42/` (one file per arc42 section) and the LikeC4 model in `docs/architecture/model/`.
 - **Vocabulary**: `docs/glossary.md` (finding, metric, criterion, rule…).
 - **Specs** live in `docs/superpowers/specs/`, execution **plans** in `docs/superpowers/plans/`, never at the root. Plans are **deleted at merge** (squash); only specs survive.
 
@@ -23,6 +23,7 @@ mise run audit                       # zizmor on .github/workflows
 mise run hooks                       # Once per clone: gitleaks refuses a commit carrying a secret
 mise run image                       # Build and smoke-test both image variants (slim, full)
 mise run reference                   # Regenerate docs/reference (rules and schemas); commit the result
+mise run diagrams                    # Validate the LikeC4 model, regenerate its Mermaid views; commit the result
 uv run python -m pytest --no-cov     # Fast loop — disables both the global and per-file coverage gates
 uv run ruff format .                 # Format
 uv run regis --help                  # Run CLI locally
@@ -41,7 +42,7 @@ Use `--no-cov` for fast iteration; run the full suite before opening a PR.
 
 ## Architecture
 
-Hexagonal (ports & adapters). The dependency rule — `adapters > core.application > core.domain > core.ports > core.model` — is enforced in CI by **import-linter** (`mise run lint`). The core is Click-free; driven adapters own all I/O. Architecture document: `docs/architecture/arc42.md`.
+Hexagonal (ports & adapters). The dependency rule — `adapters > core.application > core.domain > core.ports > core.model` — is enforced in CI by **import-linter** (`mise run lint`). The core is Click-free; driven adapters own all I/O. Architecture document: `docs/architecture/arc42/`.
 
 ```
 regis/

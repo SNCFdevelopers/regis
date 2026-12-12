@@ -1,0 +1,28 @@
+---
+title: "regis: context"
+---
+graph TB
+  Operator@{ icon: "fa:user", shape: rounded, label: "Platform security owner, CI operator" }
+  SecurityTeam@{ icon: "fa:user", shape: rounded, label: "Security team" }
+  Integrations@{ shape: rectangle, label: "Integrations" }
+  Orchestrators@{ shape: rectangle, label: "uske, knock" }
+  Regis@{ shape: rectangle, label: "regis" }
+  Registries@{ shape: rectangle, label: "OCI registries" }
+  VulnDb@{ shape: rectangle, label: "Vulnerability database" }
+  WebApis@{ shape: rectangle, label: "Web APIs" }
+  Sigstore@{ shape: rectangle, label: "Sigstore" }
+  ToolSources@{ shape: rectangle, label: "Tool downloads" }
+  Operator -. "`runs with an image and a playbook`" .-> Regis
+  SecurityTeam -. "`writes playbooks for`" .-> Regis
+  Integrations -. "`run, read the report of`" .-> Regis
+  Orchestrators -. "`schedule, read the verdict of`" .-> Regis
+  Regis -. "`reads manifests and configs`" .-> Registries
+  Regis -. "`grype downloads`" .-> VulnDb
+  Regis -. "`queries, through analyzers`" .-> WebApis
+  Regis -. "`cosign verifies`" .-> Sigstore
+  Regis -. "`fetches pinned tools`" .-> ToolSources
+  classDef muted fill:#64748b,stroke:#475569,color:#f8fafc
+  class Integrations,Orchestrators,Registries,VulnDb,WebApis,Sigstore,ToolSources muted
+  classDef primary fill:#3b82f6,stroke:#2563eb,color:#eff6ff
+  class Regis primary
+  linkStyle 0,1,2,3,4,5,6,7,8 stroke:#8D8D8D,stroke-dasharray:8 4

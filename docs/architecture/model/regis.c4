@@ -1,0 +1,154 @@
+// LikeC4 model of regis (ADR-0010). The arc42 sections 3, 5 and 7 use its views.
+// Browse it with `npx likec4 start docs/architecture/model`; `mise run diagrams` regenerates views/*.mmd.
+
+specification {
+  element actor {
+    style {
+      shape person
+    }
+  }
+  element system
+  element external {
+    style {
+      color muted
+    }
+  }
+  element container
+  element component
+  deploymentNode environment
+  deploymentNode node
+}
+
+model {
+  operator = actor 'Platform security owner, CI operator' {
+    description 'Runs regis on an image and reads its verdict'
+  }
+  securityTeam = actor 'Security team' {
+    description 'Writes and audits the playbooks'
+  }
+  integrations = external 'Integrations' {
+    description 'regis-gitlab, regis-action, regis-backstage: run regis or read its report'
+  }
+  orchestrators = external 'uske, knock' {
+    description 'Schedule runs and place admitted images'
+  }
+  registries = external 'OCI registries' {
+    description 'Hold the images under analysis'
+  }
+  vulnDb = external 'Vulnerability database' {
+    description "grype's database, downloaded and checksummed"
+  }
+  webApis = external 'Web APIs' {
+    description 'endoflife.date, Docker Hub, OpenSSF Scorecard'
+  }
+  sigstore = external 'Sigstore' {
+    description 'Signatures and provenance, through cosign'
+  }
+  toolSources = external 'Tool downloads' {
+    description 'GitHub releases or REGIS_TOOLS_MIRROR'
+  }
+
+  regis = system 'regis' {
+    description 'Judges a container image against a playbook and reports why'
+
+    cli = container 'CLI' {
+      technology 'Python, Click'
+      description 'Driving adapter: commands and the composition root'
+    }
+    core = container 'Core' {
+      technology 'Python, no I/O'
+      description 'Hexagonal core; each layer imports only the layers below it'
+
+      application = component 'Application' {
+        description 'Use cases AnalyzeImage and Evaluate'
+      }
+      domain = component 'Domain' {
+        description 'Analyzers, playbook engine, JSON Logic rules'
+      }
+      ports = component 'Ports' {
+        description 'ImageInspector, ToolRunner, ReportSink, PresentationRenderer, AnalyzerProvider'
+      }
+      values = component 'Model' {
+        description 'ImageReference, Report, REPORT_SCHEMA_VERSION'
+      }
+    }
+    driven = container 'Driven adapters' {
+      technology 'Python'
+      description 'Own all I/O'
+
+      registryAdapter = component 'registry' {
+        description 'HTTP and regctl inspectors, credentials'
+      }
+      toolsAdapter = component 'tools' {
+        description 'Subprocess runner, sha256-checked tool fetching'
+      }
+      reportAdapter = component 'report' {
+        description 'report.json, Markdown and HTML renderers'
+      }
+      analyzersAdapter = component 'analyzers' {
+        description 'Entry-point analyzer discovery'
+      }
+    }
+  }
+
+  operator -> regis.cli 'runs with an image and a playbook'
+  securityTeam -> regis 'writes playbooks for'
+  integrations -> regis 'run, read the report of'
+  orchestrators -> regis 'schedule, read the verdict of'
+
+  regis.cli -> regis.core.application 'calls the use cases'
+  regis.cli -> regis.driven 'wires'
+  regis.core.application -> regis.core.domain 'uses'
+  regis.core.domain -> regis.core.ports 'depends on'
+  regis.core.ports -> regis.core.values 'uses'
+
+  regis.driven.registryAdapter -> regis.core.ports 'implements ImageInspector'
+  regis.driven.toolsAdapter -> regis.core.ports 'implements ToolRunner'
+  regis.driven.reportAdapter -> regis.core.ports 'implements ReportSink, PresentationRenderer'
+  regis.driven.analyzersAdapter -> regis.core.ports 'implements AnalyzerProvider'
+
+  regis.driven.registryAdapter -> registries 'reads manifests and configs'
+  regis.driven.toolsAdapter -> vulnDb 'grype downloads'
+  regis.driven.toolsAdapter -> sigstore 'cosign verifies'
+  regis.driven.toolsAdapter -> toolSources 'fetches pinned tools'
+  regis.core.domain -> webApis 'queries, through analyzers'
+}
+
+deployment {
+  environment ci 'CI runner or workstation' {
+    slim = node 'Image regis (slim)' {
+      description 'Alpine, Python, regis, regctl; other tools fetched on first use'
+      instanceOf regis
+    }
+    full = node 'Image regis-full' {
+      description 'The slim image plus every scanner'
+      instanceOf regis
+    }
+    package = node 'Python package' {
+      description 'uv tool install; tools on the PATH or fetched'
+      instanceOf regis
+    }
+  }
+}
+
+views {
+  view context {
+    title 'regis: context'
+    include *
+  }
+
+  view regis of regis {
+    title 'regis: containers'
+    include *
+  }
+
+  view layers of regis.core {
+    title 'regis: layers'
+    include *, regis.driven.*
+  }
+
+  deployment view deployment {
+    title 'regis: deployment'
+    include ci.**
+  }
+}
