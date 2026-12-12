@@ -10,7 +10,7 @@
 - `regis/adapters/driven/` — registry client, tool runner, report sinks and renderers
 - `regis/adapters/driving/cli/` — `regis` console script and commands
 - `regis/schemas/` — JSON Schemas; `regis/playbooks/default/` — built-in playbook
-- `docs/memory-bank/` — cross-session memory bank (ALWAYS read at session start)
+- `docs/adr/` — ADRs; `docs/architecture/arc42.md` — architecture document
 
 **Style**: Google Python Style Guide, type hints required, ruff for formatting.
 

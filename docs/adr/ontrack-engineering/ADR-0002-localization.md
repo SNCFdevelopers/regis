@@ -71,9 +71,7 @@ were already in English.
 
 No trait carries the language of pull requests: it is recorded here. Commit
 messages already in the history stay as they are. The French SDRs
-(`docs/adr/local/SDR-*`) and the French Memory Bank (`docs/memory-bank/`)
-are a legacy: they are not rewritten, and new content in them is written in
-English.
+(`docs/adr/local/SDR-*`) are a legacy: they are frozen and not rewritten.
 
 ## Consequences
 
@@ -89,8 +87,7 @@ English.
 - A French-speaking maintainer writes commit messages and pull requests in
   a second language, which is slower and loses nuance.
 - The history mixes languages: French commits before 2026-12-12, English
-  after; the French SDRs and Memory Bank stay as a legacy that only this
-  page explains.
+  after; the French SDRs stay as a legacy that only this page explains.
 
 ### Neutral
 

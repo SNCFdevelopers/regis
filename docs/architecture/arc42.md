@@ -7,9 +7,8 @@ Based on the arc42 template, version 9.0-EN (July 2025), © Dr. Peter
 Hruschka, Dr. Gernot Starke and contributors. See <https://arc42.org>.
 
 Only sections 1 and 9 are written so far. The detailed architecture
-(layers, ports, adapters) lives in
-[`docs/memory-bank/systemPatterns.md`](../memory-bank/systemPatterns.md);
-this document links to it rather than copying it.
+(layers, ports, adapters) is summarised in [`AGENTS.md`](../../AGENTS.md)
+§ Architecture until section 5 is written.
 
 # Introduction and Goals
 
@@ -46,8 +45,6 @@ outcome. `regis` knows neither of them.
 
 - [`docs/README.md`](../README.md): user documentation entry point.
 - [`docs/reference/`](../reference/): generated rule and schema reference.
-- [`docs/memory-bank/projectbrief.md`](../memory-bank/projectbrief.md) and
-  [`productContext.md`](../memory-bank/productContext.md): scope and product context.
 
 ## Quality Goals
 
@@ -275,7 +272,7 @@ quality gates, delivery), then conventions, then rejected questions.*
 ### Implications
 
 What each architecturally significant decision engages. Building blocks are
-named as in [`docs/memory-bank/systemPatterns.md`](../memory-bank/systemPatterns.md);
+named as in [`AGENTS.md`](../../AGENTS.md) § Architecture;
 risks refer to the section *Risks and Technical Debts*.
 
 **SDR-0003 Hexagonal architecture**

@@ -5,16 +5,11 @@ source; there is no `CLAUDE.md`. The conventions this repository ruled on
 are in the ontrack block below, generated from `docs/adr/` by
 `npx ontrack apply`; never edit that block by hand.
 
-## Memory Bank (required)
+## Where knowledge lives
 
-This project uses a Memory Bank in `docs/memory-bank/`. At every session start:
-
-1. Read `docs/memory-bank/RULES.md`: protocol rules (immutable).
-2. Read `docs/memory-bank/activeContext.md` and `docs/memory-bank/progress.md`.
-3. Read others as needed (`systemPatterns.md`, `techContext.md`, `productContext.md`, `projectbrief.md`).
-
-**Specs** live in `docs/superpowers/specs/`, execution **plans** in `docs/superpowers/plans/`, never at the root. Plans are **deleted at merge** (squash); only specs and promoted research notes survive. Taxonomy: `docs/memory-bank/systemPatterns.md`.
-Never modify `RULES.md` or write secrets into any memory bank file.
+- **Decisions**: ADRs under `docs/adr/` (the ruled conventions are summarised in the ontrack block below).
+- **Architecture**: `docs/architecture/arc42.md`.
+- **Specs** live in `docs/superpowers/specs/`, execution **plans** in `docs/superpowers/plans/`, never at the root. Plans are **deleted at merge** (squash); only specs survive.
 
 ## Commands
 
@@ -43,7 +38,7 @@ Use `--no-cov` for fast iteration; run the full suite before opening a PR.
 
 ## Architecture
 
-Hexagonal (ports & adapters). The dependency rule — `adapters > core.application > core.domain > core.ports > core.model` — is enforced in CI by **import-linter** (`make lint`). The core is Click-free; driven adapters own all I/O. Full layer table + diagram: `docs/memory-bank/systemPatterns.md` § Architecture.
+Hexagonal (ports & adapters). The dependency rule — `adapters > core.application > core.domain > core.ports > core.model` — is enforced in CI by **import-linter** (`make lint`). The core is Click-free; driven adapters own all I/O. Architecture document: `docs/architecture/arc42.md`.
 
 ```
 regis/
@@ -97,7 +92,7 @@ Branching, merge method and prefixes are ruled in ADR-0009 (ontrack block below)
 
 ## Commit messages
 
-The format, types, scopes and language are ruled in ADR-0006 and ADR-0002 (ontrack block below). The cross-repository contract shared with `knock` and `uske` lives in `docs/memory-bank/constellation/`. In addition:
+The format, types, scopes and language are ruled in ADR-0006 and ADR-0002 (ontrack block below). In addition:
 
 - Description style: [Google Blockly commit guide](https://developers.google.com/blockly/guides/contribute/get-started/commits). Favor the functional aspect; reserve technical details for the body.
 
@@ -110,8 +105,6 @@ The format, types, scopes and language are ruled in ADR-0006 and ADR-0002 (ontra
 ## CI/CD
 
 GitHub Actions with the CI socle shared by `regis`, `knock` and `uske` (`ci`, `pr-title`, `release`, `renovate`, `settings`, `socle-drift`), plus `regis`-only workflows named `extra-*.yml`. [Release Please](https://github.com/googleapis/release-please), [Semantic Versioning](https://semver.org/). Repository settings are versioned in `.github/settings.json` and applied by `.github/apply-settings.sh` (`make settings`). Renovate is self-hosted (`renovate.yml`). Workflows that write use the `oci-ci-ttc` GitHub App (`CI_APP_CLIENT_ID`, `CI_APP_PRIVATE_KEY`).
-
-Workflow details (the `make` contract, App tokens, settings, Release Please labels, mypy/tests) → `docs/memory-bank/systemPatterns.md` § CI/CD.
 
 <!-- ontrack:begin -->
 ## Project instructions (ontrack)
