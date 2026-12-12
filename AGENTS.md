@@ -20,6 +20,7 @@ make test                            # Full run with coverage (fails if total < 
 make security                        # pip-audit, blocking from HIGH
 make image                           # Build and smoke-test both image variants (slim, full)
 make reference                       # Regenerate docs/reference (rules and schemas); commit the result
+make diagrams                        # Validate the LikeC4 model, regenerate its Mermaid views; commit the result
 uv run python -m pytest --no-cov     # Fast loop — disables both the global and per-file coverage gates
 uv run ruff format .                 # Format
 uv run regis --help                  # Run CLI locally

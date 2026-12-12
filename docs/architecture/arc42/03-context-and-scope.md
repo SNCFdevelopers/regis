@@ -1,6 +1,6 @@
 # Context and Scope
 
-The context is the `context` view of the [LikeC4 model](../model/regis.c4). This page says what crosses the boundary; the model holds the elements and their links.
+The context is the [`context` view](../model/views/context.mmd) of the [LikeC4 model](../model/regis.c4). This page says what crosses the boundary; the model holds the elements and their links.
 
 ## Business context
 

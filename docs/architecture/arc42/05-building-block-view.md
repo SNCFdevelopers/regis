@@ -1,6 +1,6 @@
 # Building Block View
 
-The building blocks are the `regis` and `layers` views of the [LikeC4 model](../model/regis.c4). This page explains them; it does not redraw them.
+The building blocks are the [`regis`](../model/views/regis.mmd) and [`layers`](../model/views/layers.mmd) views of the [LikeC4 model](../model/regis.c4). This page explains them; it does not redraw them.
 
 ## Level 1: layers
 

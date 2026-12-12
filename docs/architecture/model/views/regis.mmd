@@ -1,0 +1,29 @@
+---
+title: "regis: containers"
+---
+graph TB
+  Operator@{ icon: "fa:user", shape: rounded, label: "Platform security owner, CI operator" }
+  subgraph Regis["`regis`"]
+    Regis.Cli@{ shape: rectangle, label: "CLI" }
+    Regis.Driven@{ shape: rectangle, label: "Driven adapters" }
+    Regis.Core@{ shape: rectangle, label: "Core" }
+  end
+  Registries@{ shape: rectangle, label: "OCI registries" }
+  VulnDb@{ shape: rectangle, label: "Vulnerability database" }
+  Sigstore@{ shape: rectangle, label: "Sigstore" }
+  ToolSources@{ shape: rectangle, label: "Tool downloads" }
+  WebApis@{ shape: rectangle, label: "Web APIs" }
+  Operator -. "`runs with an image and a playbook`" .-> Regis.Cli
+  Regis.Cli -. "`calls the use cases`" .-> Regis.Core
+  Regis.Cli -. "`wires`" .-> Regis.Driven
+  Regis.Driven -. "`[...]`" .-> Regis.Core
+  Regis.Core -. "`queries, through analyzers`" .-> WebApis
+  Regis.Driven -. "`reads manifests and configs`" .-> Registries
+  Regis.Driven -. "`grype downloads`" .-> VulnDb
+  Regis.Driven -. "`cosign verifies`" .-> Sigstore
+  Regis.Driven -. "`fetches pinned tools`" .-> ToolSources
+  classDef primary fill:#3b82f6,stroke:#2563eb,color:#eff6ff
+  class Regis.Cli,Regis.Driven,Regis.Core primary
+  classDef muted fill:#64748b,stroke:#475569,color:#f8fafc
+  class Registries,VulnDb,Sigstore,ToolSources,WebApis muted
+  linkStyle 0,1,2,3,4,5,6,7,8 stroke:#8D8D8D,stroke-dasharray:8 4

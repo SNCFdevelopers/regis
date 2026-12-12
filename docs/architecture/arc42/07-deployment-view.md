@@ -1,6 +1,6 @@
 # Deployment View
 
-regis deploys nothing: it is a CLI, run where its user runs it. The `deployment` view of the [LikeC4 model](../model/regis.c4) shows the two ways it is delivered.
+regis deploys nothing: it is a CLI, run where its user runs it. The [`deployment` view](../model/views/deployment.mmd) of the [LikeC4 model](../model/regis.c4) shows the two ways it is delivered.
 
 | Form | Contents | Tools |
 | --- | --- | --- |
