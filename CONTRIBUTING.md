@@ -11,4 +11,4 @@ Apache License 2.0, as section 5 of the [LICENSE](LICENSE) states. No CLA or sig
   version and the changelog.
 - Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 
-Conventions and architecture notes for this repository are in [CLAUDE.md](CLAUDE.md).
+Conventions and architecture notes for this repository are in [AGENTS.md](AGENTS.md).

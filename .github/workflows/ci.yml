@@ -50,7 +50,7 @@ jobs:
         with:
           args: >-
             --offline --no-progress
-            --exclude-path CHANGELOG.md --exclude-path docs/superpowers --exclude-path docs/memory-bank
+            --exclude-path CHANGELOG.md --exclude-path docs/superpowers
             --exclude-path openspec --exclude-path node_modules
             './**/*.md'
           fail: true
