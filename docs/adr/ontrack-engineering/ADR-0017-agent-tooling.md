@@ -2,22 +2,22 @@
 adr: ADR-0017
 slug: agent-tooling
 title: Agent tooling
-status: proposed
+status: accepted
 revision: 3
-date:
-authors: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
 supersedes: []
 check: npx --no-install ontrack-engineering-check ADR-0017
 traits:
   agent:
-    hosts:
+    hosts: [claude-code, copilot]
 ---
 
 # Agent tooling
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -208,21 +208,10 @@ the commits you reviewed). `marketplace/.claude-plugin/marketplace.json`:
 }
 ```
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
-
-**The `check:` line stays.** Once this ADR is `accepted`, `ontrack check`
-runs it from your repository's root. It reads `agent.hosts` and checks
-only that each host's settings file is committed, not what it says:
-
-- `claude-code` and `copilot`: `.claude/settings.json`;
-- `opencode`: `opencode.json` or `.opencode/opencode.json`.
-
-It reads none of them: an entry with no `sha` or no exact version passes,
-and review catches it. `[]` has nothing to check. A host it does not know
-fails, and so does the revision 1 key `agent.host`, with the line to write
-in its place.
+**Ruling, and where it departs from the recommendation.** Ruled by Tristan Rivoallan on 2026-12-12.
+`copilot` is added to `claude-code`: the repository already holds Claude Code
+settings (`.claude/settings.json`) and Copilot agents and instructions
+(`.github/agents/`, `.github/instructions/`).
 
 ## Consequences
 

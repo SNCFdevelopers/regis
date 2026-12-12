@@ -2,10 +2,10 @@
 adr: ADR-0015
 slug: secrets
 title: Secrets
-status: proposed
+status: accepted
 revision: 2
-date:
-authors: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
 supersedes: []
 check: npx --no-install ontrack-engineering-check ADR-0015
 instructions:
@@ -13,15 +13,15 @@ instructions:
   - "When a secret has been pushed, do not rewrite history to remove it, no `git filter-repo`, no rebase, no force-push: say it must be revoked at its provider and a new one issued, and leave the history as it is."
 traits:
   secrets:
-    storage:
-    guard:
+    storage: keychain
+    guard: gitleaks
 ---
 
 # Secrets
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -106,31 +106,9 @@ between a secret and a push. Install it as a pre-commit hook running:
 gitleaks git --pre-commit --staged --redact
 ```
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
-
-**The `check:` line stays.** Once this ADR is `accepted`, `ontrack check`
-runs it from your repository's root, and it reads the keys you ruled:
-
-- with `gitleaks`, it runs `gitleaks git` on the commits between
-  `origin/HEAD` and `HEAD`, secrets redacted from its report, and fails on
-  any finding. This is what catches, in CI, a commit whose local hook was
-  skipped with `--no-verify`. `gitleaks` must be installed where the check
-  runs. It is not an npm package, so the check never takes it from
-  `node_modules/.bin`: it takes the one mise pins when
-  [ADR-0025](ADR-0025-tools.md) rules `tools.manager: mise`, and the one on
-  the `PATH` otherwise. The check fails when its base is
-  not a commit it can read, since it would scan nothing; in a new repository
-  with no `origin` remote yet, it scans every commit. If your CI checkout
-  has no `origin/HEAD`, append the base, as in
-  `check: npx --no-install ontrack-engineering-check ADR-0015 --from origin/main`.
-  A checkout that holds only the branch under test, as GitLab CI's does, has
-  no `origin/main` either: fetch it first, with
-  `git fetch origin main:refs/remotes/origin/main`;
-- with `none` or another tool, it has nothing to check, and passes.
-
-It does not check `secrets.storage`.
+**Ruling.** Ruled by Tristan Rivoallan on 2026-12-12: the recommendation is adopted as is. No gitleaks hook
+exists yet; GitHub push protection, declared in `.github/settings.json`, only
+acts after the commit.
 
 ## Consequences
 

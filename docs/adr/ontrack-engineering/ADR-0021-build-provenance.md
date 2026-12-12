@@ -2,22 +2,22 @@
 adr: ADR-0021
 slug: build-provenance
 title: Build provenance
-status: proposed
+status: accepted
 revision: 1
-date:
-authors: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
 supersedes: []
 check: npx --no-install ontrack-engineering-check ADR-0021
 traits:
   supply_chain:
-    build_level:
+    build_level: 2
 ---
 
 # Build provenance
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -103,24 +103,10 @@ steps:
       subject-path: dist/*
 ```
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
-
-Write the value as a bare number (`2`, not `"2"`).
-
-**The `check:` line stays.** Once this ADR is `accepted`, `ontrack check`
-runs it from your repository's root. It reads the keys you ruled and checks
-only that the files they imply are committed, not what those files say:
-
-- `supply_chain.build_level`: with `1`, `2` or `3`, a workflow holds
-  `actions/attest-build-provenance`, `--provenance` or
-  `pypa/gh-action-pypi-publish`. It does not tell the levels apart.
-
-Any other value has nothing to check, and passes.
-
-With ADR-0011's `forge.vendor: gitlab`, no level is not measured: the check says
-so, and passes without reading anything.
+**Ruling.** Ruled by Tristan Rivoallan on 2026-12-12: the recommendation is adopted as is. `release.yml`
+already signs images with cosign and attests their provenance with
+`actions/attest-build-provenance`, but only when the repository is public;
+regis is private today, so level 2 holds once it is public.
 
 ## Consequences
 

@@ -2,10 +2,10 @@
 adr: ADR-0028
 slug: writing
 title: Writing
-status: proposed
+status: accepted
 revision: 3
-date:
-authors: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
 supersedes: []
 check: npx --no-install ontrack-engineering-check ADR-0028
 instructions:
@@ -14,20 +14,20 @@ instructions:
   - "Keep each document within its `writing.reading_time` budget, at 200 words a minute; move what does not fit to the layer it belongs to instead of compressing it."
 traits:
   writing:
-    glossary:
-    loanwords:
+    glossary: docs/glossary.md
+    loanwords: keep
     reading_time:
-      adr:
-      change:
-      docs:
-      pull_request:
+      adr: 2
+      change: 2
+      docs: 2
+      pull_request: 1
 ---
 
 # Writing
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -170,105 +170,8 @@ grep -v '^#' "$1" | sed -E '1s/^[a-z]+(\([^)]*\))?!?: //' | vale --config=.vale/
 listed calques. For style, the suggested skills below help; no rule is
 reliable enough to block a pull request.
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
-
-**Wire Vale**, in the same pull request:
-
-1. Generate the styles, and again after every change to the glossary:
-   `npx --no-install ontrack-engineering-glossary docs/glossary.md`. It
-   writes `.vale/styles/Glossary<Language>/` for each language column that
-   has something to check (`GlossaryFrench/Avoid.yml` and `Typography.yml`;
-   `GlossaryEnglish/Avoid.yml` only with an `avoid english` column); commit
-   them. A language with nothing to check needs no style in `.vale.ini`. It
-   deletes nothing: remove a style yourself when its column goes.
-2. Commit a `.vale.ini` naming the documentation language's style:
-
-   ```ini
-   StylesPath = .vale/styles
-   # warning, not error: the reading-time rules warn.
-   MinAlertLevel = warning
-
-   [*.{md,mdx}]
-   BasedOnStyles = GlossaryFrench
-
-   # The glossary lists the forms to avoid: Avoid would flag every one.
-   [docs/glossary.md]
-   GlossaryFrench.Avoid = NO
-
-   # One section per reading-time budget you rule as a number.
-   [docs/adr/local/*.md]
-   ReadingTime.Adr = YES
-
-   # Vale's * crosses folders: name the files, then keep the archive out.
-   [openspec/changes/*/{proposal,design,tasks}.md]
-   ReadingTime.Change = YES
-
-   [openspec/changes/archive/**/*.md]
-   ReadingTime.Change = NO
-
-   # With docs.root: docs. The ADRs stay out: adr covers your own.
-   [docs/**/*.{md,mdx}]
-   ReadingTime.Docs = YES
-
-   [docs/adr/*/*.md]
-   ReadingTime.Docs = NO
-   ```
-
-   Commit `.vale/styles/ReadingTime/Adr.yml`, `Change.yml` and `Docs.yml` for the
-   budgets you rule as a number: `ontrack check` prints their content when
-   they are missing or out of date. Each is a Vale `script` rule that reads
-   the raw file, so table cells count: a `metric` rule never sees them.
-
-   With `docs/en/` and `docs/fr/`, one section each:
-   `[docs/en/**.md]` with `GlossaryEnglish`, `[docs/fr/**.md]` with
-   `GlossaryFrench`. If the typography rule is too noisy for your texts,
-   add `GlossaryFrench.Typography = NO` under the section.
-
-3. Run Vale in a workflow. The action passes on errors unless told
-   otherwise; pin it by commit SHA (ADR-0011) and pin Vale's `version`:
-
-   ```yaml
-   - uses: vale-cli/vale-action@<sha> # v3
-     with:
-       fail_on_error: true
-       version: <x.y.z>
-   ```
-
-   A pipeline that runs `vale` itself pins it like any tool outside the
-   package manager ([ADR-0025](ADR-0025-tools.md)).
-
-**The `check:` line stays.** Once this ADR is `accepted`, `ontrack check`
-runs it from your repository's root. With `writing.glossary` set to a path,
-it fails when:
-
-- the glossary is not tracked, holds no table, has no language column, has
-  a plain `avoid` column or an `avoid <language>` column with no
-  `<language>` column, lists a form twice under one `avoid <language>`,
-  lists a form another row uses in that language, or lists forms on a row
-  whose cell in that language is empty;
-- a style the generator writes is not tracked or differs from what it
-  writes, or a file under `.vale/styles/Glossary*/` is one it does not
-  write;
-- `.vale.ini` is not tracked or does not name the style of the
-  documentation language ADR-0002 rules (`documentation`, else `default`),
-  or the glossary has no column for that language; without that ruling,
-  `.vale.ini` must name one of the generated styles;
-- no workflow runs Vale so that it fails: the action with
-  `fail_on_error: true`, or `vale` itself. On GitLab
-  ([ADR-0011](ADR-0011-forge-and-ci.md) `forge.vendor: gitlab`), it looks
-  for `vale` in `.gitlab-ci.yml`.
-
-With `writing.reading_time`, for `adr`, `change` and `docs` ruled as a number, it
-fails when the rule under `.vale/styles/ReadingTime/` is missing or does not
-match the budget, when `.vale.ini` has no section enabling it, or when
-`MinAlertLevel` is above `warning`, and prints what to write. `change` has
-no files to check unless ADR-0016 rules `changes.framework: openspec`, and
-`docs` none unless ADR-0008 rules a `docs.root`.
-
-It does not run Vale on your prose, CI does. `writing.loanwords` is not
-checked.
+**Ruling.** Ruled by Tristan Rivoallan on 2026-12-12: the recommendation is adopted as is. `docs/glossary.md`
+does not exist yet: creating it is a gap to close.
 
 ## Consequences
 

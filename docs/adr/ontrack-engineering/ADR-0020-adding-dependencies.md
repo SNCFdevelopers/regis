@@ -2,10 +2,10 @@
 adr: ADR-0020
 slug: adding-dependencies
 title: Adding a dependency
-status: proposed
+status: accepted
 revision: 1
-date:
-authors: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
 supersedes: []
 instructions:
   - "Take a package's name from its documentation or repository, never from memory, and check that the registry page points back to that repository; in Python, install the distribution name, never the import name."
@@ -13,15 +13,15 @@ instructions:
   - "When `admission.approver` is `person`, ask before running any install command, not after; when `admission.install_scripts` is `ignored`, never enable a package's install scripts without naming the exception for approval."
 traits:
   admission:
-    approver:
-    install_scripts:
+    approver: person
+    install_scripts: ignored
 ---
 
 # Adding a dependency
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -138,9 +138,7 @@ every source distribution but one. Under `ignored`, a Python package with
 no wheel for your platform is not admitted: pick another package, or rule
 `allowed` and name that package in your Consequences.
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
+**Ruling.** Ruled by Tristan Rivoallan on 2026-12-12: the recommendation is adopted as is.
 
 ## Consequences
 

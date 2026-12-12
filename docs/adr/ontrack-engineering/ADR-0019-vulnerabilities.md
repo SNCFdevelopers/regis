@@ -2,10 +2,10 @@
 adr: ADR-0019
 slug: vulnerabilities
 title: Vulnerabilities
-status: proposed
+status: accepted
 revision: 5
-date:
-authors: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
 supersedes: []
 check: npx --no-install ontrack-engineering-check ADR-0019
 instructions:
@@ -13,16 +13,16 @@ instructions:
   - "Never describe a vulnerability that is not yet public in an issue, a change, a pull request, a commit message or a release note. It goes to the forge's private channel until its advisory is published: a draft security advisory on GitHub, a confidential issue on GitLab. Sort a finding by what you can name: the lower-trust principal, its input, the control, the boundary crossed and the result. All five make a vulnerability; neither a principal nor a boundary makes a hardening note, which may be public; anything in between, write nothing public and ask a person."
 traits:
   vulnerabilities:
-    sbom:
-    scanner:
-    fail_on:
+    sbom: cyclonedx
+    scanner: grype
+    fail_on: critical
 ---
 
 # Vulnerabilities
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -176,19 +176,10 @@ Grype refuses to scan with a database older than five days by default
 (`db.max-allowed-built-age`). Leave it: a stale database is a green check
 that knows nothing.
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
-
-**The `check:` line stays.** Once this ADR is `accepted`, `ontrack check`
-runs it from your repository's root. With `scanner: grype`, it reads the
-workflows and fails unless one runs Grype (`anchore/scan-action`, or
-`grype` in a `run:`) on `pull_request`, one on `schedule`, and each that
-runs Grype sets `SYFT_JAVASCRIPT_INCLUDE_DEV_DEPENDENCIES` to `true`,
-unless a tracked `.syft.yaml` sets `javascript.include-dev-dependencies:
-true` (rule 2). It reads the text, not the steps: it does not follow which
-SBOM Grype scans. With another scanner, or with ADR-0011's
-`forge.vendor: gitlab`, it says so and passes.
+**Ruling.** Ruled by Tristan Rivoallan on 2026-12-12: the recommendation is adopted as is. Today releases
+publish SPDX SBOMs (`release.yml`) and `make security` runs pip-audit,
+blocking from `high`: moving to CycloneDX, Grype and `critical` is a gap to
+close.
 
 ## Consequences
 

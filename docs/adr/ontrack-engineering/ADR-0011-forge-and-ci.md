@@ -2,27 +2,27 @@
 adr: ADR-0011
 slug: forge-and-ci
 title: Forge and continuous integration
-status: proposed
+status: accepted
 revision: 7
-date:
-authors: []
-supersedes: []
+date: 2026-12-12
+authors: [Tristan Rivoallan]
+supersedes: [local/SDR-0010]
 check: npx --no-install ontrack-engineering-check ADR-0011
 instructions:
   - "Pin an action to the commit its tag points to, read from the action's repository (`git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>`, the `^{}` line for an annotated tag), never from memory; when you cannot read it, write no SHA and say which pins are missing."
 traits:
   forge:
-    vendor:
-    gate:
-    audit:
-    integration:
+    vendor: github
+    gate: blocking
+    audit: zizmor
+    integration: up-to-date
 ---
 
 # Forge and continuous integration
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -95,71 +95,15 @@ none), who reviews a change proposed elsewhere, and the service URL. **A
 deploy job prints** the URL, the deployed commit and, on failure, the
 stage that failed and a link to its log.
 
-Everything below disappears when you rule, from this sentence up to the
-Consequences heading, which stays. To rule, follow the steps in
-[ADR-0001](ADR-0001-record-architecture-decisions.md).
-
-**What ontrack-engineering recommends, and why.**
-
-| Key | Recommended value | Reason |
-| --- | --- | --- |
-| `forge.vendor` | the forge the repository is on | an agent on GitLab that reads `gh` and rulesets here looks for settings that do not exist |
-| `forge.gate` | `blocking` | a check that prevents nothing is a report. Make it real with a ruleset that requires the pipeline's checks on the default branch |
-| `forge.audit` | `zizmor` | it reads workflows for a movable reference, `pull_request_target`, a template expanded into `run:`, and permissions wider than a job needs. actionlint checks that a workflow parses, not that it is safe |
-| `forge.integration` | `queue` when an organization owns the repository, `up-to-date` otherwise | either makes the default branch hold exactly what a pipeline ran on. GitHub offers merge queues only to public repositories owned by an organization, and to private ones on GitHub Enterprise Cloud |
-
-**The `check:` line stays.** Once this ADR is `accepted`, `ontrack check`
-runs it from your repository's root. It reads the keys you ruled:
-
-- `forge.vendor`: absent reads as `github`. An empty key, or a value other
-  than `github` and `gitlab`, fails. **With `gitlab`**, the lines below change:
-  - `forge.gate: blocking` or `informative` asks for a committed
-    `.gitlab-ci.yml` at the root. With `blocking`, in GitLab CI, it also
-    reads that "Pipelines must succeed" is on, with the `GITLAB_TOKEN`
-    variable [ADR-0009](ADR-0009-branching.md) describes (a project access
-    token with `read_api`). Without it, or outside GitLab CI, the setting is
-    not read;
-  - `forge.audit: zizmor` and `forge.integration: queue` fail;
-  - `up-to-date` and `none` say that the merge settings and the triggers are
-    not read. `up-to-date` still requires `forge.gate: blocking`;
-  - no other setting of GitLab is read: the job's token does not give access
-    to the protected branches.
-- `forge.gate`: with `blocking` or `informative`, at least one workflow in
-  `.github/workflows/`. With `blocking`, **in GitHub Actions only**, it also
-  reads the default branch's rules through `gh api`, as ADR-0022's check
-  does, and fails unless a ruleset requires at least one status check: that
-  setting changes in the forge's interface, with no pull request. Give the
-  step the job's token (`GH_TOKEN: ${{ github.token }}`); read access is
-  enough. Outside GitHub Actions, it says it did not read the ruleset.
-- `forge.audit`: with `zizmor`, it runs `zizmor --offline --no-config` on
-  the committed workflows and fails on any finding no inline ignore covers.
-  This one reads what the workflows say. It loads no configuration, so a
-  `zizmor.yml` in your repository does not change its result. It takes
-  zizmor from mise when [ADR-0025](ADR-0025-tools.md) rules
-  `tools.manager: mise`, from the `PATH` otherwise, never from
-  `node_modules/.bin`, and prints the version it ran. The online audits run
-  only in CI.
-- `forge.integration`: empty fails. `queue` or `up-to-date` without
-  `forge.gate: blocking` fails.
-  - With `queue`, at least one committed workflow runs on `merge_group`,
-    and so does every workflow that uses `github/codeql-action/analyze`
-    or `upload-sarif`.
-  - With `none` and a pipeline, at least one workflow runs on pushes to
-    the default branch.
-  - **In GitHub Actions only**, it reads the default branch's rules
-    through `gh api`, as ADR-0022's check does. With `queue`, it reads the `merge_queue`
-    rule's merge method against `branching.merge` and its grouping. It
-    also checks that every required status check named after a committed
-    job comes from a workflow that runs on `merge_group`. With
-    `up-to-date`, it reads that the required status checks are strict.
-    Outside GitHub Actions, it says it did not read the ruleset.
-  - It reads the triggers line by line, without a YAML parser. A
-    `merge_group` written in a form it does not read counts as absent,
-    and the message names the file.
-- `forge.review`, left from revision 3: the check fails and names
-  ADR-0022's `review.by`, where the key moved.
-
-Any other value has nothing to check, and passes.
+**Ruling, and where it departs from the recommendation.** Ruled by Tristan Rivoallan on 2026-12-12.
+`vendor: github` and `gate: blocking` carry over
+[SDR-0010](../local/SDR-0010-forge-and-ci.md), which this ADR supersedes:
+`.github/settings.json` requires `lint`, `test`, `security`, `image` and
+`pr-title` before a merge on `main`. `audit: zizmor` as recommended; no
+workflow runs it yet. `integration: up-to-date` instead of `queue`, although
+an organization owns the repository; no reason was given. GitHub offers merge
+queues only to public repositories owned by an organization, and regis is
+private today.
 
 ## Consequences
 
