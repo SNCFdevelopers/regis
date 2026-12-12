@@ -1,4 +1,4 @@
-schema: spec-driven
+schema: spec-driven-with-adr # copied in openspec/schemas/, see its README.md
 
 # Project context (optional)
 # This is shown to AI when creating artifacts.

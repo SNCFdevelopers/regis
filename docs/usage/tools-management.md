@@ -90,7 +90,7 @@ docker run --rm -it --entrypoint /bin/sh ghcr.io/sncfdevelopers/regis:latest
 
 ### Updating tool pins
 
-Tool versions and sha256s live in `regis/adapters/driven/tools/manifest.yaml`. The `Dockerfile` reads the same file: its `tools-fetcher` stage downloads each binary from the manifest's URL and fails the build unless the binary's sha256 matches the pin (`sha256sum -c`), so bumping the manifest also bumps both image variants. Renovate does not auto-update this file out of the box (per-arch sha256 pins need a bespoke custom manager, not yet configured). The bump workflow is manual:
+Tool versions and sha256s live in `regis/adapters/driven/tools/manifest.yaml`. The `Dockerfile` reads the same file: its `tools-fetcher` stage downloads each binary from the manifest's URL and fails the build unless the binary's sha256 matches the pin (`sha256sum -c`), so bumping the manifest also bumps both image variants. Dependabot does not update this file (it has no ecosystem for per-arch sha256 pins). The bump workflow is manual:
 
 1. Edit `regis/adapters/driven/tools/manifest.yaml`, bump the `version:` field for the tool.
 2. Recompute its sha256 for amd64 and arm64. Either re-run `scripts/compute_tool_hashes.sh` for the full set, or manually:

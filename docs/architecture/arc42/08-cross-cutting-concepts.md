@@ -6,7 +6,7 @@
 
 ## Validation at every boundary
 
-Each analyzer output, the playbook (`apiVersion: regis.io/v1alpha1`, `kind: Playbook`, Kubernetes-style envelope) and the report have a JSON Schema under `regis/schemas/`. `make reference` renders them into `docs/reference/`, and `make lint` fails when that copy is stale.
+Each analyzer output, the playbook (`apiVersion: regis.io/v1alpha1`, `kind: Playbook`, Kubernetes-style envelope) and the report have a JSON Schema under `regis/schemas/`. `mise run reference` renders them into `docs/reference/`, and `mise run lint` fails when that copy is stale.
 
 ## Missing data
 

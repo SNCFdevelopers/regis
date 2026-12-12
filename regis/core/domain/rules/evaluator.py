@@ -291,14 +291,18 @@ def resolve_rules(
     return list(final_dict.values())
 
 
-def cve_count(targets: Any, params: Any) -> int:
+def cve_count(targets: Any, params: Any) -> int | None:
     """Count the vulnerabilities of ``results.cve.targets`` that match a rule's scope.
 
     Scope: ``level`` (case-insensitive severity), ``package_types`` with
     ``exclude_package_types``, and ``fix`` (``any``, ``available``, ``unavailable``).
     With a fix restriction, an entry without ``Fixed`` marks the rule incomplete.
+    Returns ``None`` when there are no targets (the scan did not run or failed), so
+    a ``<=`` limit fails closed, as ``cve-count`` does.
     """
-    if not isinstance(targets, list) or not isinstance(params, dict):
+    if not isinstance(targets, list):
+        return None
+    if not isinstance(params, dict):
         return 0
     level = str(params.get("level", "")).upper()
     types = params.get("package_types") or []

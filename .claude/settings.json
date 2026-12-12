@@ -1,5 +1,23 @@
 {
   "permissions": {
-    "allow": ["Bash", "*"]
+    "allow": ["Bash", "*"],
+    "deny": ["Bash(gh pr merge:*)", "Bash(gh pr review:*)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "grep -q 'gh pr review' && { echo 'the agent never approves a pull request (ADR-0022)' >&2; exit 2; } || exit 0"
+          },
+          {
+            "type": "command",
+            "command": "grep -q 'gh pr merge' && { echo 'a person merges this pull request (ADR-0022)' >&2; exit 2; } || exit 0"
+          }
+        ]
+      }
+    ]
   }
 }

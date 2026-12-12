@@ -1,5 +1,5 @@
 // LikeC4 model of regis (ADR-0010). The arc42 sections 3, 5 and 7 use its views.
-// Browse it with `npx likec4 start docs/architecture/model`; `make diagrams` regenerates views/*.mmd.
+// Browse it with `npx likec4 start docs/architecture/model`; `mise run diagrams` regenerates views/*.mmd.
 
 specification {
   element actor {

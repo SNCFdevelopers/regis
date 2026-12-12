@@ -14,7 +14,7 @@ def test_rules_index_links_every_rule_page() -> None:
     linked = set(LINK.findall(index))
     pages = {p.relative_to(RULES_DIR).as_posix() for p in RULES_DIR.glob("*/*.md")}
 
-    assert pages, "no generated rule page found: run `make reference`"
+    assert pages, "no generated rule page found: run `mise run reference`"
     assert linked - pages == set(), "docs/reference/rules/README.md links missing pages"
     assert pages - linked == set(), (
         "rule pages missing from docs/reference/rules/README.md"

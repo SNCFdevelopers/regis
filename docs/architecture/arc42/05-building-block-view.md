@@ -4,7 +4,7 @@ The building blocks are the [`regis`](../model/views/regis.mmd) and [`layers`](.
 
 ## Level 1: layers
 
-A layer may import only the layers below it. import-linter enforces it (`[tool.importlinter]` in `pyproject.toml`, contract "Hexagonal layering", run by `make lint`).
+A layer may import only the layers below it. import-linter enforces it (`[tool.importlinter]` in `pyproject.toml`, contract "Hexagonal layering", run by `mise run lint`).
 
 | Layer | Package | Holds |
 | --- | --- | --- |

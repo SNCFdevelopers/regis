@@ -5,7 +5,7 @@ What regis cannot choose freely. Each line links to the decision that sets it; t
 | Constraint | Set by |
 | --- | --- |
 | Python is the main language; dependencies are managed with uv. | [ADR-0004](../../adr/ontrack-engineering/ADR-0004-languages.md) |
-| Hexagonal architecture, its dependency rule enforced by import-linter in `make lint`. | [ADR-0003](../../adr/ontrack-engineering/ADR-0003-architecture.md) |
+| Hexagonal architecture, its dependency rule enforced by import-linter in `mise run lint`. | [ADR-0003](../../adr/ontrack-engineering/ADR-0003-architecture.md) |
 | Every data format regis reads or writes has a JSON Schema, checked at the boundary. | [ADR-0005](../../adr/ontrack-engineering/ADR-0005-validation.md) |
 | Scanners (grype, syft, trufflehog, hadolint, dockle, cosign, regctl) are separate binaries called as subprocesses, at pinned versions verified by sha256. | [0018](../../adr/local/0018-external-tools-as-subprocesses.md) |
 | 90 % line coverage, globally and for each file. | [ADR-0007](../../adr/ontrack-engineering/ADR-0007-tests.md) |

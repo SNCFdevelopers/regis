@@ -68,7 +68,7 @@ traits:
 
 ### Consequences
 
-Un seul mécanisme : le schéma valide à l'exécution, sert l'éditeur et se publie dans `docs/reference/` (`make reference`).
+Un seul mécanisme : le schéma valide à l'exécution, sert l'éditeur et se publie dans `docs/reference/` (`mise run reference`).
 Le coût : les types Python ne dérivent pas du schéma ; leur alignement se tient en revue et par les tests.
 
 ## More Information

@@ -62,8 +62,8 @@
           "description": "Release date of the latest version in this cycle."
         },
         "lts": {
-          "type": "boolean",
-          "description": "Whether this is a Long Term Support cycle."
+          "type": ["boolean", "string"],
+          "description": "Whether this is a Long Term Support cycle, or the date it became one (endoflife.date gives a date for some products, such as Node.js)."
         }
       },
       "additionalProperties": false
