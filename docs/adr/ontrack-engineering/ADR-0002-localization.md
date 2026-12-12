@@ -6,7 +6,7 @@ status: accepted
 revision: 1
 instructions:
   - "Write documentation, commit messages, code and comments in the language the matching `localization.language` key rules (`localization.language.default` when that key is empty) from the first draft, and never write English first to translate it."
-date: 2026-10-17
+date: 2026-12-12
 authors: [Tristan Rivoallan]
 supersedes: [local/SDR-0002]
 traits:
@@ -14,7 +14,7 @@ traits:
     language:
       default: english
       documentation:
-      commits: french
+      commits:
       code:
       comments:
 ---
@@ -61,31 +61,36 @@ is something to react to instead of a blank page: keep it, amend it or set
 it aside. A team that works in French and writes for itself has good
 reasons to rule `default: french` with `code: english`.
 
-**Ruling, and where it departs from the recommendation.** Carried over
-from [SDR-0002](../local/SDR-0002-localization.md), ruled on 2026-10-17: `default: english`
-as recommended, since `regis` is a public repository read outside the team;
-code, comments, README and `docs/` are in English. `commits: french` departs
-from the recommendation and keeps the repository's practice (`git log`, for
-instance `feat(report): expliquer chaque refus dans le rapport HTML`). The
-Memory Bank (`docs/memory-bank/`) and internal specs stay in French: a local
-exception, recorded here rather than as a trait. The SDR's values `anglais`
-and `français` are written `english` and `french`, as this convention's
-schema names them.
+**Ruling.** The recommendation is adopted as is: English for everything,
+with no override. First carried over from
+[SDR-0002](../local/SDR-0002-localization.md) (2026-10-17), which ruled
+`commits: french`; revised by Tristan Rivoallan on 2026-12-12 to put commit
+messages, and pull request titles and bodies, in English too. `regis` is a
+public repository read outside the team; code, comments, README and `docs/`
+were already in English.
+
+No trait carries the language of pull requests: it is recorded here. Commit
+messages already in the history stay as they are. The French SDRs
+(`docs/adr/local/SDR-*`) and the French Memory Bank (`docs/memory-bank/`)
+are a legacy: they are not rewritten, and new content in them is written in
+English.
 
 ## Consequences
 
 ### Positive
 
-- An agent never has to guess the language of a name, a comment, a commit
-  or a page: English everywhere, French for commit messages.
-- Contributors who do not read French can read code, comments and
-  documentation.
+- An agent never has to guess the language of a name, a comment, a commit,
+  a pull request or a page.
+- Contributors who do not read French can read and contribute to
+  everything new.
 
 ### Negative
 
-- Two languages in one repository: commit messages in French, the rest in
-  English; the French Memory Bank is an exception only this page explains.
-- Contributors who do not read French read the history less easily.
+- A French-speaking maintainer writes commit messages and pull requests in
+  a second language, which is slower and loses nuance.
+- The history mixes languages: French commits before 2026-12-12, English
+  after; the French SDRs and Memory Bank stay as a legacy that only this
+  page explains.
 
 ### Neutral
 

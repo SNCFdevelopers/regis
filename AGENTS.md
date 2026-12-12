@@ -38,7 +38,7 @@ localization:
   language:
     default: english
     documentation:
-    commits: french
+    commits:
     code:
     comments:
 ```
