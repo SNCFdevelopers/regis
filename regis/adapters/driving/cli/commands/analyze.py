@@ -404,6 +404,19 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     default=False,
     help="Merge --meta values into existing metadata instead of replacing (only with --rerun).",
 )
+@click.option(
+    "--allow-remote-templates",
+    "allow_remote_templates",
+    is_flag=True,
+    default=False,
+    envvar="REGIS_ALLOW_REMOTE_TEMPLATES",
+    show_envvar=True,
+    help=(
+        "Render presentation templates that a playbook names by remote URL. "
+        "Off by default: their files are rendered by Cookiecutter outside any sandbox. "
+        "Hooks never run either way."
+    ),
+)
 @click.pass_context
 def analyze(
     ctx: click.Context,
@@ -432,6 +445,7 @@ def analyze(
     markdown: bool = False,
     sarif: bool = False,
     merge_meta: bool = False,
+    allow_remote_templates: bool = False,
 ) -> None:
     """Analyze a Docker image and evaluate playbooks.
 
@@ -616,9 +630,9 @@ def analyze(
             pretty=pretty,
             sections=sections,
         ).emit(Report(final_report), formats=formats)
-        CookiecutterPresentationRenderer(output_dir_template=dir_tmpl).render(
-            Report(final_report)
-        )
+        CookiecutterPresentationRenderer(
+            output_dir_template=dir_tmpl, allow_remote=allow_remote_templates
+        ).render(Report(final_report))
         _render_verdict_block(final_report, quiet=quiet)
         if evaluate and fail:
             breached = breached_slugs(final_report.get("rules", []), fail_level)
@@ -695,6 +709,7 @@ def analyze(
         theme=theme,
         pretty=pretty,
         sections=sections,
+        allow_remote_templates=allow_remote_templates,
     )
 
     def _on_playbook_progress(msg: str) -> None:
@@ -799,6 +814,19 @@ def analyze(
     default=False,
     help="Also emit a SARIF report of playbook verdicts (report.sarif).",
 )
+@click.option(
+    "--allow-remote-templates",
+    "allow_remote_templates",
+    is_flag=True,
+    default=False,
+    envvar="REGIS_ALLOW_REMOTE_TEMPLATES",
+    show_envvar=True,
+    help=(
+        "Render presentation templates that a playbook names by remote URL. "
+        "Off by default: their files are rendered by Cookiecutter outside any sandbox. "
+        "Hooks never run either way."
+    ),
+)
 def evaluate_cmd(
     input_path: str,
     playbook_paths: tuple[str, ...],
@@ -809,6 +837,7 @@ def evaluate_cmd(
     html_single: bool = False,
     sections: str = "all",
     sarif: bool = False,
+    allow_remote_templates: bool = False,
 ) -> None:
     """Evaluate playbooks against an existing analysis report (dry-run).
 
@@ -846,6 +875,7 @@ def evaluate_cmd(
             theme=theme,
             pretty=pretty,
             sections=sections,
+            allow_remote_templates=allow_remote_templates,
         ).run(
             analysis_report,
             formats=formats,
