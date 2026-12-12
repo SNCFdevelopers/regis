@@ -249,6 +249,9 @@ spec:
         condition: { ">": [{ var: results.cve.critical_count }, 0] }
 ```
 
+> [!IMPORTANT]
+> regis never runs Cookiecutter hooks (`hooks/pre_gen_project.py`, `hooks/post_gen_project.py`): a playbook can come from an `https://` URL, and it must not run code on the machine that renders it. A template named by a remote `url` (git URL, `gh:`/`gl:`/`bb:` shorthand, or a `.zip` over the network) is skipped with a warning unless you pass `--allow-remote-templates` (or set `REGIS_ALLOW_REMOTE_TEMPLATES=1`) to `analyze` or `evaluate`, because Cookiecutter renders its files outside any sandbox. Templates shipped in a package (`package:`) and local paths always render.
+
 > [!WARNING]
 > Because Cookiecutter ignores extra context variables that aren't defined in the template, your template's `cookiecutter.json` **must** include a `"regis"` property (even if it's just an empty object) to receive the analysis context:
 >

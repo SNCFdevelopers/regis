@@ -36,6 +36,7 @@ def build_analyze_image(
     theme: str = "default",
     pretty: bool = True,
     sections: str = "all",
+    allow_remote_templates: bool = False,
 ) -> AnalyzeImage:
     """Wire an AnalyzeImage for the given registry credentials.
 
@@ -68,7 +69,7 @@ def build_analyze_image(
         sections=sections,
     )
     presentation = CookiecutterPresentationRenderer(
-        output_dir_template=output_dir_template
+        output_dir_template=output_dir_template, allow_remote=allow_remote_templates
     )
 
     return AnalyzeImage(
@@ -87,6 +88,7 @@ def build_evaluate(
     theme: str = "default",
     pretty: bool = True,
     sections: str = "all",
+    allow_remote_templates: bool = False,
 ) -> Evaluate:
     """Wire an Evaluate use-case with a FileReportSink for the dry-run path.
 
@@ -101,6 +103,6 @@ def build_evaluate(
         sections=sections,
     )
     presentation = CookiecutterPresentationRenderer(
-        output_dir_template=output_dir_template
+        output_dir_template=output_dir_template, allow_remote=allow_remote_templates
     )
     return Evaluate(sink=sink, presentation=presentation)

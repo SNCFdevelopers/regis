@@ -327,9 +327,19 @@ def render_and_save_reports(
 
 
 def render_presentation_templates(
-    report: dict[str, Any], output_dir_template: str | None
+    report: dict[str, Any],
+    output_dir_template: str | None,
+    *,
+    allow_remote: bool = False,
 ) -> None:
-    """Execute Cookiecutter templates surfaced by playbook presentation directives."""
+    """Execute Cookiecutter templates surfaced by playbook presentation directives.
+
+    Cookiecutter hooks never run (``accept_hooks=False``): a playbook, possibly
+    fetched over https, must not execute code on the machine that renders it.
+    A template given by remote ``url`` (git or zip URL) is also refused unless
+    ``allow_remote`` is set, because Cookiecutter renders its files with an
+    unsandboxed Jinja environment. Packaged and local templates always render.
+    """
     playbooks = report.get("playbooks", [])
     valid_templates = []
     for pb in playbooks:
@@ -340,6 +350,12 @@ def render_presentation_templates(
     if valid_templates:
         try:
             from cookiecutter.main import cookiecutter
+            from cookiecutter.config import BUILTIN_ABBREVIATIONS
+            from cookiecutter.repository import (
+                expand_abbreviations,
+                is_repo_url,
+                is_zip_file,
+            )
         except ImportError:
             click.echo(
                 "  Warning: cookiecutter not found. Cannot evaluate presentation templates.",
@@ -351,6 +367,22 @@ def render_presentation_templates(
                 tmpl_pkg = tmpl_def.get("package")
                 tmpl_dir = tmpl_def.get("directory")
                 label = tmpl_url or tmpl_pkg
+                expanded = (
+                    expand_abbreviations(tmpl_url, BUILTIN_ABBREVIATIONS)
+                    if tmpl_url and not tmpl_pkg
+                    else ""
+                )
+                remote = bool(expanded) and (
+                    is_repo_url(expanded)
+                    or (is_zip_file(expanded) and "://" in expanded)
+                )
+                if remote and not allow_remote:
+                    click.echo(
+                        f"  Warning: skipping remote presentation template '{label}': "
+                        "pass --allow-remote-templates to render it.",
+                        err=True,
+                    )
+                    continue
                 click.echo(f"  Rendering presentation template: {label}...", err=True)
                 try:
                     out_dir = format_output_path(
@@ -363,6 +395,7 @@ def render_presentation_templates(
                         "extra_context": {"regis": escape_jinja(report)},
                         "output_dir": str(out_dir),
                         "overwrite_if_exists": True,
+                        "accept_hooks": False,
                     }
 
                     if tmpl_pkg:
