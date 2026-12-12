@@ -72,14 +72,14 @@ Specific value: `"endoflife"`
 
 **Description:** Release cycle matching the image tag, or null if no match.
 
-| Property                                                     | Pattern | Type              | Deprecated | Definition | Title/Description                                 |
-| ------------------------------------------------------------ | ------- | ----------------- | ---------- | ---------- | ------------------------------------------------- |
-| - [cycle](#matched_cycle_cycle )                             | No      | string            | No         | -          | Release cycle identifier (e.g., '22.04').         |
-| - [release_date](#matched_cycle_release_date )               | No      | string or null    | No         | -          | Official release date of the cycle.               |
-| - [eol](#matched_cycle_eol )                                 | No      | string or boolean | No         | -          | End-of-life date or status for this cycle.        |
-| - [latest](#matched_cycle_latest )                           | No      | string or null    | No         | -          | Latest version available in this cycle.           |
-| - [latest_release_date](#matched_cycle_latest_release_date ) | No      | string or null    | No         | -          | Release date of the latest version in this cycle. |
-| - [lts](#matched_cycle_lts )                                 | No      | boolean           | No         | -          | Whether this is a Long Term Support cycle.        |
+| Property                                                     | Pattern | Type              | Deprecated | Definition | Title/Description                                                                                                                      |
+| ------------------------------------------------------------ | ------- | ----------------- | ---------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| - [cycle](#matched_cycle_cycle )                             | No      | string            | No         | -          | Release cycle identifier (e.g., '22.04').                                                                                              |
+| - [release_date](#matched_cycle_release_date )               | No      | string or null    | No         | -          | Official release date of the cycle.                                                                                                    |
+| - [eol](#matched_cycle_eol )                                 | No      | string or boolean | No         | -          | End-of-life date or status for this cycle.                                                                                             |
+| - [latest](#matched_cycle_latest )                           | No      | string or null    | No         | -          | Latest version available in this cycle.                                                                                                |
+| - [latest_release_date](#matched_cycle_latest_release_date ) | No      | string or null    | No         | -          | Release date of the latest version in this cycle.                                                                                      |
+| - [lts](#matched_cycle_lts )                                 | No      | boolean or string | No         | -          | Whether this is a Long Term Support cycle, or the date it became one (endoflife.date gives a date for some products, such as Node.js). |
 
 ### <a name="matched_cycle_cycle"></a>6.1. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `cycle`
 
@@ -123,11 +123,11 @@ Specific value: `"endoflife"`
 
 ### <a name="matched_cycle_lts"></a>6.6. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `lts`
 
-|          |           |
-| -------- | --------- |
-| **Type** | `boolean` |
+|          |                     |
+| -------- | ------------------- |
+| **Type** | `boolean or string` |
 
-**Description:** Whether this is a Long Term Support cycle.
+**Description:** Whether this is a Long Term Support cycle, or the date it became one (endoflife.date gives a date for some products, such as Node.js).
 
 ## <a name="is_eol"></a>7. ![Required](https://img.shields.io/badge/Required-blue) Property `is_eol`
 

@@ -1,4 +1,4 @@
-# Fichier du socle : identique dans regis, knock et uske. Les images à publier sont dans .github/images.json.
+# Images to publish are listed in .github/images.json.
 name: release
 
 on:

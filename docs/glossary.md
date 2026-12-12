@@ -1,0 +1,20 @@
+# Glossary
+
+The terms regis documentation, code comments, commits and pull requests use (ADR-0028). regis writes in English only, so there is one language column and no form to avoid yet. When the code and this page disagree, the code is right: report the gap.
+
+The word "rule" used to mean four things. It is split into four layers: **finding**, **metric**, **criterion** and **rule**.
+
+| english | definition |
+| --- | --- |
+| analyzer | a plugin (`BaseAnalyzer`) that inspects an image and produces findings, metrics and default criteria; registered under the `regis.analyzers` entry-point group |
+| check | the `regis check` command only; never a synonym for criterion |
+| component | an item of an SBOM's inventory; not a finding |
+| criterion | a reusable, parameterised condition an analyzer ships, such as `cve-count`; its parameters are `criterion.params` in JSON Logic. Formerly "default rule" or "template" |
+| finding | a problem an analyzer detects locally |
+| integration | a project outside this repository that runs regis or reads its report, such as `regis-gitlab`, `regis-action` or `regis-backstage` |
+| metric | a value an analyzer exposes under `results.*`, which criteria read |
+| playbook | a YAML document (`apiVersion`, `kind`, `metadata`, `spec`) that binds criteria into rules, sorts images into tiers and describes the presentation |
+| presentation | the `spec.presentation` section of a playbook, which drives how the report is rendered |
+| report | the serialised output of a run, versioned by `schemaVersion`; the contract integrations read |
+| rule | a policy decision in a playbook: a criterion with its options, a level and a slug |
+| tier | an outcome of a playbook, chosen by a condition over the rules' results |
