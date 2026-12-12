@@ -1,5 +1,5 @@
 # Contrat commun à regis, knock et uske : la CI n'appelle que ces cibles.
-.PHONY: ci-tools lint reference test security image smoke settings
+.PHONY: ci-tools lint reference test security audit hooks image smoke settings
 
 CI_IMAGE ?= regis:ci
 
@@ -34,6 +34,12 @@ security: ## pip-audit, bloquant à partir de HIGH (commande identique dans les 
 	{ uvx pip-audit==2.10.1 -r "$$d/req.txt" --no-deps --disable-pip --progress-spinner off --format=json --output "$$d/audit.json" || true; } && \
 	test -s "$$d/audit.json" && \
 	python3 .github/pip-audit-gate.py "$$d/audit.json" --min-severity HIGH
+
+audit: ## zizmor on the workflows, pinned by mise (ADR-0011)
+	mise exec -- zizmor .github/workflows
+
+hooks: ## Run gitleaks, pinned by mise, before each commit (ADR-0015)
+	git config core.hooksPath .githooks
 
 image: ## Construit et teste les deux variantes (les mêmes que .github/images.json)
 	docker build --build-arg VARIANT=slim -t $(CI_IMAGE) .

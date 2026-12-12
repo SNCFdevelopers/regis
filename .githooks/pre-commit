@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse a commit that carries a secret (ADR-0015). Installed by `make hooks`.
+exec mise exec -- gitleaks git --pre-commit --staged --redact
