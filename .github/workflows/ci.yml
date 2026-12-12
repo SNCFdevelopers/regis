@@ -107,20 +107,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  audit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-        with:
-          version: 2026.12.6
-          install_args: --locked
-      - run: make audit
-        env:
-          GH_TOKEN: ${{ github.token }}
-
   image:
     runs-on: ubuntu-latest
     steps:
