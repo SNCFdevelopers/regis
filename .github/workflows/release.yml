@@ -137,11 +137,17 @@ jobs:
           IMAGE: ${{ steps.name.outputs.image }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: cosign sign --yes "$IMAGE@$DIGEST"
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install: false # le smoke test n'a besoin d'aucun outil : rien d'installé dans un job qui publie
+          cache: false
       - name: Smoke test de l'image publiée
         env:
           IMAGE: ${{ steps.name.outputs.image }}
           DIGEST: ${{ steps.build.outputs.digest }}
-        run: make smoke CI_IMAGE="$IMAGE@$DIGEST"
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
+        run: CI_IMAGE="$IMAGE@$DIGEST" mise run smoke
       # Release seulement : un SBOM SPDX par plateforme, celui que BuildKit a attaché à l'image, jamais un second.
       - name: Extraire les SBOM de l'image, une par plateforme
         if: needs.release-please.outputs.release_created == 'true'

@@ -279,7 +279,7 @@ risks refer to the section *Risks and Technical Debts*.
 **SDR-0003 Hexagonal architecture**
 - Building blocks: `core` (model, ports, domain, application) and `adapters` (driven, driving).
 - Quality goals: 1 Reproducibility (the domain runs without I/O), 4 Extensibility.
-- Constraints created: no import from an outer layer, enforced by import-linter in `make lint`.
+- Constraints created: no import from an outer layer, enforced by import-linter in `mise run lint`.
 - Risks: none.
 
 **SDR-0005 JSON Schema validation**
