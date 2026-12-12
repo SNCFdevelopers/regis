@@ -2,18 +2,18 @@
 
 ## Current Objective
 
-**Sprint 1 (19 mai → 2 juin)** — Fondations : nettoyer, stabiliser, poser la base playbook.
+**Décembre 2026 — sécuriser avant de reprendre le fonctionnel.** Le sprint 1 de mai est clos (bundle de playbook livré en #438/#855, site de doc retiré le 2026-10-16). Version publiée : 0.44.0.
 
-Items en cours :
+| Item | Description | Status |
+| --- | --- | --- |
+| **Identifiants de registre** | Branche `fix/registry-credentials-scope` (ex-`tritri/reverent-bardeen-805728`, rebasée sur `main`) : identifiants jamais en argv, paire globale réservée aux hôtes de `REGIS_REGISTRY`, `REGIS_AUTH_<HOST>` injectif. Cassant. | À merger |
+| **Outils vérifiés dans l'image** | Branche `fix/tools-sha256-in-image` (ex-`tritri/peaceful-hofstadter-30f2b8`, rebasée) : chaque binaire de l'image passe `sha256sum -c` contre `manifest.yaml`. | À merger |
+| **Hooks Cookiecutter** | Branche `fix/presentation-templates-no-hooks` : `accept_hooks=False` toujours, gabarits distants refusés sans `--allow-remote-templates`. Ferme le constat `a55efd81`. Cassant. | À merger |
+| **Changes OpenSpec pilote** | `refus-auto-explicatifs` 6.1-6.2 (release épinglée dans `uske/deploy`, audit de conformité, échéance 2026-11-22 dépassée) ; `signature-referrers` 6.2 (recette Harbor pilote). | À replanifier |
+| **Refactor `analyze.py`** | 869 lignes ; issue #807 (avec le resserrement de `utils/`). | Planned |
+| **SBOM syft → grype** | Seconde moitié de l'issue #806 (la partie cache registre est livrée en #815). | Planned |
 
-| Item                        | Description                                                                                                          | Status      |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------- |
-| **Moratoire snapshots doc** | Arrêter la génération de snapshots versionnés. Purger les vieilles versions. Désactiver `release-snapshot.yml`.      | Not Started |
-| **Playbook bundle format**  | Playbooks sous forme de répertoire : `playbook.yaml` + `README.md` + `inputs.schema.json`. Nouveau `InputsAnalyzer`. | Not Started |
-| **Finitions site de doc**   | Branding, CI hardening, navigation sidebar, SEO baseline.                                                            | Not Started |
-| **Guide GitLab CI**         | Process d'intégration regis dans un pipeline GitLab, multi-archives, déploiement rapport.                            | Not Started |
-
-Voir `docs/memory-bank/roadmap.md` pour le détail complet.
+Voir `docs/memory-bank/roadmap.md` et `technicalDebt.md`.
 
 ## Recent Changes
 

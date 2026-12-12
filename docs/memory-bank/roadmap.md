@@ -2,7 +2,7 @@
 
 > Supplemental file: this is a planning artifact that complements the core Memory Bank files.
 
-> Last updated: 2026-06-25 · Current version: v0.37.x · Stage: pre-v1
+> Last updated: 2026-12-12 · Current version: v0.44.x · Stage: pre-v1
 
 ## Positioning
 
@@ -36,14 +36,16 @@ Format: **Now / Next / Later** — no hard dates (avoids false precision).
 
 ## Now — committed / in progress
 
-| Item                                                                                                 | Status   | Ref        |
-| ---------------------------------------------------------------------------------------------------- | -------- | ---------- |
-| Fix the getting-started install (Docker → `ghcr.io`, `pip` → `uv`)                                   | On Track | PR #812    |
-| Per-run registry cache + syft → grype SBOM handoff (scan performance)                                | Planned  | issue #806 |
-| Refactor the `analyze.py` command + tighten `utils/` layering                                        | Planned  | issue #807 |
-| Project health: `SECURITY.md`, `CONTRIBUTING.md`, issue templates                                    | Planned  | issue #810 |
-| **Playbook bundle format** (`playbook.yaml` + `README.md` + `inputs.schema.json` + `InputsAnalyzer`) | Planned  | sprint     |
-| Docs site finishing (branding, navigation, SEO) + stop versioned snapshots                           | Cut      | 2026-10-16 — site remplacé par `docs/` sur GitHub |
+| Item                                                                                       | Status   | Ref                                    |
+| ------------------------------------------------------------------------------------------ | -------- | -------------------------------------- |
+| Registry credentials scoped to designated hosts, never in argv                             | Ready    | branch `fix/registry-credentials-scope` |
+| Tool binaries in the image checked against the manifest sha256                             | Ready    | branch `fix/tools-sha256-in-image`      |
+| Presentation templates: no Cookiecutter hooks, remote templates opt-in                     | Ready    | branch `fix/presentation-templates-no-hooks` |
+| Pilot follow-ups: self-explaining refusals audit, signature check on knock-signed images    | Late     | OpenSpec `refus-auto-explicatifs`, `signature-referrers` |
+| syft → grype SBOM handoff (scan performance)                                               | Planned  | issue #806 (cache part shipped, #815)  |
+| Refactor the `analyze.py` command + tighten `utils/` layering                              | Planned  | issue #807                             |
+
+Shipped since the June refresh: getting-started install via `uv` (#812), per-run registry cache (#815), playbook bundle with metadata contract (#855), cosign v3 signatures and `provenance:signed-by`, `cve:cve-count-by-package`, `no-root` on implicit user, self-explaining refusals in the HTML report, per-platform SBOMs and provenance in releases (#908), `SECURITY.md` and `CONTRIBUTING.md`. Docs site cut on 2026-10-16 (Markdown read on GitHub).
 
 ---
 
