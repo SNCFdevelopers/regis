@@ -1,4 +1,4 @@
-# Fichier du socle : identique dans regis, knock et uske. Ce qui est propre au dépôt est dans le Makefile.
+# Repository-specific steps live in the Makefile.
 name: ci
 
 on:
