@@ -1,4 +1,4 @@
-# Fichier du socle : identique dans regis, knock et uske. Les images à publier sont dans .github/images.json.
+# Images to publish are listed in .github/images.json.
 name: release
 
 on:
@@ -48,18 +48,21 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
-          token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
       - if: steps.release.outputs.pr
         uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
       - name: Resynchroniser uv.lock sur la version montée
         if: steps.release.outputs.pr
+        env:
+          TOKEN: ${{ steps.app.outputs.token }}
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
         run: |
           uv lock
           git diff --quiet uv.lock && exit 0
           git config user.name "oci-ci-ttc[bot]"
           git config user.email "343409626+oci-ci-ttc[bot]@users.noreply.github.com"
           git commit -am "chore(deps): resynchroniser uv.lock sur la version montée"
-          git push
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH}"
 
   images:
     if: github.event_name == 'push'
@@ -134,11 +137,17 @@ jobs:
           IMAGE: ${{ steps.name.outputs.image }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: cosign sign --yes "$IMAGE@$DIGEST"
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install: false # le smoke test n'a besoin d'aucun outil : rien d'installé dans un job qui publie
+          cache: false
       - name: Smoke test de l'image publiée
         env:
           IMAGE: ${{ steps.name.outputs.image }}
           DIGEST: ${{ steps.build.outputs.digest }}
-        run: make smoke CI_IMAGE="$IMAGE@$DIGEST"
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
+        run: CI_IMAGE="$IMAGE@$DIGEST" mise run smoke
       # Release seulement : un SBOM SPDX par plateforme, celui que BuildKit a attaché à l'image, jamais un second.
       - name: Extraire les SBOM de l'image, une par plateforme
         if: needs.release-please.outputs.release_created == 'true'

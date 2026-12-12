@@ -213,6 +213,23 @@ class TestEndOfLifeAnalyzer:
         assert report["matched_cycle"] is not None
         assert report["is_eol"] is True
 
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_lts_given_as_date_is_valid(self, mock_fetch):
+        """Node.js cycles give ``lts`` as a date: the report must stay valid."""
+        mock_fetch.return_value = [
+            {
+                "cycle": "22",
+                "lts": "2024-10-29",
+                "eol": "2027-04-30",
+                "latest": "22.23.5",
+            }
+        ]
+        analyzer = EndOfLifeAnalyzer()
+        report = analyzer.analyze(_eol_ctx(repository="library/node", tag="22-slim"))
+        analyzer.validate(report)
+
+        assert report["matched_cycle"]["lts"] == "2024-10-29"
+
 
 # ---------------------------------------------------------------------------
 # _fetch_cycles HTTP error handling

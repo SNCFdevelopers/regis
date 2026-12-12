@@ -1,0 +1,75 @@
+# Tools outside uv, pinned with their checksums in mise.lock (ADR-0025).
+[tools]
+gitleaks = "8.30.1"
+zizmor = "1.33.1"
+
+[settings]
+lockfile = true
+
+# Task runner (local ADR 0019). The CI calls only these tasks: `mise tasks` lists them.
+
+[tasks.lint]
+description = "ruff, mypy, hexagonal boundaries, docs/reference up to date, repository guards"
+depends = ["reference"]
+run = """
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy regis
+uv run lint-imports
+test -z "$(git status --porcelain -- docs/reference)" || { git status --short -- docs/reference; echo "docs/reference is stale: run 'mise run reference' and commit."; exit 1; }
+! git ls-files -- 'docs/superpowers/plans/**' | grep . || { echo "execution plans committed"; exit 1; }
+"""
+
+[tasks.reference]
+description = "Regenerate the rules and schemas reference (the rules README.md is hand-written)"
+run = '''
+rm -rf docs/reference/schemas
+mkdir -p docs/reference/rules
+find docs/reference/rules -mindepth 2 -name '*.md' -delete
+uv run regis rules list -f markdown -D docs/reference/rules
+for cat in $(find regis/schemas -mindepth 1 -maxdepth 1 -type d ! -name __pycache__ -exec basename {} \; | sort); do
+  mkdir -p "docs/reference/schemas/$cat"
+  uv run generate-schema-doc --config-file docs/json-schema-for-humans.config.json \
+    "regis/schemas/$cat" "docs/reference/schemas/$cat"
+done
+'''
+
+[tasks.test]
+description = "Tests and branch coverage (90 %)"
+run = "uv run python -m pytest"
+
+[tasks.security]
+description = "pip-audit, blocking from HIGH (same command in the three repositories)"
+run = """
+d="$(mktemp -d)"
+trap 'rm -rf "$d"' EXIT
+uv export -q --locked --all-extras --no-dev --no-emit-project --no-hashes -o "$d/req.txt"
+uvx pip-audit==2.10.1 -r "$d/req.txt" --no-deps --disable-pip --progress-spinner off --format=json --output "$d/audit.json" || true
+test -s "$d/audit.json"
+python3 .github/pip-audit-gate.py "$d/audit.json" --min-severity HIGH
+"""
+
+[tasks.audit]
+description = "zizmor on the workflows, pinned by mise (ADR-0011)"
+run = "zizmor .github/workflows"
+
+[tasks.hooks]
+description = "Run gitleaks, pinned by mise, before each commit (ADR-0015)"
+run = "git config core.hooksPath .githooks"
+
+[tasks.image]
+description = "Build and smoke-test both variants (the same as .github/images.json)"
+run = """
+docker build --build-arg VARIANT=slim -t regis:ci .
+CI_IMAGE=regis:ci mise run smoke
+docker build --build-arg VARIANT=full -t regis:ci-full .
+CI_IMAGE=regis:ci-full mise run smoke
+"""
+
+[tasks.smoke]
+description = "Check that an image starts: CI_IMAGE=<ref> mise run smoke"
+run = 'docker run --rm "${CI_IMAGE:-regis:ci}" version'
+
+[tasks.settings]
+description = "Apply .github/settings.json to the repository"
+run = ".github/apply-settings.sh"
