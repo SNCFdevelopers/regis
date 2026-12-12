@@ -13,10 +13,10 @@ traits:
   localization:
     language:
       default: english
-      documentation:
-      commits:
-      code:
-      comments:
+      documentation: english
+      commits: english
+      code: english
+      comments: english
 ---
 
 # Localization
@@ -69,9 +69,10 @@ messages, and pull request titles and bodies, in English too. `regis` is a
 public repository read outside the team; code, comments, README and `docs/`
 were already in English.
 
-No trait carries the language of pull requests: it is recorded here. Commit
-messages already in the history stay as they are. The French SDRs
-(`docs/adr/local/SDR-*`) are a legacy: they are frozen and not rewritten.
+No trait carries the language of pull requests: it is recorded here. Every key is
+written `english` explicitly, on the maintainer's ruling of 2026-12-12 that
+English applies to everything, in regis, knock and uske alike. Files and
+commit messages written before this ruling are not rewritten.
 
 ## Consequences
 
@@ -86,8 +87,8 @@ messages already in the history stay as they are. The French SDRs
 
 - A French-speaking maintainer writes commit messages and pull requests in
   a second language, which is slower and loses nuance.
-- The history mixes languages: French commits before 2026-12-12, English
-  after; the French SDRs stay as a legacy that only this page explains.
+- The history mixes languages: files and commits written before 2026-12-12
+  are not rewritten.
 
 ### Neutral
 

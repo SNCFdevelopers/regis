@@ -124,10 +124,10 @@ record-architecture-decisions:
 localization:
   language:
     default: english
-    documentation:
-    commits:
-    code:
-    comments:
+    documentation: english
+    commits: english
+    code: english
+    comments: english
 ```
 
 - Write documentation, commit messages, code and comments in the language the matching `localization.language` key rules (`localization.language.default` when that key is empty) from the first draft, and never write English first to translate it.
