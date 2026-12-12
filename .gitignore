@@ -78,3 +78,4 @@ coverage.json
 
 # Cache local de trunk (outil retiré du dépôt, peut rester installé sur le poste)
 .trunk/
+sbom.cdx.json

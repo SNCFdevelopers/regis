@@ -18,7 +18,7 @@ are in the ontrack block below, generated from `docs/adr/` by
 uv sync                              # Install all dependencies (incl. dev group)
 mise run lint                        # ruff, mypy, import-linter, docs/reference up to date
 mise run test                        # Full run with coverage (fails if total < 90% OR any file < 90%)
-mise run security                    # pip-audit, blocking from HIGH
+mise run security                    # syft + Grype, fails on a fixable critical vulnerability
 mise run audit                       # zizmor on .github/workflows
 mise run hooks                       # Once per clone: gitleaks refuses a commit carrying a secret
 mise run image                       # Build and smoke-test both image variants (slim, full)
@@ -108,7 +108,7 @@ The format, types, scopes and language are ruled in ADR-0006 and ADR-0002 (ontra
 
 ## CI/CD
 
-GitHub Actions (`ci`, `pr-title`, `release`, `dependabot-automerge`, `settings`), plus `regis`-only workflows named `extra-*.yml`. `regis` owns its CI; the rules shared with `knock` and `uske` come from the ontrack-engineering ADRs in `docs/adr/ontrack-engineering/`. [Release Please](https://github.com/googleapis/release-please), [Semantic Versioning](https://semver.org/). Repository settings are versioned in `.github/settings.json` and applied by `.github/apply-settings.sh` (`mise run settings`). Dependabot proposes updates (`.github/dependabot.yml`), and `dependabot-automerge.yml` auto-merges patch updates once checks pass. Workflows that write use the `oci-ci-ttc` GitHub App (`CI_APP_CLIENT_ID`, `CI_APP_PRIVATE_KEY`).
+GitHub Actions (`ci`, `pr-title`, `release`, `security`, `dependabot-automerge`, `settings`), plus `regis`-only workflows named `extra-*.yml`. `regis` owns its CI; the rules shared with `knock` and `uske` come from the ontrack-engineering ADRs in `docs/adr/ontrack-engineering/`. [Release Please](https://github.com/googleapis/release-please), [Semantic Versioning](https://semver.org/). Repository settings are versioned in `.github/settings.json` and applied by `.github/apply-settings.sh` (`mise run settings`). Dependabot proposes updates (`.github/dependabot.yml`), and `dependabot-automerge.yml` auto-merges patch updates once checks pass. Workflows that write use the `oci-ci-ttc` GitHub App (`CI_APP_CLIENT_ID`, `CI_APP_PRIVATE_KEY`).
 
 ## Releases
 

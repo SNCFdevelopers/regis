@@ -2,6 +2,9 @@
 [tools]
 gitleaks = "8.30.1"
 zizmor = "1.33.1"
+# ADR-0019: the security task, the same versions as security.yml.
+syft = "1.57.2"
+grype = "0.122.1"
 
 [settings]
 lockfile = true
@@ -46,14 +49,12 @@ description = "Tests and branch coverage (90 %)"
 run = "uv run python -m pytest"
 
 [tasks.security]
-description = "pip-audit, blocking from HIGH (same command in the three repositories)"
+description = "Grype, as in security.yml: fails on a fixable critical vulnerability, dev dependencies included (ADR-0019)"
 run = """
-d="$(mktemp -d)"
-trap 'rm -rf "$d"' EXIT
-uv export -q --locked --all-extras --no-dev --no-emit-project --no-hashes -o "$d/req.txt"
-uvx pip-audit==2.10.1 -r "$d/req.txt" --no-deps --disable-pip --progress-spinner off --format=json --output "$d/audit.json" || true
-test -s "$d/audit.json"
-python3 .github/pip-audit-gate.py "$d/audit.json" --min-severity HIGH
+syft . -q -o cyclonedx-json=sbom.cdx.json
+s=0; grype sbom:sbom.cdx.json --fail-on critical --only-fixed || s=$?
+rm -f sbom.cdx.json
+exit $s
 """
 
 [tasks.audit]

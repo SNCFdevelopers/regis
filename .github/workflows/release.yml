@@ -128,7 +128,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: ${{ matrix.image.build_args }}
           provenance: mode=max
-          sbom: true
+          sbom: false # CycloneDX SBOMs are made by syft below (ADR-0019); BuildKit only writes SPDX
           cache-from: type=gha,scope=img${{ matrix.image.suffix }}
           cache-to: type=gha,mode=max,scope=img${{ matrix.image.suffix }}
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -148,26 +148,32 @@ jobs:
           DIGEST: ${{ steps.build.outputs.digest }}
           MISE_TASK_RUN_AUTO_INSTALL: "false"
         run: CI_IMAGE="$IMAGE@$DIGEST" mise run smoke
-      # Release seulement : un SBOM SPDX par plateforme, celui que BuildKit a attaché à l'image, jamais un second.
-      - name: Extraire les SBOM de l'image, une par plateforme
+      # Release only: one CycloneDX SBOM per platform (ADR-0019), attested on that platform's image with cosign.
+      - id: syft
+        if: needs.release-please.outputs.release_created == 'true'
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          syft-version: v1.57.2
+      - name: Make and attest a CycloneDX SBOM per platform
         if: needs.release-please.outputs.release_created == 'true'
         env:
           IMAGE: ${{ steps.name.outputs.image }}
           DIGEST: ${{ steps.build.outputs.digest }}
           VERSION: ${{ needs.release-please.outputs.version }}
           SUFFIX: ${{ matrix.image.suffix }}
+          SYFT: ${{ steps.syft.outputs.cmd }}
         run: |
           set -euo pipefail
           mkdir -p sbom
-          platforms=$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST" \
-            | jq -r '.manifests[] | select(.platform.os != "unknown") | "\(.platform.os)/\(.platform.architecture)"')
-          [ -n "$platforms" ] || { echo "::error::aucune plateforme dans $IMAGE@$DIGEST"; exit 1; }
-          for platform in $platforms; do
-            out="sbom/${GITHUB_REPOSITORY#*/}${SUFFIX}-${VERSION}-${platform/\//-}.sbom.spdx.json"
-            docker buildx imagetools inspect "$IMAGE@$DIGEST" \
-              --format "{{ json (index .SBOM \"$platform\").SPDX }}" > "$out"
-            jq -e '.spdxVersion' "$out" > /dev/null || { echo "::error::SBOM manquant pour $platform"; exit 1; }
-          done
+          manifests=$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST" \
+            | jq -r '.manifests[] | select(.platform.os != "unknown") | "\(.platform.os)/\(.platform.architecture) \(.digest)"')
+          [ -n "$manifests" ] || { echo "::error::no platform in $IMAGE@$DIGEST"; exit 1; }
+          while read -r platform digest; do
+            out="sbom/${GITHUB_REPOSITORY#*/}${SUFFIX}-${VERSION}-${platform/\//-}.cdx.json"
+            "$SYFT" "registry:$IMAGE@$digest" -o "cyclonedx-json=$out"
+            jq -e '.bomFormat == "CycloneDX"' "$out" > /dev/null || { echo "::error::no SBOM for $platform"; exit 1; }
+            cosign attest --yes --type cyclonedx --predicate "$out" "$IMAGE@$digest"
+          done <<< "$manifests"
       # La provenance signée (SLSA Build 2) n'est offerte qu'aux dépôts publics sur le plan de l'organisation.
       - name: Attester la provenance de l'image
         if: needs.release-please.outputs.release_created == 'true' && github.event.repository.visibility == 'public'
@@ -180,14 +186,14 @@ jobs:
         if: needs.release-please.outputs.release_created == 'true' && github.event.repository.visibility == 'public'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: sbom/*.sbom.spdx.json
+          subject-path: sbom/*.cdx.json
       # Sans --clobber : un SBOM joint à une release publiée ne se remplace jamais.
       - name: Joindre les SBOM à la release
         if: needs.release-please.outputs.release_created == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: gh release upload "$TAG" sbom/*.sbom.spdx.json --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" sbom/*.cdx.json --repo "$GITHUB_REPOSITORY"
 
   resign:
     if: github.event_name == 'workflow_dispatch'
