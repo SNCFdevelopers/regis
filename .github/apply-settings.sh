@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Applique .github/settings.json au dépôt courant. Fichier du socle : identique dans regis, knock et uske.
+# Applies .github/settings.json to the current repository.
 set -euo pipefail
 
 cfg="$(dirname "$0")/settings.json"

@@ -1,4 +1,4 @@
-# Fichier du socle : identique dans regis, knock et uske. Renovate auto-hébergé, sans app tierce.
+# Self-hosted Renovate, no third-party app.
 name: renovate
 
 on:

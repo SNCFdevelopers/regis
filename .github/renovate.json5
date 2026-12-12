@@ -1,4 +1,3 @@
-// Fichier du socle : identique dans regis, knock et uske.
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   // config:best-practices inclut déjà helpers:pinGitHubActionDigests (actions épinglées par SHA).
