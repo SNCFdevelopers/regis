@@ -4,7 +4,7 @@
 
 **Tech stack**: Python (uv), Ruff (lint/format), mypy, import-linter, pytest, `make` (common CI contract), GitHub Actions (CI socle shared with `knock` and `uske`), Release Please (releases). Documentation is plain Markdown in `docs/`, read on GitHub.
 
-**Key architecture** (hexagonal, ports & adapters — see `CLAUDE.md` § Architecture):
+**Key architecture** (hexagonal, ports & adapters — see `AGENTS.md` § Architecture):
 
 - `regis/core/` — Click-free core: `model/`, `ports/`, `domain/` (analyzers, playbook engine, JSON Logic rules), `application/` (use-cases)
 - `regis/adapters/driven/` — registry client, tool runner, report sinks and renderers

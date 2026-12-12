@@ -74,7 +74,7 @@ than `astro` says why in this ADR's body.
 **Ruling: rejected.** Carried over from [SDR-0013](../local/SDR-0013-frontend.md),
 ruled on 2026-10-17: `regis` has no frontend application. **What stands in for
 it**: the HTML report templates, under the commit scope `templates`, and the
-*Google HTML/CSS Style Guide* named in `CLAUDE.md`.
+*Google HTML/CSS Style Guide* named in `AGENTS.md`.
 
 ## Consequences
 

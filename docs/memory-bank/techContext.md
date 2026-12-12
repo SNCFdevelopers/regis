@@ -90,7 +90,7 @@ uv run ruff format .
 
 ```text
 project-root/
-├── regis/            # Python package — hexagonal layout, see CLAUDE.md § Architecture
+├── regis/            # Python package — hexagonal layout, see AGENTS.md § Architecture
 │   ├── core/         # model, ports, domain (analyzers, playbook, rules), application
 │   ├── adapters/     # driven (registry, tools, report, analyzers) and driving (cli)
 │   ├── utils/
