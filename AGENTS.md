@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Instructions for coding agents working on `regis`. This file is the single
-source: `CLAUDE.md` only imports it. The conventions this repository ruled on
+source; there is no `CLAUDE.md`. The conventions this repository ruled on
 are in the ontrack block below, generated from `docs/adr/` by
 `npx ontrack apply`; never edit that block by hand.
 
