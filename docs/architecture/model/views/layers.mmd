@@ -1,0 +1,33 @@
+---
+title: "regis: layers"
+---
+graph TB
+  RegisCli@{ shape: rectangle, label: "CLI" }
+  subgraph RegisDriven["`Driven adapters`"]
+    RegisDriven.RegistryAdapter@{ shape: rectangle, label: "registry" }
+    RegisDriven.ToolsAdapter@{ shape: rectangle, label: "tools" }
+    RegisDriven.ReportAdapter@{ shape: rectangle, label: "report" }
+    RegisDriven.AnalyzersAdapter@{ shape: rectangle, label: "analyzers" }
+  end
+  subgraph RegisCore["`Core`"]
+    RegisCore.Application@{ shape: rectangle, label: "Application" }
+    RegisCore.Domain@{ shape: rectangle, label: "Domain" }
+    RegisCore.Ports@{ shape: rectangle, label: "Ports" }
+    RegisCore.Values@{ shape: rectangle, label: "Model" }
+  end
+  WebApis@{ shape: rectangle, label: "Web APIs" }
+  RegisCli -. "`calls the use cases`" .-> RegisCore.Application
+  RegisCore.Application -. "`uses`" .-> RegisCore.Domain
+  RegisCore.Domain -. "`depends on`" .-> RegisCore.Ports
+  RegisCore.Ports -. "`uses`" .-> RegisCore.Values
+  RegisCore.Domain -. "`queries, through analyzers`" .-> WebApis
+  RegisDriven.RegistryAdapter -. "`implements ImageInspector`" .-> RegisCore.Ports
+  RegisDriven.ToolsAdapter -. "`implements ToolRunner`" .-> RegisCore.Ports
+  RegisDriven.ReportAdapter -. "`implements ReportSink,
+PresentationRenderer`" .-> RegisCore.Ports
+  RegisDriven.AnalyzersAdapter -. "`implements AnalyzerProvider`" .-> RegisCore.Ports
+  classDef primary fill:#3b82f6,stroke:#2563eb,color:#eff6ff
+  class RegisCli,RegisDriven.RegistryAdapter,RegisDriven.ToolsAdapter,RegisDriven.ReportAdapter,RegisDriven.AnalyzersAdapter,RegisCore.Application,RegisCore.Domain,RegisCore.Ports,RegisCore.Values primary
+  classDef muted fill:#64748b,stroke:#475569,color:#f8fafc
+  class WebApis muted
+  linkStyle 0,1,2,3,4,5,6,7,8 stroke:#8D8D8D,stroke-dasharray:8 4
