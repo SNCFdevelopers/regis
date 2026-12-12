@@ -9,6 +9,7 @@ are in the ontrack block below, generated from `docs/adr/` by
 
 - **Decisions**: ADRs under `docs/adr/` (the ruled conventions are summarised in the ontrack block below).
 - **Architecture**: `docs/architecture/arc42.md`.
+- **Vocabulary**: `docs/glossary.md` (finding, metric, criterion, rule…).
 - **Specs** live in `docs/superpowers/specs/`, execution **plans** in `docs/superpowers/plans/`, never at the root. Plans are **deleted at merge** (squash); only specs survive.
 
 ## Commands
