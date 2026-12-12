@@ -97,7 +97,7 @@ Branching, merge method and prefixes are ruled in ADR-0009 (ontrack block below)
 
 ## Commit messages
 
-The format, types, scopes and language are ruled in ADR-0006 and ADR-0002 (ontrack block below). Cross-repository conventions shared with `knock` and `uske` also live in `.agent/rules/` and `docs/memory-bank/constellation/`. In addition:
+The format, types, scopes and language are ruled in ADR-0006 and ADR-0002 (ontrack block below). The cross-repository contract shared with `knock` and `uske` lives in `docs/memory-bank/constellation/`. In addition:
 
 - Description style: [Google Blockly commit guide](https://developers.google.com/blockly/guides/contribute/get-started/commits). Favor the functional aspect; reserve technical details for the body.
 

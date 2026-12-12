@@ -137,7 +137,7 @@ constellation transverse) et **durée de vie** (durable / éphémère).
 |                   | Durable                                                           | Éphémère                                 |
 | ----------------- | ----------------------------------------------------------------- | ---------------------------------------- |
 | **Local**         | memory-bank du repo + specs (`docs/superpowers/specs/`)           | plans d'exécution → supprimés au merge   |
-| **Constellation** | conventions (`.agent/rules/`) + `docs/memory-bank/constellation/` | état programme → mémoire auto de l'agent |
+| **Constellation** | conventions (`AGENTS.md`) + `docs/memory-bank/constellation/` | état programme → mémoire auto de l'agent |
 
 Règle mentale : _« Est-ce vrai pour toute la constellation ? → cœur. Est-ce que ça
 survit à la PR ? → memory-bank/spec, sinon plan jetable. »_
@@ -148,6 +148,6 @@ survit à la PR ? → memory-bank/spec, sinon plan jetable. »_
 
 ## Commit Scopes (mandatory)
 
-> Source de vérité unique : `.agent/rules/commitmessages.md` (auto-chargé par les
-> agents). Extrapoler le scope du composant architectural modifié. Ne pas redupliquer
-> la liste ici.
+> Single source of truth: the `commits.scopes` trait of
+> `docs/adr/ontrack-engineering/ADR-0006-commits.md` (shown in `AGENTS.md`). Derive the
+> scope from the architectural component changed. Do not duplicate the list here.

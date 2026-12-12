@@ -5,7 +5,7 @@ Savoir partagé par tous les dépôts de la constellation (`regis`, `regis-backs
 
 | Sujet                     | Où                                                 |
 | ------------------------- | -------------------------------------------------- |
-| Conventions de travail    | `.agent/rules/` (cœur, auto-chargé par les agents) |
+| Conventions de travail    | `AGENTS.md` (cœur, auto-chargé par les agents)     |
 | Contrat inter-repos       | `docs/memory-bank/constellation/contract.md`       |
 | Glossaire & modèle mental | `docs/memory-bank/constellation/glossary.md`       |
 | État programme (vivant)   | mémoire auto de l'agent (non versionné)            |

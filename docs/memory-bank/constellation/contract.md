@@ -31,4 +31,4 @@ Liste courante (12) : `versioning`, `scorecarddev`, `oci`, `cve`, `endoflife`,
 ## Vocabulaire & conventions
 
 - Termes : voir `glossary.md` (finding → metric → criterion → rule).
-- Conventions de travail (commits, branches, style) : voir `.agent/rules/` du cœur.
+- Conventions de travail (commits, branches, style) : voir `AGENTS.md` du cœur.
