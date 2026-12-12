@@ -27,8 +27,8 @@ jobs:
           set -euo pipefail
           SELF="${GITHUB_REPOSITORY#*/}"
           files=".github/workflows/ci.yml .github/workflows/pr-title.yml .github/workflows/release.yml
-                 .github/workflows/settings.yml .github/workflows/renovate.yml .github/workflows/socle-drift.yml
-                 .github/renovate.json5 .github/apply-settings.sh .github/pip-audit-gate.py
+                 .github/workflows/settings.yml .github/workflows/security.yml .github/workflows/renovate.yml .github/workflows/socle-drift.yml
+                 .github/renovate.json5 .github/apply-settings.sh
                  LICENSE SECURITY.md CODE_OF_CONDUCT.md"
           strip='del(.repository.description, .topics)' # propres à chaque dépôt
           socle_workflows() { grep -E '\.yml$' | grep -vE '^extra-' | sort || true; }

@@ -28,12 +28,9 @@ reference: ## Régénère la référence des règles et des schémas (README.md 
 test: ## Tests et couverture de branches (90 %)
 	uv run python -m pytest
 
-security: ## pip-audit, bloquant à partir de HIGH (commande identique dans les trois dépôts)
-	@d="$$(mktemp -d)" && trap 'rm -rf "$$d"' EXIT && \
-	uv export -q --locked --all-extras --no-dev --no-emit-project --no-hashes -o "$$d/req.txt" && \
-	{ uvx pip-audit==2.10.1 -r "$$d/req.txt" --no-deps --disable-pip --progress-spinner off --format=json --output "$$d/audit.json" || true; } && \
-	test -s "$$d/audit.json" && \
-	python3 .github/pip-audit-gate.py "$$d/audit.json" --min-severity HIGH
+security: ## Grype, as in security.yml: fails on a fixable critical vulnerability, dev dependencies included (ADR-0019)
+	syft . -q -o cyclonedx-json=sbom.cdx.json
+	grype sbom:sbom.cdx.json --fail-on critical --only-fixed; s=$$?; rm -f sbom.cdx.json; exit $$s
 
 image: ## Construit et teste les deux variantes (les mêmes que .github/images.json)
 	docker build --build-arg VARIANT=slim -t $(CI_IMAGE) .

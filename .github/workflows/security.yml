@@ -1,0 +1,38 @@
+# Baseline file: identical in regis, knock and uske.
+# Grype on every pull request and weekly on main (ADR-0019): fails on a fixable critical vulnerability.
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # Syft reads .syft.yaml, which keeps the development dependencies in.
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: false
+          syft-version: v1.57.2
+      - uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          sbom: sbom.cdx.json
+          grype-version: v0.122.1
+          severity-cutoff: critical # vulnerabilities.fail_on
+          only-fixed: true
+          fail-build: true
+          output-format: table

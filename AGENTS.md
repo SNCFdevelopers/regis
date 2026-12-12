@@ -17,7 +17,7 @@ are in the ontrack block below, generated from `docs/adr/` by
 uv sync                              # Install all dependencies (incl. dev group)
 make lint                            # ruff, mypy, import-linter, docs/reference up to date
 make test                            # Full run with coverage (fails if total < 90% OR any file < 90%)
-make security                        # pip-audit, blocking from HIGH
+make security                        # syft + Grype, fails on a fixable critical vulnerability (needs syft, grype)
 make image                           # Build and smoke-test both image variants (slim, full)
 make reference                       # Regenerate docs/reference (rules and schemas); commit the result
 uv run python -m pytest --no-cov     # Fast loop — disables both the global and per-file coverage gates
@@ -104,7 +104,7 @@ The format, types, scopes and language are ruled in ADR-0006 and ADR-0002 (ontra
 
 ## CI/CD
 
-GitHub Actions with the CI socle shared by `regis`, `knock` and `uske` (`ci`, `pr-title`, `release`, `renovate`, `settings`, `socle-drift`), plus `regis`-only workflows named `extra-*.yml`. [Release Please](https://github.com/googleapis/release-please), [Semantic Versioning](https://semver.org/). Repository settings are versioned in `.github/settings.json` and applied by `.github/apply-settings.sh` (`make settings`). Renovate is self-hosted (`renovate.yml`). Workflows that write use the `oci-ci-ttc` GitHub App (`CI_APP_CLIENT_ID`, `CI_APP_PRIVATE_KEY`).
+GitHub Actions with the CI socle shared by `regis`, `knock` and `uske` (`ci`, `pr-title`, `release`, `security`, `renovate`, `settings`, `socle-drift`), plus `regis`-only workflows named `extra-*.yml`. [Release Please](https://github.com/googleapis/release-please), [Semantic Versioning](https://semver.org/). Repository settings are versioned in `.github/settings.json` and applied by `.github/apply-settings.sh` (`make settings`). Renovate is self-hosted (`renovate.yml`). Workflows that write use the `oci-ci-ttc` GitHub App (`CI_APP_CLIENT_ID`, `CI_APP_PRIVATE_KEY`).
 
 <!-- ontrack:begin -->
 ## Project instructions (ontrack)
