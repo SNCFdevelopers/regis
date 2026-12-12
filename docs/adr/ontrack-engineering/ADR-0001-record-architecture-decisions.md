@@ -6,7 +6,7 @@ status: accepted
 revision: 7
 date: 2026-11-14
 authors: [Tristan Rivoallan]
-supersedes: []
+supersedes: [local/SDR-0001]
 check: npx --no-install ontrack-engineering-check ADR-0001
 traits:
   record-architecture-decisions:

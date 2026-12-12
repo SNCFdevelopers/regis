@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+@AGENTS.md
+
 ## Memory Bank (required)
 
 This project uses a Memory Bank in `docs/memory-bank/`. At every session start:
