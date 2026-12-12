@@ -46,11 +46,11 @@ def run_syft(
     syft_path = ensure_tool("syft")
 
     env = os.environ.copy()
-    user = username or env.get("REGIS_USERNAME")
-    pwd = password or env.get("REGIS_PASSWORD")
-    if user and pwd:
-        env["SYFT_REGISTRY_AUTH_USERNAME"] = user
-        env["SYFT_REGISTRY_AUTH_PASSWORD"] = pwd
+    # Credentials arrive already resolved and scoped (registry/auth.py); reading
+    # REGIS_USERNAME here would send the global pair to any registry.
+    if username and password:
+        env["SYFT_REGISTRY_AUTH_USERNAME"] = username
+        env["SYFT_REGISTRY_AUTH_PASSWORD"] = password
 
     cmd = [syft_path, image, "-o", "cyclonedx-json"]
     if platform:

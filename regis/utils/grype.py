@@ -46,13 +46,13 @@ def run_grype(
     grype_path = ensure_tool("grype")
 
     env = os.environ.copy()
-    user = username or env.get("REGIS_USERNAME")
-    pwd = password or env.get("REGIS_PASSWORD")
-    if user and pwd:
+    # Credentials arrive already resolved and scoped (registry/auth.py); reading
+    # REGIS_USERNAME here would send the global pair to any registry.
+    if username and password:
         # grype vendors syft's image loader and honors the SYFT_* auth env vars;
         # there is no GRYPE_REGISTRY_AUTH_* equivalent (confirmed in the spike).
-        env["SYFT_REGISTRY_AUTH_USERNAME"] = user
-        env["SYFT_REGISTRY_AUTH_PASSWORD"] = pwd
+        env["SYFT_REGISTRY_AUTH_USERNAME"] = username
+        env["SYFT_REGISTRY_AUTH_PASSWORD"] = password
 
     cmd = [grype_path, image, "-o", "json"]
     if platform:

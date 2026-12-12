@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 
@@ -11,7 +12,9 @@ from regis.core.domain.errors import RegistryError as _CoreRegistryError
 
 logger = logging.getLogger(__name__)
 
-# Docker Hub authentication endpoint.
+# Docker Hub authentication endpoint, used only when a Docker Hub host omits
+# the realm from its challenge.
+_DOCKER_HUB_HOSTS = frozenset({"docker.io", "index.docker.io", "registry-1.docker.io"})
 _DOCKER_AUTH_URL = "https://auth.docker.io/token"
 _DOCKER_AUTH_SERVICE = "registry.docker.io"
 
@@ -211,11 +214,28 @@ class RegistryClient:
         )
 
     def _authenticate(self, response: requests.Response) -> None:
-        """Parse a ``WWW-Authenticate`` header and obtain a bearer token."""
+        """Parse a ``WWW-Authenticate`` header and obtain a bearer token.
+
+        Credentials are sent as Basic auth to the realm the registry names, but
+        only over https: a plaintext realm gets an anonymous token request. A
+        challenge without a Bearer realm (``Basic``, or none) is refused rather
+        than defaulted, except for Docker Hub whose realm is known.
+
+        Raises:
+            RegistryError: if the registry is not Docker Hub and its challenge
+                names no Bearer realm.
+        """
         www_auth = response.headers.get("WWW-Authenticate", "")
         params = _parse_www_authenticate(www_auth)
 
-        realm = params.get("realm", _DOCKER_AUTH_URL)
+        realm = params.get("realm")
+        if realm is None:
+            if self.registry not in _DOCKER_HUB_HOSTS:
+                raise RegistryError(
+                    f"Registry {self.registry} answered 401 without a Bearer realm "
+                    f"({www_auth[:80]!r}); regis only supports token authentication."
+                )
+            realm = _DOCKER_AUTH_URL
         service = params.get("service", _DOCKER_AUTH_SERVICE)
         scope = params.get("scope", f"repository:{self.repository}:pull")
 
@@ -225,7 +245,15 @@ class RegistryClient:
 
         auth = None
         if self.username and self.password:
-            auth = (self.username, self.password)
+            if urlsplit(realm).scheme == "https":
+                auth = (self.username, self.password)
+            else:
+                logger.warning(
+                    "Not sending credentials for %s to realm %s: only https realms "
+                    "receive Basic auth.",
+                    self.registry,
+                    realm,
+                )
 
         token_resp = self._session.get(
             realm,
@@ -238,10 +266,14 @@ class RegistryClient:
 
 
 def _parse_www_authenticate(header: str) -> dict[str, str]:
-    """Parse a ``Bearer realm=...,service=...,scope=...`` header into a dict."""
-    # Strip the "Bearer " prefix.
-    if header.lower().startswith("bearer "):
-        header = header[7:]
+    """Parse a ``Bearer realm=...,service=...,scope=...`` header into a dict.
+
+    Any other scheme (``Basic`` for instance) yields an empty dict: its
+    ``realm`` is a display string, not a token endpoint.
+    """
+    if not header.lower().startswith("bearer "):
+        return {}
+    header = header[7:]
 
     params: dict[str, str] = {}
     for part in header.split(","):

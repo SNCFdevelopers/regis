@@ -20,9 +20,17 @@ def resolve_credentials(
 
     Order of precedence:
     1. CLI-provided auth overrides (--auth flag)
-    2. Domain-specific env vars (e.g., REGIS_AUTH_REGISTRY_EXAMPLE_COM_USERNAME)
-    3. Global env vars (REGIS_USERNAME / REGIS_PASSWORD)
-    4. Docker config.json (~/.docker/config.json)
+    2. Domain-specific env vars (e.g., REGIS_AUTH_REGISTRY_EXAMPLE_COM_USERNAME,
+       host encoded by ``_env_host``)
+    3. DOCKER_AUTH_CONFIG (JSON string)
+    4. Docker Hub fallbacks (DOCKER_HUB_* / DOCKER_* env vars)
+    5. Global env vars (REGIS_USERNAME / REGIS_PASSWORD), only for the
+       registries listed in REGIS_REGISTRY (comma-separated hostnames)
+    6. Docker config.json (~/.docker/config.json)
+
+    The global pair is scoped on purpose: the registry comes from the image
+    reference under analysis, which may not be one the operator trusts, so it
+    only ever reaches the hosts the operator named.
 
     Args:
         registry: The registry hostname to authenticate against.
@@ -48,7 +56,7 @@ def resolve_credentials(
 
     # 2. Check domain-specific environment variables
     for alias in sorted(aliases):
-        env_domain = alias.upper().replace(".", "_").replace(":", "_").replace("-", "_")
+        env_domain = _env_host(alias)
         domain_user: str | None = os.environ.get(f"REGIS_AUTH_{env_domain}_USERNAME")
         domain_pass: str | None = os.environ.get(f"REGIS_AUTH_{env_domain}_PASSWORD")
         if domain_user and domain_pass:
@@ -80,12 +88,23 @@ def resolve_credentials(
                 logger.debug("Using %s_* env vars for %s", prefix, registry)
                 return prefix_user, prefix_pwd
 
-    # 5. Check global environment variables
+    # 5. Check global environment variables, scoped to REGIS_REGISTRY
     global_user: str | None = os.environ.get("REGIS_USERNAME")
     global_pass: str | None = os.environ.get("REGIS_PASSWORD")
     if global_user and global_pass:
-        logger.debug("Using global env vars for %s", registry)
-        return global_user, global_pass
+        scope = os.environ.get("REGIS_REGISTRY")
+        allowed = {host.strip() for host in (scope or "").split(",") if host.strip()}
+        if aliases & allowed:
+            logger.debug("Using global env vars for %s", registry)
+            return global_user, global_pass
+        if scope is None:
+            logger.warning(
+                "Ignoring REGIS_USERNAME/REGIS_PASSWORD for %s: set REGIS_REGISTRY "
+                "to the registries allowed to receive them.",
+                registry,
+            )
+        else:
+            logger.debug("Global env vars not scoped to %s, skipping", registry)
 
     # 6. Check Docker config.json
     try:
@@ -103,6 +122,17 @@ def resolve_credentials(
         logger.debug("Failed to read ~/.docker/config.json: %s", e)
 
     return None, None
+
+
+def _env_host(host: str) -> str:
+    """Encode a registry host as an environment-variable fragment, injectively.
+
+    Hostnames never contain ``_``, so runs of underscores are unambiguous:
+    ``.`` → ``_``, ``-`` → ``__``, ``:`` → ``___``. ``harbor-corp.io`` (which
+    anyone can register) therefore never reads the variables meant for
+    ``harbor.corp.io``.
+    """
+    return host.upper().replace("-", "__").replace(":", "___").replace(".", "_")
 
 
 def _extract_from_docker_config(

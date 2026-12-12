@@ -54,9 +54,8 @@ def image_ref(registry: str, repository: str, ref: str) -> str:
 def _temp_docker_config(client: _RegistryCredentials) -> str:
     """Write a temp Docker config.json with the client's credentials.
 
-    Used when credentials contain a comma, which would break regctl's
-    ``--host`` comma-separated ``key=val`` parsing. Returns the config dir to
-    pass via ``DOCKER_CONFIG``.
+    Returns the config dir to pass via ``DOCKER_CONFIG``. The directory is
+    created by ``mkdtemp`` (mode 0700), so only this user can read it.
 
     Cleans up the temp directory if the file write fails.
     """
@@ -79,11 +78,10 @@ def run_regctl(
 ) -> str:
     """Run regctl with *args*, injecting credentials if present.
 
-    Credentials are passed inline via the global ``--host`` flag. If a
-    credential contains a comma, they are written to a per-call temporary Docker
-    config and passed via ``DOCKER_CONFIG`` instead (thread-safe: a fresh
-    tempdir per call). The temp directory is always removed after the subprocess
-    finishes.
+    Credentials are written to a per-call temporary Docker config and passed via
+    ``DOCKER_CONFIG`` (thread-safe: a fresh tempdir per call), never on the
+    command line, which any local process can read through ``/proc``. The temp
+    directory is always removed after the subprocess finishes.
 
     Args:
         client: Registry client carrying the host and optional credentials.
@@ -106,18 +104,10 @@ def run_regctl(
     docker_config_dir: str | None = None
 
     if client.username and client.password:
-        if "," in client.username or "," in client.password:
-            docker_config_dir = _temp_docker_config(client)
-            env["DOCKER_CONFIG"] = docker_config_dir
-        else:
-            cmd += [
-                "--host",
-                f"reg={client.registry},user={client.username},pass={client.password}",
-            ]
+        docker_config_dir = _temp_docker_config(client)
+        env["DOCKER_CONFIG"] = docker_config_dir
 
     cmd += args
-    # Log only the subcommand, never the --host credential string, so the
-    # password never reaches the logs.
     logger.debug("Running regctl %s", " ".join(args))
     try:
         result = subprocess.run(  # nosec B603
@@ -136,7 +126,9 @@ def run_regctl(
     except subprocess.TimeoutExpired:
         raise RegistryError(f"regctl timed out after {timeout}s.") from None
     except subprocess.CalledProcessError as exc:
-        raise RegistryError(f"regctl failed: {exc.stderr}") from exc
+        # ``from None``: CalledProcessError.__str__ embeds the full argv, which
+        # must never surface in a chained traceback.
+        raise RegistryError(f"regctl failed: {exc.stderr}") from None
     finally:
         if docker_config_dir is not None:
             shutil.rmtree(docker_config_dir, ignore_errors=True)
