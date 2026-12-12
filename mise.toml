@@ -1,0 +1,7 @@
+# Tools outside uv, pinned with their checksums in mise.lock (ADR-0025).
+[tools]
+gitleaks = "8.30.1"
+zizmor = "1.33.1"
+
+[settings]
+lockfile = true

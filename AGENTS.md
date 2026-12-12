@@ -18,6 +18,8 @@ uv sync                              # Install all dependencies (incl. dev group
 make lint                            # ruff, mypy, import-linter, docs/reference up to date
 make test                            # Full run with coverage (fails if total < 90% OR any file < 90%)
 make security                        # pip-audit, blocking from HIGH
+make audit                           # zizmor on .github/workflows (tools pinned in mise.toml/mise.lock)
+make hooks                           # Once per clone: gitleaks refuses a commit carrying a secret
 make image                           # Build and smoke-test both image variants (slim, full)
 make reference                       # Regenerate docs/reference (rules and schemas); commit the result
 uv run python -m pytest --no-cov     # Fast loop — disables both the global and per-file coverage gates

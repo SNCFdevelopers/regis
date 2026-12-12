@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -66,7 +68,9 @@ jobs:
           echo "duration=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
 
       - name: Annotate cold-fetch duration
-        run: echo "::notice::Cold fetch took ${{ steps.fetch.outputs.duration }}s"
+        env:
+          DURATION: ${{ steps.fetch.outputs.duration }}
+        run: echo "::notice::Cold fetch took ${DURATION}s"
 
       - name: Analyze alpine:3.20 with warm cache
         run: |
