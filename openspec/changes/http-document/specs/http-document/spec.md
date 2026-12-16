@@ -22,7 +22,7 @@ After applying `items` and `select`, the analyzer SHALL report `status: found` w
 
 #### Scenario: One approval per major version
 - **WHEN** the list holds items for majors 1 and 2 of `product=foo` and the run gives `--meta major=2`
-- **THEN** `results.document.security-approval.status` is `found` and `facts.verdict` is the major 2 item's verdict
+- **THEN** `results.document.sources.security-approval.status` is `found` and `facts.verdict` is the major 2 item's verdict
 
 #### Scenario: Two candidates
 - **WHEN** two items match the selector
@@ -39,5 +39,5 @@ After applying `items` and `select`, the analyzer SHALL report `status: found` w
 An HTTP status other than 200, a timeout, a refused credential or a body that is not JSON SHALL make the analyzer fail, and every rule that reads `results.document` SHALL be `incomplete`, not `passed`.
 
 #### Scenario: Source unreachable
-- **WHEN** the source host does not answer within `--tool-timeout`
+- **WHEN** the source host does not answer within the source's `timeout`
 - **THEN** the report records the analyzer error, and the three rules on that source are `incomplete`

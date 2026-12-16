@@ -201,6 +201,26 @@ def _evaluate_and_emit(
         raise click.ClickException(str(exc)) from exc
 
 
+def _load_sources(paths: tuple[Path, ...]) -> dict[str, dict[str, Any]]:
+    """Read and validate the ``--source`` files; a name declared twice is refused."""
+    import yaml
+
+    from regis.core.domain.analyzers.document import validate_sources
+
+    sources: dict[str, dict[str, Any]] = {}
+    for path in paths:
+        try:
+            declared = validate_sources(
+                yaml.safe_load(path.read_text(encoding="utf-8"))
+            )
+        except (AnalyzerError, yaml.YAMLError) as exc:
+            raise click.ClickException(f"{path}: {exc}") from exc
+        for name in declared.keys() & sources.keys():
+            raise click.ClickException(f"{path}: source '{name}' is declared twice")
+        sources.update(declared)
+    return sources
+
+
 def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     """Exit 3 when metadata violates a schema in force, unless a derogation applies.
 
@@ -334,6 +354,18 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     help=(
         "Path to a JSON Schema constraining --meta values. Can be repeated. "
         "Stacks with any playbook bundle meta.schema.json; a violation exits 3."
+    ),
+)
+@click.option(
+    "--source",
+    "source_paths",
+    multiple=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    envvar="REGIS_SOURCES",
+    show_envvar=True,
+    help=(
+        "YAML file declaring external JSON documents for the document analyzer. "
+        "Can be repeated. Tokens come from the environment variables it names."
     ),
 )
 @click.option(
@@ -475,6 +507,7 @@ def analyze(
     theme: str,
     meta: tuple[str, ...],
     meta_schema_paths: tuple[Path, ...],
+    source_paths: tuple[Path, ...],
     meta_advisory: bool,
     auth: tuple[str, ...],
     cache: bool,
@@ -770,6 +803,7 @@ def analyze(
                 quiet=quiet,
             ),
             meta_advisory=meta_advisory,
+            sources=_load_sources(source_paths),
             playbook_paths=playbook_paths,
             show_rules=evaluate,
             on_playbook_progress=_on_playbook_progress,

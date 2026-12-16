@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Document analyzer",
+  "description": "Facts read from external JSON documents declared with --source.",
+  "type": "object",
+  "required": [
+    "analyzer",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "analyzer": {
+      "const": "document"
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "status",
+          "candidates",
+          "facts",
+          "read"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "found",
+              "missing",
+              "ambiguous"
+            ],
+            "description": "found: one candidate; missing: none; ambiguous: several (no facts)."
+          },
+          "candidates": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "facts": {
+            "type": "object",
+            "description": "The facts declared by the source, read from the one candidate."
+          },
+          "read": {
+            "type": "object",
+            "required": [
+              "url",
+              "fetched_at"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "fetched_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "etag": {
+                "type": "string"
+              },
+              "last_modified": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fetched_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "built_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "version": {
+          "type": "string"
+        },
+        "checksum": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

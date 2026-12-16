@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import warnings
+from datetime import datetime, timezone
 from typing import Any
 
 import json_logic
@@ -354,6 +355,19 @@ def cve_count(targets: Any, params: Any) -> int | None:
     return count
 
 
+def days_until(value: Any) -> int | None:
+    """Days from today (UTC) to an ISO date or date-time; ``None`` for anything else."""
+    if not isinstance(value, str):
+        return None
+    try:
+        when = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return (when.date() - datetime.now(timezone.utc).date()).days
+
+
 def _add_custom_operations():
     """Add custom regis-specific operations to jsonLogic."""
     # intersects: any element of a is in b
@@ -416,6 +430,9 @@ def _add_custom_operations():
     # Meta/string helpers — meta values arrive as strings, so these make rule
     # conditions over `metadata.*` ergonomic. All are defensive (falsy on
     # unexpected input). See regis/utils/predicates.py.
+    # days_until: days from today to an ISO date (document:fact-not-before)
+    json_logic.add_operation("days_until", days_until)
+
     json_logic.add_operation("is_true", is_truthy)
     json_logic.add_operation("is_false", is_falsy)
     json_logic.add_operation("is_url", is_url)

@@ -10,7 +10,7 @@ Some admission criteria are already recorded outside the image: a security appro
 - The URL template takes its variables from `--meta` (for example `${metadata.product}` and `${metadata.major}`), URL-encoded, so the caller chooses what is looked up. The analyzer knows nothing about images, versions or approvals.
 - Output, per source: `status` (`found`, `missing` or `ambiguous`), the extracted `facts`, and what was read (URL, `ETag` or `Last-Modified` when the server sends one, fetch time), so a verdict can be reproduced.
 - Three rule templates assert on facts, each with its own failure message: `document-found`, `fact-in-set` and `fact-not-before` (a date fact later than today plus a margin, in days).
-- An unreachable source, a refused token or a document that is not JSON makes the analyzer fail. Every rule that reads it is then `incomplete`, never `passed`, as #903 requires.
+- Each source has a `timeout` (30 seconds by default). An unreachable source, a refused token or a document that is not JSON makes the analyzer fail. Every rule that reads it is then `incomplete`, never `passed`, as #903 requires.
 
 Out of scope: who may give an approval, writing to the source, caching between runs, and a repository-level allowlist of image sources (its own issue).
 

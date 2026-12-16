@@ -48,7 +48,7 @@ Given with `--source sources.yaml` (repeatable, `REGIS_SOURCES`). The token is r
 
 ### D4. Status, then facts
 
-After `items` and `select`, zero candidates is `missing`, one is `found`, more than one is `ambiguous` (facts are not extracted). Results: `results.document.<source>.{status, facts, read: {url, etag, last_modified, fetched_at}}`. The URL is recorded without its query string when the template marks it `secret_query: true`.
+After `items` and `select`, zero candidates is `missing`, one is `found`, more than one is `ambiguous` (facts are not extracted). Results: `results.document.sources.<source>.{status, candidates, facts, read: {url, etag, last_modified, fetched_at}}`; the `sources` level keeps a source name from colliding with the `analyzer` or `error` keys. The URL is recorded without its query string when the template marks it `secret_query: true`.
 
 ### D5. Three rule templates, each with its own reason
 
@@ -58,11 +58,11 @@ After `items` and `select`, zero candidates is `missing`, one is `found`, more t
 | `fact-in-set` | `source`, `fact`, `values` | "`verdict` is `defavorable`, expected one of …" |
 | `fact-not-before` | `source`, `fact`, `margin_days` (0) | "`valid_until` 2027-01-31 is less than 30 days away" |
 
-`fact-not-before` uses a new JSON Logic operation, `days_until(date)`, which returns the number of days from today to an ISO date, or nothing for a value that is not a date (the rule is then `incomplete`).
+`fact-not-before` uses a new JSON Logic operation, `days_until(date)`, which returns the number of days from today to an ISO date, or nothing for a value that is not a date (the rule then fails, and its message shows the value). A fact or a source that is absent makes the rule `incomplete`.
 
 ### D6. Errors fail the analyzer
 
-HTTP status other than 200 (404 included: a lookup URL that does not exist is a configuration error, not a missing document), a timeout (the `--tool-timeout` value), a refused token or a body that is not JSON: the analyzer raises, the report records the error, and every rule on `results.document` is `incomplete`.
+HTTP status other than 200 (404 included: a lookup URL that does not exist is a configuration error, not a missing document), a timeout (the source's `timeout`, 30 seconds by default), a refused token or a body that is not JSON: the analyzer raises, the report records the error, and every rule on `results.document` is `incomplete`.
 
 ### D7. No cache
 
@@ -80,5 +80,4 @@ Additive. Nothing changes for a run without `--source`.
 
 ## Open Questions
 
-- The analyzer name: `document` or `http-document`?
-- Should a source with no `--source` file but a rule that reads it fail the run (exit 3, like a malformed `--meta`), rather than leave the rule `incomplete`?
+None left. Ruled on 2026-12-16 when the change was applied: the analyzer is named `document`, and a rule on a source that no `--source` file declares is `incomplete` (no exit 3), like any rule that reads a missing key.
