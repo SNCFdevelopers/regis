@@ -1,7 +1,7 @@
 ---
 adr: "0019"
 title: mise tasks as the task runner
-status: proposed
+status: accepted
 date: 2026-12-12
 authors: [Tristan Rivoallan]
 supersedes: []
