@@ -20,6 +20,7 @@ jobs:
     # Secrets are not given to forks or Dependabot: their pull requests cannot be pushed to.
     if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -29,6 +30,7 @@ jobs:
         with:
           version: 2026.12.6
           install_args: --locked
+          cache: false # the job reads a secret: no cache (ADR-0030)
       - run: npm ci --ignore-scripts
       - run: mise run diagrams
       - name: Commit the regenerated views
