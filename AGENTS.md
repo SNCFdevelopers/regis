@@ -15,7 +15,9 @@ are in the ontrack block below, generated from `docs/adr/` by
 ## Commands
 
 ```bash
-uv sync                              # Install all dependencies (incl. dev group)
+mise run setup                       # Fresh checkout: pinned tools, then uv sync and npm ci
+mise run check                       # Before pushing: lint, test, audit, security, then ontrack check
+mise run build                       # The release artifact: both image variants (same as image)
 mise run lint                        # ruff, mypy, import-linter, docs/reference up to date
 mise run test                        # Full run with coverage (fails if total < 90% OR any file < 90%)
 mise run security                    # syft + Grype, fails on a fixable critical vulnerability
@@ -29,7 +31,7 @@ uv run ruff format .                 # Format
 uv run regis --help                  # Run CLI locally
 ```
 
-CI's build steps only call these `make` targets. Documentation is plain Markdown in `docs/` (entry point `docs/README.md`), read on GitHub.
+CI's build steps only call these mise tasks; `mise tasks` lists them. Documentation is plain Markdown in `docs/` (entry point `docs/README.md`), read on GitHub.
 
 Required external binaries (must be on `PATH`): `grype`, `syft`, `trufflehog`, `regctl`, `hadolint`, `dockle`, `cosign`.
 

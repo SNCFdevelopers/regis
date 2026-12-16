@@ -11,6 +11,23 @@ lockfile = true
 
 # Task runner (local ADR 0019). The CI calls only these tasks: `mise tasks` lists them.
 
+[tasks.setup]
+description = "A fresh checkout: the pinned tools, then the Python and npm dependencies (ADR-0031)"
+run = """
+mise install --locked
+uv sync
+npm ci
+"""
+
+[tasks.build]
+description = "The artifact a release ships: both image variants, built and smoke-tested (ADR-0031)"
+depends = ["image"]
+
+[tasks.check]
+description = "Before pushing: what the pull request gate blocks on, without Docker, then ontrack check (ADR-0031)"
+depends = ["lint", "test", "audit", "security"]
+run = "npx --no-install ontrack check"
+
 [tasks.lint]
 description = "ruff, mypy, hexagonal boundaries, docs/reference up to date, repository guards"
 depends = ["reference"]
