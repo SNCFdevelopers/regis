@@ -368,6 +368,18 @@ writing:
 - For a technical term the glossary lacks, follow `writing.loanwords`, and propose an entry in a pull request, which a person accepts.
 - Keep each document within its `writing.reading_time` budget, at 200 words a minute; move what does not fit to the layer it belongs to instead of compressing it.
 
+### Pipeline optimization (ontrack-engineering/ADR-0030-pipeline-optimization)
+
+```yaml
+pipeline:
+  timeout: 30
+  cache: untrusted-only
+```
+
+- Never filter on changed paths the pipeline a merge waits for, nor a scan. Skip jobs instead, and read the forge's required checks before narrowing anything.
+- Before adding a cache, read the job's permissions and secrets. Never cache in a job that publishes, deploys, signs, reads a secret or holds a write permission.
+- Give every job a timeout within `pipeline.timeout`. Let a new push cancel the superseded run of a change, never a run on the default branch or a release.
+
 ### Task runner (ontrack-engineering/ADR-0031-task-runner)
 
 ```yaml
@@ -381,6 +393,5 @@ tasks:
 ### Not yet decided
 
 - Reading load (ontrack-engineering/ADR-0029-reading-load)
-- Pipeline optimization (ontrack-engineering/ADR-0030-pipeline-optimization)
 
 <!-- ontrack:end -->
