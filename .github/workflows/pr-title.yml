@@ -1,6 +1,8 @@
 name: pr-title
 
 on:
+  # The title was checked on the pull request; the queue only needs the check to report.
+  merge_group:
   pull_request:
     types: [opened, edited, synchronize, reopened]
 
@@ -12,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Titre de PR au format Conventional Commits
+        if: github.event_name == 'pull_request'
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: |

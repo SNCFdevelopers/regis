@@ -124,6 +124,18 @@ gh release edit vX.Y.Z --notes-file notes.md
 
 When asked to review, rule on or supersede an ADR, run `npx -p @trivoallan/ontrack ontrack review [adr]` and follow its output. When asked to record a new decision, run `npx -p @trivoallan/ontrack ontrack decide` and follow its output. Before pushing, run `npx -p @trivoallan/ontrack ontrack check` and fix what it reports.
 
+### Merge through a merge queue (local/0021-merge-queue)
+
+```yaml
+forge:
+  vendor: github
+  gate: blocking
+  audit: zizmor
+  integration: queue
+```
+
+- Pin an action to the commit its tag points to, read from the action's repository (`git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>`, the `^{}` line for an annotated tag), never from memory; when you cannot read it, write no SHA and say which pins are missing.
+
 ### Record architecture decisions (ontrack-engineering/ADR-0001-record-architecture-decisions)
 
 ```yaml
@@ -209,18 +221,6 @@ architecture:
   model: likec4
   diagrams: mermaid
 ```
-
-### Forge and continuous integration (ontrack-engineering/ADR-0011-forge-and-ci)
-
-```yaml
-forge:
-  vendor: github
-  gate: blocking
-  audit: zizmor
-  integration: up-to-date
-```
-
-- Pin an action to the commit its tag points to, read from the action's repository (`git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>`, the `^{}` line for an annotated tag), never from memory; when you cannot read it, write no SHA and say which pins are missing.
 
 ### Delivery (ontrack-engineering/ADR-0012-delivery)
 
