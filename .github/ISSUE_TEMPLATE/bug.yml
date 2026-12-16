@@ -1,0 +1,29 @@
+name: Bug report
+description: regis does something wrong or fails.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, what you expected, and what you got (output or error).
+      render: console
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The image reference and playbook, if they are public; otherwise the smallest case that shows the problem.
+  - type: input
+    id: version
+    attributes:
+      label: regis version
+      description: Output of `regis version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you run regis
+      options: [Container image, uv / pip, GitHub Action, Other]
