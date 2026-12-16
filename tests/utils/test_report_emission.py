@@ -1,6 +1,9 @@
 """write_report and render_and_save_reports return the written paths."""
 
-from regis.utils.report import render_and_save_reports, write_report
+from regis.adapters.driven.report.file_report_sink import (
+    render_and_save_reports,
+    write_report,
+)
 
 _REPORT = {
     "request": {

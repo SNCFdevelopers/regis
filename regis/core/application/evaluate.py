@@ -14,7 +14,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from regis.core.application.playbook_runner import run_playbooks, validate_report
+from regis.core.application.playbook_runner import (
+    promote_first_playbook,
+    run_playbooks,
+    validate_report,
+)
 from regis.core.model.report import Report
 from regis.core.ports.presentation_renderer import PresentationRenderer
 from regis.core.ports.report_sink import ReportSink
@@ -33,6 +37,8 @@ class Evaluate:
         *,
         formats: list[str],
         playbook_paths: tuple[str, ...] = (),
+        show_rules: bool = False,
+        replay: bool = True,
         on_playbook_progress: Callable[[str], None] | None = None,
     ) -> dict[str, Any]:
         """Run playbooks against ``report``, validate, emit; return the final report.
@@ -42,6 +48,10 @@ class Evaluate:
             formats: Output formats to emit (e.g. ``["json"]``).
             playbook_paths: Paths to playbook files/dirs; uses the built-in default
                 when empty.
+            show_rules: When ``True``, progress messages include per-rule icons and
+                the first playbook's verdict is copied to the top level.
+            replay: When ``False``, emit ``report`` as is, without evaluating or
+                validating it again (a cached report with no playbook asked).
             on_playbook_progress: Optional callback invoked with progress messages
                 during playbook evaluation.
 
@@ -51,10 +61,17 @@ class Evaluate:
         Raises:
             PlaybookError: When report schema validation fails.
         """
-        final_report = run_playbooks(
-            playbook_paths, report, on_progress=on_playbook_progress
-        )
-        validate_report(final_report)
+        final_report = report
+        if replay:
+            final_report = run_playbooks(
+                playbook_paths,
+                report,
+                show_rules=show_rules,
+                on_progress=on_playbook_progress,
+            )
+            if show_rules:
+                promote_first_playbook(final_report)
+            validate_report(final_report)
         self._sink.emit(Report(final_report), formats=formats)
         self._presentation.render(Report(final_report))
         return final_report

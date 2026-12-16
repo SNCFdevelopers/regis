@@ -423,8 +423,8 @@ class TestAnalyzeCacheAndFail:
             assert saved["schemaVersion"] == REPORT_SCHEMA_VERSION
 
     @patch("regis.adapters.driving.cli.commands.analyze.RegistryClient")
-    @patch("regis.adapters.driving.cli.commands.analyze.validate_report")
-    @patch("regis.adapters.driving.cli.commands.analyze.run_playbooks")
+    @patch("regis.core.application.evaluate.validate_report")
+    @patch("regis.core.application.evaluate.run_playbooks")
     def test_analyze_cache_hit_evaluate_fail_exits_on_breach(
         self,
         mock_run_playbooks,
