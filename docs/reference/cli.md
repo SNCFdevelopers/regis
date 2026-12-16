@@ -50,6 +50,7 @@ _Performance / caching:_
 
 - `--cache`: Use existing `report.json` as cache if available.
 - `--max-workers INTEGER`: Maximum number of analyzers to run in parallel (default: 4).
+- `--tool-timeout INTEGER`: Seconds allowed to syft, grype, trufflehog and the image copy (default: 300).
 
 _Metadata:_
 
@@ -115,6 +116,7 @@ The most frequently repeated `analyze` flags can be set via the environment. CLI
 | `REGIS_OUTPUT`        | `-o, --output`     |
 | `REGIS_OUTPUT_DIR`    | `-D, --output-dir` |
 | `REGIS_MAX_WORKERS`   | `--max-workers`    |
+| `REGIS_TOOL_TIMEOUT`  | `--tool-timeout`   |
 | `REGIS_META_ADVISORY` | `--meta-advisory`  |
 
 ### `evaluate`

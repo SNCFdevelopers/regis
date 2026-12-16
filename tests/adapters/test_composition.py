@@ -21,6 +21,11 @@ def test_build_returns_wired_analyze_image():
     assert isinstance(uc._tools, SubprocessToolRunner)
 
 
+def test_build_forwards_the_tool_timeout():
+    uc = build_analyze_image("user", "pass", tool_timeout=900)
+    assert uc._tools._timeout == 900
+
+
 def test_inspector_factory_builds_caching_regctl_inspector_for_image():
     uc = build_analyze_image("user", "pass")
     inspector = uc._inspector_factory(IMAGE)

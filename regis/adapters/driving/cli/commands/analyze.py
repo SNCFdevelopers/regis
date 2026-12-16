@@ -384,6 +384,16 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     help="Maximum number of analyzers to run in parallel. Use 1 for serial execution.",
 )
 @click.option(
+    "--tool-timeout",
+    default=300,
+    show_default=True,
+    type=click.IntRange(min=1),
+    envvar="REGIS_TOOL_TIMEOUT",
+    show_envvar=True,
+    help="Seconds allowed to syft, grype, trufflehog and the image copy. "
+    "Raise it for large images or slow links.",
+)
+@click.option(
     "--markdown",
     "markdown",
     is_flag=True,
@@ -440,6 +450,7 @@ def analyze(
     fail: bool = False,
     fail_level: str = "critical",
     max_workers: int = 4,
+    tool_timeout: int = 300,
     rerun: str | None = None,
     report_dir: Path | None = None,
     markdown: bool = False,
@@ -514,7 +525,9 @@ def analyze(
                 tag=ref.tag,
                 platform=platform,
             )
-            use_case = build_analyze_image(username, password)
+            use_case = build_analyze_image(
+                username, password, tool_timeout=tool_timeout
+            )
             result = use_case.run_one(image, all_analyzers[rerun])
 
         existing_report.setdefault("results", {})[rerun] = result
@@ -710,6 +723,7 @@ def analyze(
         pretty=pretty,
         sections=sections,
         allow_remote_templates=allow_remote_templates,
+        tool_timeout=tool_timeout,
     )
 
     def _on_playbook_progress(msg: str) -> None:

@@ -31,10 +31,16 @@ class SubprocessToolRunner(ToolRunner):
     """
 
     def __init__(
-        self, username: str | None = None, password: str | None = None
+        self,
+        username: str | None = None,
+        password: str | None = None,
+        timeout: int = 300,
     ) -> None:
         self._username = username
         self._password = password
+        # Seconds allowed to syft, grype, trufflehog and the regctl image copy:
+        # an environment property (image size, link speed), set by --tool-timeout.
+        self._timeout = timeout
 
     @staticmethod
     def _full_ref(image: ImageReference) -> str:
@@ -44,12 +50,20 @@ class SubprocessToolRunner(ToolRunner):
 
     def scan_vulnerabilities(self, image: ImageReference) -> dict[str, Any]:
         return run_grype(
-            self._full_ref(image), self._username, self._password, image.platform
+            self._full_ref(image),
+            self._username,
+            self._password,
+            image.platform,
+            timeout=self._timeout,
         )
 
     def generate_sbom(self, image: ImageReference) -> dict[str, Any]:
         return run_syft(
-            self._full_ref(image), self._username, self._password, image.platform
+            self._full_ref(image),
+            self._username,
+            self._password,
+            image.platform,
+            timeout=self._timeout,
         )
 
     def export_layout(self, image: ImageReference, dest_dir: str) -> bool:
@@ -71,6 +85,7 @@ class SubprocessToolRunner(ToolRunner):
                 self._username,
                 self._password,
                 image.platform or "local",
+                timeout=self._timeout,
             )
             return True
         except (RegistryError, ToolError):
@@ -78,14 +93,16 @@ class SubprocessToolRunner(ToolRunner):
 
     def generate_sbom_from_layout(self, dest_dir: str) -> dict[str, Any]:
         """Run syft against a local OCI layout (no pull, no creds, no platform)."""
-        return run_syft(f"oci-dir:{dest_dir}")
+        return run_syft(f"oci-dir:{dest_dir}", timeout=self._timeout)
 
     def scan_vulnerabilities_from_layout(self, dest_dir: str) -> dict[str, Any]:
         """Run grype against a local OCI layout (no pull, no creds, no platform)."""
-        return run_grype(f"oci-dir:{dest_dir}")
+        return run_grype(f"oci-dir:{dest_dir}", timeout=self._timeout)
 
     def scan_secrets(self, image: ImageReference) -> list[dict[str, Any]]:
-        return run_trufflehog(self._full_ref(image), self._username, self._password)
+        return run_trufflehog(
+            self._full_ref(image), self._username, self._password, timeout=self._timeout
+        )
 
     def lint_dockerfile(self, dockerfile: str) -> list[dict[str, Any]]:
         binary = ensure_tool("hadolint")
