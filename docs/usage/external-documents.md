@@ -24,6 +24,7 @@ sources:
 - Paths are dotted keys, with numbers for list indexes: `fields.Verdict`, `value.0.id`.
 - The token is read from the environment variable named in `auth.env`. It is never written to the report. Give regis a read-only token scoped to the one list.
 - `secret_query: true` drops the query string from the URL recorded in the report.
+- A source with `auth` must use `https://`. Redirects are not followed: a `3xx` answer is an error, so the token never reaches another host, whatever header carries it.
 
 ## Run it
 

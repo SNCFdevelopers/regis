@@ -56,6 +56,9 @@ SOURCES_SCHEMA: dict[str, Any] = {
                     "secret_query": {"type": "boolean"},
                     "timeout": {"type": "number", "exclusiveMinimum": 0},
                 },
+                # A token is never sent in clear: a source with ``auth`` is https.
+                "if": {"required": ["auth"]},
+                "then": {"properties": {"url": {"pattern": "^https://"}}},
             },
         }
     },

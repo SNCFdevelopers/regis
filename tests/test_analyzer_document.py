@@ -140,6 +140,18 @@ def test_sources_file_is_validated():
         validate_sources({"sources": {"a": {"url": "ftp://x", "facts": {"f": "f"}}}})
 
 
+def test_a_source_with_a_token_must_be_https():
+    auth = {"header": "X-Api-Key", "env": "T"}
+    https = {"url": "https://a.test/d", "facts": {"f": "f"}, "auth": auth}
+    assert validate_sources({"sources": {"a": https}})
+    with pytest.raises(AnalyzerError, match="url"):
+        validate_sources({"sources": {"a": {**https, "url": "http://a.test/d"}}})
+    # Without a token, plain http stays allowed.
+    assert validate_sources(
+        {"sources": {"a": {"url": "http://a.test/d", "facts": {"f": "f"}}}}
+    )
+
+
 def test_days_until():
     assert days_until((date.today() + timedelta(days=10)).isoformat()) == 10
     assert days_until("2026-01-01T00:00:00Z") is not None

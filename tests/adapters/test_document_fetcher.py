@@ -18,7 +18,8 @@ class _Resp:
 
 
 def _fetch(monkeypatch, outcome):
-    def get(url, headers, timeout):
+    def get(url, headers, timeout, allow_redirects):
+        assert allow_redirects is False
         if isinstance(outcome, Exception):
             raise outcome
         return outcome
@@ -39,6 +40,7 @@ def test_ok(monkeypatch):
     [
         (_Resp(401, {}), "HTTP 401"),
         (_Resp(404, {}), "HTTP 404"),
+        (_Resp(302, None, {"Location": "https://evil.test/"}), "HTTP 302"),
         (_Resp(200, None), "did not return JSON"),
         (requests.Timeout(), "Timeout"),
     ],
