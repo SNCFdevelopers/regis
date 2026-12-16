@@ -368,11 +368,44 @@ writing:
 - For a technical term the glossary lacks, follow `writing.loanwords`, and propose an entry in a pull request, which a person accepts.
 - Keep each document within its `writing.reading_time` budget, at 200 words a minute; move what does not fit to the layer it belongs to instead of compressing it.
 
-### Not yet decided
+### Reading load (ontrack-engineering/ADR-0029-reading-load)
 
-- mise tasks as the task runner (local/0019-mise-as-task-runner)
-- Reading load (ontrack-engineering/ADR-0029-reading-load)
-- Pipeline optimization (ontrack-engineering/ADR-0030-pipeline-optimization)
-- Task runner (ontrack-engineering/ADR-0031-task-runner)
+```yaml
+reading:
+  budget:
+    adr: 2
+    change: 2
+    docs: 2
+    pull_request: 1
+    track:
+    issue: 2
+    comment: 1
+  code_spans: 5
+```
+
+- Keep each text within its `reading.budget`, at 200 words a minute. In a file, move what does not fit to its layer. In an issue, pull request or comment, fold it in a `<details>` block whose summary says what it holds.
+- Name what you refer to: an ADR, an issue or a pull request gets its subject next to its number. Above `reading.code_spans` per 100 words, put keys and paths in a table or a code block.
+
+### Pipeline optimization (ontrack-engineering/ADR-0030-pipeline-optimization)
+
+```yaml
+pipeline:
+  timeout: 30
+  cache: untrusted-only
+```
+
+- Never filter on changed paths the pipeline a merge waits for, nor a scan. Skip jobs instead, and read the forge's required checks before narrowing anything.
+- Before adding a cache, read the job's permissions and secrets. Never cache in a job that publishes, deploys, signs, reads a secret or holds a write permission.
+- Give every job a timeout within `pipeline.timeout`. Let a new push cancel the superseded run of a change, never a run on the default branch or a release.
+
+### Task runner (ontrack-engineering/ADR-0031-task-runner)
+
+```yaml
+tasks:
+  runner: mise
+```
+
+- Run a repository's commands through the `tasks.runner` tasks `setup`, `test`, `lint` and `build`, and run `check` before pushing. Call a tool directly only where no task covers it.
+- A new command that people, the CI or an agent run more than once becomes a task that calls the package script or the tool. A workflow step calls that task and never copies its command.
 
 <!-- ontrack:end -->
