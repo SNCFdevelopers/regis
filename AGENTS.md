@@ -368,10 +368,19 @@ writing:
 - For a technical term the glossary lacks, follow `writing.loanwords`, and propose an entry in a pull request, which a person accepts.
 - Keep each document within its `writing.reading_time` budget, at 200 words a minute; move what does not fit to the layer it belongs to instead of compressing it.
 
+### Task runner (ontrack-engineering/ADR-0031-task-runner)
+
+```yaml
+tasks:
+  runner: mise
+```
+
+- Run a repository's commands through the `tasks.runner` tasks `setup`, `test`, `lint` and `build`, and run `check` before pushing. Call a tool directly only where no task covers it.
+- A new command that people, the CI or an agent run more than once becomes a task that calls the package script or the tool. A workflow step calls that task and never copies its command.
+
 ### Not yet decided
 
 - Reading load (ontrack-engineering/ADR-0029-reading-load)
 - Pipeline optimization (ontrack-engineering/ADR-0030-pipeline-optimization)
-- Task runner (ontrack-engineering/ADR-0031-task-runner)
 
 <!-- ontrack:end -->
