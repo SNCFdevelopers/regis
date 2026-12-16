@@ -1,7 +1,13 @@
+import time
+
 import pytest
 
 from regis.core.domain.analyzers.base import AnalyzerError
-from regis.core.domain.analyzers.versioning import VersioningAnalyzer, _classify_tag
+from regis.core.domain.analyzers.versioning import (
+    _PRERELEASE_RE,
+    VersioningAnalyzer,
+    _classify_tag,
+)
 from tests.fakes import FakeImageInspector, make_ctx
 
 # ---------------------------------------------------------------------------
@@ -321,3 +327,13 @@ class TestVersioningAnalyzer:
         )
         with pytest.raises(AnalyzerError):
             VersioningAnalyzer().analyze(ctx)  # type: ignore[arg-type]
+
+
+def test_prerelease_pattern_matches_the_same_tags_without_backtracking() -> None:
+    for tag in ["alpha", "beta1", "rc.2", "RC.1.3", "alpha12.0"]:
+        assert _PRERELEASE_RE.match(tag), tag
+    for tag in ["alpha.", "beta..1", "rc-1", "slim", "alpha1x"]:
+        assert not _PRERELEASE_RE.match(tag), tag
+    start = time.monotonic()
+    assert not _PRERELEASE_RE.match("alpha" + "1" * 40 + "x")
+    assert time.monotonic() - start < 0.5

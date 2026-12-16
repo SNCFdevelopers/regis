@@ -108,7 +108,7 @@ _SEMVER_VARIANT_RE = re.compile(r"^v?(\d+\.\d+\.\d+)-(.+)$")
 _NUMERIC_VARIANT_RE = re.compile(r"^v?\d+(?:\.\d+)*-(.+)$")
 
 # True pre-release keywords only: -alpha, -beta, -rc (with optional numeric suffix)
-_PRERELEASE_RE = re.compile(r"^(alpha|beta|rc)(\.?\d+)*$", re.IGNORECASE)
+_PRERELEASE_RE = re.compile(r"^(alpha|beta|rc)(?:\.?\d+(?:\.\d+)*)?$", re.IGNORECASE)
 
 
 def _extract_variants(tag: str) -> list[str]:
