@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import cast
 
+from regis.adapters.driven.http.document_fetcher import RequestsDocumentFetcher
 from regis.adapters.driven.registry.caching_image_inspector import (
     CachingImageInspector,
 )
@@ -79,6 +80,7 @@ def build_analyze_image(
         inspector_factory=_inspector,
         sink=sink,
         presentation=presentation,
+        document_fetcher=RequestsDocumentFetcher(),
     )
 
 

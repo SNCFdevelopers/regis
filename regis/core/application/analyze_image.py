@@ -25,12 +25,14 @@ from regis.core.application.playbook_runner import (
     run_playbooks,
     validate_report,
 )
+from regis.core.domain.analyzers.document import DocumentAnalyzer
 from regis.core.domain.analyzers.metadata import MetadataAnalyzer
 from regis.core.domain.context import AnalysisContext
 from regis.core.domain.errors import AnalyzerError, RegistryError, ToolError
 from regis.core.domain.rules.breach import breached_slugs
 from regis.core.model.image_reference import ImageReference
 from regis.core.model.report import REPORT_SCHEMA_VERSION, Report
+from regis.core.ports.document_fetcher import DocumentFetcher
 from regis.core.ports.image_inspector import ImageInspector
 from regis.core.ports.presentation_renderer import PresentationRenderer
 from regis.core.ports.report_sink import ReportSink
@@ -104,7 +106,9 @@ class AnalyzeImage:
         sink: ReportSink,
         presentation: PresentationRenderer,
         tools_decorator: ToolsDecorator | None = None,
+        document_fetcher: DocumentFetcher | None = None,
     ) -> None:
+        self._document_fetcher = document_fetcher
         self._tools = tools
         self._inspector_factory = inspector_factory
         self._sink = sink
@@ -247,6 +251,7 @@ class AnalyzeImage:
         fail_level: str = "critical",
         max_workers: int = 4,
         on_progress: ProgressCallback | None = None,
+        sources: dict[str, dict[str, Any]] | None = None,
     ) -> AnalysisResult:
         """Run analyzers, assemble the envelope, evaluate playbooks, validate, emit.
 
@@ -271,6 +276,8 @@ class AnalyzeImage:
                 (``"critical"`` | ``"warning"`` | ``"info"`` | ``"none"``).
             max_workers: Maximum threads for the analyzer loop.
             on_progress: Optional callback invoked once per analyzer completion.
+            sources: The validated ``--source`` declarations. Without them the
+                ``document`` analyzer is left out of the run.
 
         Returns:
             An :class:`AnalysisResult` with the final report and breach summary.
@@ -287,8 +294,13 @@ class AnalyzeImage:
         # generic `cls()` loop. Run it outside the pool so it sees the real --meta
         # values and so an unreadable schema aborts instead of becoming an error stub.
         run_metadata = MetadataAnalyzer.name in selected
+        # The document analyzer needs the --source declarations and the metadata
+        # that fills their URLs; it runs outside the pool too, and only when asked.
+        run_document = DocumentAnalyzer.name in selected and bool(sources)
         loop_selected = {
-            name: cls for name, cls in selected.items() if name != MetadataAnalyzer.name
+            name: cls
+            for name, cls in selected.items()
+            if name not in (MetadataAnalyzer.name, DocumentAnalyzer.name)
         }
 
         reports = (
@@ -309,6 +321,28 @@ class AnalyzeImage:
                 on_progress(
                     AnalyzerOutcome(MetadataAnalyzer.name, time.monotonic() - started)
                 )
+        if run_document:
+            started = time.monotonic()
+            try:
+                analyzer = DocumentAnalyzer(sources, metadata, self._document_fetcher)
+                report = analyzer.analyze()
+                analyzer.validate(report)
+                reports[DocumentAnalyzer.name] = report
+                outcome = AnalyzerOutcome(
+                    DocumentAnalyzer.name, time.monotonic() - started
+                )
+            # Same contract as the pool: a failure is a stub, never a pass.
+            except Exception as exc:  # noqa: BLE001
+                kind = _classify(exc)
+                reports[DocumentAnalyzer.name] = {
+                    "analyzer": DocumentAnalyzer.name,
+                    "error": {"type": kind, "message": str(exc)},
+                }
+                outcome = AnalyzerOutcome(
+                    DocumentAnalyzer.name, time.monotonic() - started, kind, str(exc)
+                )
+            if on_progress is not None:
+                on_progress(outcome)
         if not reports:
             raise AnalyzerError("All analyzers failed.")
 
