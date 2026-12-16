@@ -87,6 +87,9 @@ class CveAnalyzer(BaseAnalyzer):
                     "package_types": [],
                     "exclude_package_types": False,
                     "fix": "any",
+                    "fix_states": [],
+                    "known_exploited": "any",
+                    "min_epss": 0,
                 },
                 "condition": {
                     "<=": [
@@ -102,6 +105,41 @@ class CveAnalyzer(BaseAnalyzer):
                 "messages": {
                     "pass": "${criterion.params.level} vulnerabilities in package types ${criterion.params.package_types} (excluded: ${criterion.params.exclude_package_types}, fix: ${criterion.params.fix}) are within limits.",  # nosec B105
                     "fail": "Image has more than ${criterion.params.max_count} ${criterion.params.level} vulnerabilities in package types ${criterion.params.package_types} (excluded: ${criterion.params.exclude_package_types}, fix: ${criterion.params.fix}).",
+                },
+            },
+            {
+                "slug": "cve-known-exploited",
+                "description": (
+                    "Max allowed vulnerabilities listed in the CISA Known Exploited "
+                    "Vulnerabilities catalog, whatever their severity."
+                ),
+                "level": "warning",
+                "tags": ["security"],
+                "params": {
+                    "level": "any",
+                    "max_count": 0,
+                    # Every package type: excluding none of them.
+                    "package_types": [],
+                    "exclude_package_types": True,
+                    "fix": "any",
+                    "fix_states": [],
+                    "known_exploited": "yes",
+                    "min_epss": 0,
+                },
+                "condition": {
+                    "<=": [
+                        {
+                            "cve_count": [
+                                {"var": "results.cve.targets"},
+                                {"var": "criterion.params"},
+                            ]
+                        },
+                        {"var": "criterion.params.max_count"},
+                    ]
+                },
+                "messages": {
+                    "pass": "No more than ${criterion.params.max_count} known exploited vulnerabilities.",  # nosec B105
+                    "fail": "Image has more than ${criterion.params.max_count} vulnerabilities listed in CISA KEV.",
                 },
             },
         ]
@@ -124,6 +162,23 @@ class CveAnalyzer(BaseAnalyzer):
                 source["checksum"] = unquote(checksum)
         return source
 
+    @staticmethod
+    def _exploitation(vuln: dict[str, Any]) -> dict[str, Any]:
+        """Keep grype's exploitation signals: CISA KEV, EPSS and its risk score."""
+        kev = [k for k in vuln.get("knownExploited") or [] if isinstance(k, dict)]
+        out: dict[str, Any] = {"KnownExploited": bool(kev)}
+        added = sorted(k["dateAdded"] for k in kev if k.get("dateAdded"))
+        if added:
+            out["KEVDateAdded"] = added[0]
+        epss = [e for e in vuln.get("epss") or [] if isinstance(e, dict)]
+        if epss and isinstance(epss[0].get("epss"), (int, float)):
+            out["EPSS"] = epss[0]["epss"]
+            if isinstance(epss[0].get("percentile"), (int, float)):
+                out["EPSSPercentile"] = epss[0]["percentile"]
+        if isinstance(vuln.get("risk"), (int, float)):
+            out["Risk"] = vuln["risk"]
+        return out
+
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]:
         """Run grype analysis and return a report dict."""
         data = ctx.tools.scan_vulnerabilities(ctx.image)
@@ -145,19 +200,20 @@ class CveAnalyzer(BaseAnalyzer):
                 fixed_count += 1
             fixed_versions = fix.get("versions") or []
 
+            entry: dict[str, Any] = {
+                "VulnerabilityID": vuln.get("id", ""),
+                "PkgName": artifact.get("name", ""),
+                "InstalledVersion": artifact.get("version", ""),
+                "FixedVersion": fixed_versions[0] if fixed_versions else "",
+                "Severity": severity.upper(),
+                "Fixed": fix.get("state") == "fixed",
+                "FixState": fix.get("state") or "unknown",
+                "Title": vuln.get("id", ""),
+                "Description": vuln.get("description", ""),
+            }
+            entry.update(self._exploitation(vuln))
             atype = artifact.get("type", "unknown")
-            grouped.setdefault(atype, []).append(
-                {
-                    "VulnerabilityID": vuln.get("id", ""),
-                    "PkgName": artifact.get("name", ""),
-                    "InstalledVersion": artifact.get("version", ""),
-                    "FixedVersion": fixed_versions[0] if fixed_versions else "",
-                    "Severity": severity.upper(),
-                    "Fixed": fix.get("state") == "fixed",
-                    "Title": vuln.get("id", ""),
-                    "Description": vuln.get("description", ""),
-                }
-            )
+            grouped.setdefault(atype, []).append(entry)
 
         targets = [
             {"Target": atype, "Vulnerabilities": vulns}

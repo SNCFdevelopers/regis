@@ -65,6 +65,29 @@
                   "type": "boolean",
                   "description": "True when the scanner reports a fix for this vulnerability."
                 },
+                "FixState": {
+                  "type": "string",
+                  "description": "The scanner's fix state: fixed, not-fixed, wont-fix or unknown."
+                },
+                "KnownExploited": {
+                  "type": "boolean",
+                  "description": "True when the vulnerability is in the CISA Known Exploited Vulnerabilities catalog."
+                },
+                "KEVDateAdded": {
+                  "type": "string",
+                  "description": "The date it was added to CISA KEV."
+                },
+                "EPSS": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "EPSS probability of exploitation in the next 30 days. Absent without a CVE identifier."
+                },
+                "EPSSPercentile": { "type": "number", "minimum": 0, "maximum": 1 },
+                "Risk": {
+                  "type": "number",
+                  "description": "The scanner's risk score, which combines severity, EPSS and KEV."
+                },
                 "Title": { "type": "string" },
                 "Description": { "type": "string" }
               }

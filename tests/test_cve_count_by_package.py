@@ -129,3 +129,67 @@ def test_missing_scan_fails_closed():
     entry = next(r for r in res["rules"] if r["slug"] == "scoped")
     assert entry["passed"] is False
     assert entry["status"] == "incomplete"
+
+
+def _signals():
+    base = {"PkgName": "p", "InstalledVersion": "1", "Severity": "CRITICAL"}
+    return [
+        {
+            "Target": "deb",
+            "Vulnerabilities": [
+                {
+                    **base,
+                    "VulnerabilityID": "a",
+                    "FixState": "wont-fix",
+                    "KnownExploited": False,
+                    "EPSS": 0.004,
+                },
+                {
+                    **base,
+                    "VulnerabilityID": "b",
+                    "FixState": "not-fixed",
+                    "KnownExploited": True,
+                    "EPSS": 0.9,
+                },
+                {
+                    **base,
+                    "VulnerabilityID": "c",
+                    "FixState": "fixed",
+                    "KnownExploited": False,
+                    "Severity": "LOW",
+                },
+            ],
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    ("scope", "expected"),
+    [
+        ({"level": "critical", "fix_states": ["not-fixed"]}, 1),
+        ({"level": "critical", "fix_states": ["wont-fix", "not-fixed"]}, 2),
+        ({"level": "any", "known_exploited": "no"}, 2),
+        ({"level": "any", "known_exploited": "yes"}, 1),
+        ({"level": "critical", "min_epss": 0.1}, 1),
+        ({"level": "any", "min_epss": 0.001}, 2),  # no EPSS counts as 0
+    ],
+)
+def test_signal_filters(scope, expected):
+    assert cve_count(_signals(), {"exclude_package_types": True, **scope}) == expected
+
+
+def test_missing_kev_field_is_incomplete():
+    entry = _rule({"level": "critical", "known_exploited": "yes", "package_types": OS})
+    assert entry["status"] == "incomplete"
+    assert entry["missing_keys"][0].endswith("Vulnerabilities.0.KnownExploited")
+
+
+def test_known_exploited_criterion():
+    report = {
+        "request": {"registry": "docker.io", "analyzers": ["cve"]},
+        "results": {"cve": {"targets": _signals()}},
+    }
+    rule = {"provider": "cve", "criterion": "cve-known-exploited", "slug": "kev"}
+    res = evaluate_rules(report, {"rules": [rule]})
+    entry = next(r for r in res["rules"] if r["slug"] == "kev")
+    assert entry["status"] == "failed"

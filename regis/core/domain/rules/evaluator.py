@@ -294,11 +294,14 @@ def resolve_rules(
 def cve_count(targets: Any, params: Any) -> int | None:
     """Count the vulnerabilities of ``results.cve.targets`` that match a rule's scope.
 
-    Scope: ``level`` (case-insensitive severity), ``package_types`` with
-    ``exclude_package_types``, and ``fix`` (``any``, ``available``, ``unavailable``).
-    With a fix restriction, an entry without ``Fixed`` marks the rule incomplete.
-    Returns ``None`` when there are no targets (the scan did not run or failed), so
-    a ``<=`` limit fails closed, as ``cve-count`` does.
+    Scope: ``level`` (case-insensitive severity, or ``any``), ``package_types`` with
+    ``exclude_package_types``, ``fix`` (``any``, ``available``, ``unavailable``),
+    ``fix_states`` (grype's states, empty for any), ``known_exploited`` (``any``,
+    ``yes``, ``no``: in CISA KEV) and ``min_epss`` (an EPSS score from 0 to 1; an
+    entry without a score, such as a GHSA-only advisory, counts as 0).
+    With a fix or KEV restriction, an entry without the field it reads marks the
+    rule incomplete. Returns ``None`` when there are no targets (the scan did not
+    run or failed), so a ``<=`` limit fails closed, as ``cve-count`` does.
     """
     if not isinstance(targets, list):
         return None
@@ -308,26 +311,45 @@ def cve_count(targets: Any, params: Any) -> int | None:
     types = params.get("package_types") or []
     exclude = bool(params.get("exclude_package_types", False))
     fix = params.get("fix", "any")
+    fix_states = params.get("fix_states") or []
+    kev = params.get("known_exploited", "any")
+    min_epss = float(params.get("min_epss") or 0)
     count = 0
+
+    def has(vuln: dict[str, Any], key: str, i: int, j: int) -> bool:
+        if key in vuln:
+            return True
+        if isinstance(targets, _TrackedList):
+            targets.root._mark_missing(f"{targets.path}.{i}.Vulnerabilities.{j}.{key}")
+        return False
+
     # Plain iteration reads the raw entries: tracking every vulnerability would
-    # flood the rule's explanation. A missing ``Fixed`` is reported by hand.
+    # flood the rule's explanation. A missing field is reported by hand.
     for i, target in enumerate(list.__iter__(targets)):
         if not isinstance(target, dict):
             continue
         if (target.get("Target") in types) == exclude:
             continue
         for j, vuln in enumerate(target.get("Vulnerabilities") or []):
-            if str(vuln.get("Severity", "")).upper() != level:
+            if level != "ANY" and str(vuln.get("Severity", "")).upper() != level:
                 continue
             if fix != "any":
-                if "Fixed" not in vuln:
-                    if isinstance(targets, _TrackedList):
-                        targets.root._mark_missing(
-                            f"{targets.path}.{i}.Vulnerabilities.{j}.Fixed"
-                        )
+                if not has(vuln, "Fixed", i, j):
                     continue
                 if vuln["Fixed"] != (fix == "available"):
                     continue
+            if fix_states:
+                if not has(vuln, "FixState", i, j):
+                    continue
+                if vuln["FixState"] not in fix_states:
+                    continue
+            if kev != "any":
+                if not has(vuln, "KnownExploited", i, j):
+                    continue
+                if vuln["KnownExploited"] != (kev == "yes"):
+                    continue
+            if min_epss and float(vuln.get("EPSS") or 0) < min_epss:
+                continue
             count += 1
     return count
 
