@@ -3,7 +3,7 @@ adr: ADR-0015
 slug: secrets
 title: Secrets
 status: accepted
-revision: 2
+revision: 3
 date: 2026-12-12
 authors: [Tristan Rivoallan]
 supersedes: []
