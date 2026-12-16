@@ -54,8 +54,9 @@ We will run CodeQL through the organization's default setup, with no
 
 ### Negative
 
-- `ontrack check` fails on ADR-0024: it cannot see default setup, which
-  needs admin rights to read.
+- `ontrack check` no longer runs ADR-0024's check, which this ADR
+  supersedes. The `settings` workflow keeps default setup on instead
+  (`code_scanning_default_setup` in `.github/settings.json`).
 - Default setup cannot pin the CodeQL version or add query packs.
 
 ### Neutral
