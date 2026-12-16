@@ -136,6 +136,16 @@ forge:
 
 - Pin an action to the commit its tag points to, read from the action's repository (`git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>`, the `^{}` line for an annotated tag), never from memory; when you cannot read it, write no SHA and say which pins are missing.
 
+### Run CodeQL through GitHub's default setup (local/0022-codeql-default-setup)
+
+```yaml
+code_scanning:
+  tool: codeql
+  fail_on: high
+```
+
+- Never turn a failing code scan green by silencing it: no dismissed alert, no excluded path, no removed query or rule, no lower security-alerts threshold. Fix the code, tests included. When the finding is a false positive, propose the exclusion with its reason, in a pull request of its own, and leave it to a person to dismiss or merge.
+
 ### Record architecture decisions (ontrack-engineering/ADR-0001-record-architecture-decisions)
 
 ```yaml
@@ -326,16 +336,6 @@ review:
 license:
   spdx: Apache-2.0
 ```
-
-### Code scanning (ontrack-engineering/ADR-0024-code-scanning)
-
-```yaml
-code_scanning:
-  tool: codeql
-  fail_on: high
-```
-
-- Never turn a failing code scan green by silencing it: no dismissed alert, no excluded path, no removed query or rule, no lower `code_scanning.fail_on`. Fix the code, tests included. When the finding is a false positive, propose the exclusion with its reason, in a pull request of its own, and leave it to a person to dismiss or merge, whatever `review.by` says.
 
 ### Tools outside the package manager (ontrack-engineering/ADR-0025-tools)
 
