@@ -121,6 +121,19 @@ def run_playbooks(
     return final_report
 
 
+def promote_first_playbook(report: dict[str, Any]) -> None:
+    """Copy the first playbook's rules, summary, tier and badges to the top level.
+
+    ``--evaluate`` shows these at the top of the report. No-op without playbooks.
+    """
+    if report.get("playbooks"):
+        pb0 = report["playbooks"][0]
+        report["rules"] = pb0.get("rules", [])
+        report["rules_summary"] = pb0.get("rules_summary", {})
+        report["tier"] = pb0.get("tier")
+        report["badges"] = pb0.get("badges", [])
+
+
 def validate_report(report: dict[str, Any]) -> None:
     """Validate a final report against the regis JSON Schema.
 

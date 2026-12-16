@@ -69,19 +69,26 @@ When analyzing very large images or connecting to slow registries, you may encou
 
 - `connection timed out`
 - `i/o timeout`
+- `syft timed out after 300s` (also `grype`, `trufflehog`), with the rules that need them `incomplete`
 - Analysis hangs on large images
 
 **Solutions:**
 
-1. **Run in serial mode** to reduce concurrent load:
+1. **Give the scanners more time.** syft, grype, trufflehog and the image copy stop after 300 s by default:
+
+   ```bash
+   regis analyze myimage:latest --tool-timeout 1200   # or REGIS_TOOL_TIMEOUT=1200
+   ```
+
+2. **Run in serial mode** to reduce concurrent load:
 
    ```bash
    regis analyze myimage:latest --max-workers 1
    ```
 
-2. **Check your network connection** to the registry. Large images can take minutes to pull metadata.
+3. **Check your network connection** to the registry. Large images can take minutes to pull metadata.
 
-3. **For very large images**, consider analyzing during off-peak hours or splitting the analysis across multiple runs.
+4. **For very large images**, consider analyzing during off-peak hours or splitting the analysis across multiple runs.
 
 ## Report Generation Issues
 

@@ -15,23 +15,17 @@ from regis.adapters.driven.analyzers.entry_point_provider import (
 )
 from regis.adapters.driven.registry.client import RegistryClient
 from regis.adapters.driven.registry.parser import parse_image_url
-from regis.adapters.driven.report.file_report_sink import FileReportSink
-from regis.adapters.driven.report.presentation_renderer import (
-    CookiecutterPresentationRenderer,
-)
 from regis.adapters.driving.cli.composition import build_analyze_image, build_evaluate
 from regis.core.application.analyze_image import AnalyzerOutcome
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.errors import AnalyzerError, PlaybookError
 from regis.core.domain.rules.breach import breached_slugs
 from regis.core.model.image_reference import ImageReference
-from regis.core.model.report import Report
 from regis.utils.report import (
+    _echo_progress,
     ensure_schema_version,
     format_output_path,
-    run_playbooks,
     set_nested_value,
-    validate_report,
 )
 
 logger = logging.getLogger(__name__)
@@ -166,6 +160,45 @@ def _resolve_meta_schemas(
             quiet=quiet,
         )
     return resolved
+
+
+def _evaluate_and_emit(
+    report: dict[str, Any],
+    *,
+    output_dir_template: str,
+    output_template: str | None,
+    formats: list[str],
+    playbook_paths: tuple[str, ...],
+    show_rules: bool,
+    replay: bool = True,
+    theme: str = "default",
+    pretty: bool = True,
+    sections: str = "all",
+    allow_remote_templates: bool = False,
+) -> dict[str, Any]:
+    """Evaluate an existing report and emit it through the Evaluate use-case.
+
+    The ``--rerun`` and cache-hit flows go through here, so they write their files
+    the way a fresh analysis does.
+    """
+    try:
+        return build_evaluate(
+            output_dir_template=output_dir_template,
+            output_template=output_template,
+            theme=theme,
+            pretty=pretty,
+            sections=sections,
+            allow_remote_templates=allow_remote_templates,
+        ).run(
+            report,
+            formats=formats,
+            playbook_paths=playbook_paths,
+            show_rules=show_rules,
+            replay=replay,
+            on_playbook_progress=_echo_progress,
+        )
+    except PlaybookError as exc:
+        raise click.ClickException(str(exc)) from exc
 
 
 def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
@@ -384,6 +417,16 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     help="Maximum number of analyzers to run in parallel. Use 1 for serial execution.",
 )
 @click.option(
+    "--tool-timeout",
+    default=300,
+    show_default=True,
+    type=click.IntRange(min=1),
+    envvar="REGIS_TOOL_TIMEOUT",
+    show_envvar=True,
+    help="Seconds allowed to syft, grype, trufflehog and the image copy. "
+    "Raise it for large images or slow links.",
+)
+@click.option(
     "--markdown",
     "markdown",
     is_flag=True,
@@ -440,6 +483,7 @@ def analyze(
     fail: bool = False,
     fail_level: str = "critical",
     max_workers: int = 4,
+    tool_timeout: int = 300,
     rerun: str | None = None,
     report_dir: Path | None = None,
     markdown: bool = False,
@@ -514,7 +558,9 @@ def analyze(
                 tag=ref.tag,
                 platform=platform,
             )
-            use_case = build_analyze_image(username, password)
+            use_case = build_analyze_image(
+                username, password, tool_timeout=tool_timeout
+            )
             result = use_case.run_one(image, all_analyzers[rerun])
 
         existing_report.setdefault("results", {})[rerun] = result
@@ -528,18 +574,17 @@ def analyze(
             formats.append("md")
         if sarif:
             formats.append("sarif")
-        rerun_report = run_playbooks(
-            playbook_paths, existing_report, formats, show_rules=evaluate
+        ensure_schema_version(existing_report)
+        rerun_report = _evaluate_and_emit(
+            existing_report,
+            output_dir_template=str(report_dir.resolve()),
+            output_template="report.{format}",
+            formats=formats,
+            playbook_paths=playbook_paths,
+            show_rules=evaluate,
+            pretty=pretty,
+            allow_remote_templates=allow_remote_templates,
         )
-        ensure_schema_version(rerun_report)
-        validate_report(rerun_report)
-
-        indent = 2 if pretty else None
-        report_path.write_text(
-            json.dumps(rerun_report, indent=indent, ensure_ascii=False),
-            encoding="utf-8",
-        )
-        _info(f"  Report updated at {report_path}", quiet=quiet)
         _exit_if_metadata_invalid(rerun_report, quiet=quiet)
         return
 
@@ -611,28 +656,19 @@ def analyze(
             logger.debug("Cache lookup failed: %s", exc)
 
     if final_report is not None:
-        if evaluate or playbook_paths:
-            final_report = run_playbooks(
-                playbook_paths, final_report, formats, show_rules=evaluate
-            )
-            if evaluate and final_report.get("playbooks"):
-                pb0 = final_report["playbooks"][0]
-                final_report["rules"] = pb0.get("rules", [])
-                final_report["rules_summary"] = pb0.get("rules_summary", {})
-                final_report["tier"] = pb0.get("tier")
-                final_report["badges"] = pb0.get("badges", [])
-            validate_report(final_report)
-
-        FileReportSink(
+        final_report = _evaluate_and_emit(
+            final_report,
             output_dir_template=dir_tmpl,
             output_template=output_template,
+            formats=formats,
+            playbook_paths=playbook_paths,
+            show_rules=evaluate,
+            replay=bool(evaluate or playbook_paths),
             theme=theme,
             pretty=pretty,
             sections=sections,
-        ).emit(Report(final_report), formats=formats)
-        CookiecutterPresentationRenderer(
-            output_dir_template=dir_tmpl, allow_remote=allow_remote_templates
-        ).render(Report(final_report))
+            allow_remote_templates=allow_remote_templates,
+        )
         _render_verdict_block(final_report, quiet=quiet)
         if evaluate and fail:
             breached = breached_slugs(final_report.get("rules", []), fail_level)
@@ -710,6 +746,7 @@ def analyze(
         pretty=pretty,
         sections=sections,
         allow_remote_templates=allow_remote_templates,
+        tool_timeout=tool_timeout,
     )
 
     def _on_playbook_progress(msg: str) -> None:
@@ -865,8 +902,6 @@ def evaluate_cmd(
 
     if sections != "all" and not html_single:
         click.echo("  Warning: --sections has no effect without --html.", err=True)
-
-    from regis.utils.report import _echo_progress
 
     try:
         build_evaluate(

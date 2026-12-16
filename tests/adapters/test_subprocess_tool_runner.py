@@ -22,7 +22,7 @@ def test_is_a_tool_runner() -> None:
 def test_full_ref_uses_at_separator_for_digest(monkeypatch) -> None:
     captured: dict[str, object] = {}
 
-    def fake_run_grype(image, username, password, platform):
+    def fake_run_grype(image, username, password, platform, timeout):
         captured["image"] = image
         return {"matches": []}
 
@@ -40,7 +40,7 @@ def test_full_ref_uses_at_separator_for_digest(monkeypatch) -> None:
 def test_scan_vulnerabilities_delegates_to_grype(monkeypatch) -> None:
     captured: dict[str, object] = {}
 
-    def fake_run_grype(image, username, password, platform):
+    def fake_run_grype(image, username, password, platform, timeout):
         captured.update(
             image=image, username=username, password=password, platform=platform
         )
@@ -60,7 +60,7 @@ def test_scan_vulnerabilities_delegates_to_grype(monkeypatch) -> None:
 def test_generate_sbom_delegates_to_syft(monkeypatch) -> None:
     captured: dict[str, object] = {}
 
-    def fake_run_syft(image, username, password, platform):
+    def fake_run_syft(image, username, password, platform, timeout):
         captured.update(
             image=image, username=username, password=password, platform=platform
         )
@@ -80,7 +80,7 @@ def test_generate_sbom_delegates_to_syft(monkeypatch) -> None:
 def test_scan_secrets_delegates_to_trufflehog_without_platform(monkeypatch) -> None:
     captured: dict[str, object] = {}
 
-    def fake_run_trufflehog(image, username, password):
+    def fake_run_trufflehog(image, username, password, timeout=300):
         captured.update(image=image, username=username, password=password)
         return [{"DetectorName": "AWS"}]
 
@@ -286,7 +286,7 @@ def test_run_timeout_raises_tool_error(monkeypatch) -> None:
 def test_export_layout_delegates_to_regctl_copy(monkeypatch):
     captured = {}
 
-    def fake_copy(src_ref, dest_dir, registry, username, password, platform):
+    def fake_copy(src_ref, dest_dir, registry, username, password, platform, timeout):
         captured.update(
             src_ref=src_ref,
             dest_dir=dest_dir,
@@ -315,7 +315,7 @@ def test_export_layout_defaults_to_local_platform_when_none(monkeypatch):
     # cannot read from an oci-dir. Verified to match the no-platform remote scan.
     captured = {}
 
-    def fake_copy(src_ref, dest_dir, registry, username, password, platform):
+    def fake_copy(src_ref, dest_dir, registry, username, password, platform, timeout):
         captured["platform"] = platform
 
     monkeypatch.setattr(mod, "run_regctl_copy", fake_copy)
@@ -338,7 +338,7 @@ def test_export_layout_returns_false_on_failure(monkeypatch, exc_cls):
 def test_generate_sbom_from_layout_runs_syft_on_oci_dir(monkeypatch):
     captured = {}
 
-    def fake_run_syft(image):
+    def fake_run_syft(image, timeout):
         captured["image"] = image
         return {"bomFormat": "CycloneDX"}
 
@@ -351,7 +351,7 @@ def test_generate_sbom_from_layout_runs_syft_on_oci_dir(monkeypatch):
 def test_scan_vulnerabilities_from_layout_runs_grype_on_oci_dir(monkeypatch):
     captured = {}
 
-    def fake_run_grype(image):
+    def fake_run_grype(image, timeout):
         captured["image"] = image
         return {"matches": []}
 
@@ -422,3 +422,32 @@ def test_verify_signature_passes_credentials_and_trusted_root(monkeypatch) -> No
     assert runner.verify_signature(SIGNED, identity="i", issuer="s")
     assert captured["args"][-2:] == ["--trusted-root", "/etc/root.json"]
     assert '"ghcr.io"' in captured["config"]
+
+
+def test_tool_timeout_reaches_every_scanner(monkeypatch) -> None:
+    seen: list[tuple[str, int]] = []
+
+    def record(name):
+        def fake(*args, timeout, **kwargs):
+            seen.append((name, timeout))
+            return [] if name == "trufflehog" else {}
+
+        return fake
+
+    for name in ("grype", "syft", "trufflehog", "regctl_copy"):
+        monkeypatch.setattr(mod, f"run_{name}", record(name))
+    runner = SubprocessToolRunner(timeout=900)
+    runner.scan_vulnerabilities(IMAGE)
+    runner.generate_sbom(IMAGE)
+    runner.scan_secrets(IMAGE)
+    runner.export_layout(IMAGE, "/tmp/layout")
+    runner.generate_sbom_from_layout("/tmp/layout")
+    runner.scan_vulnerabilities_from_layout("/tmp/layout")
+    assert seen == [
+        ("grype", 900),
+        ("syft", 900),
+        ("trufflehog", 900),
+        ("regctl_copy", 900),
+        ("syft", 900),
+        ("grype", 900),
+    ]

@@ -395,7 +395,7 @@ class TestRerunMetadata:
             json.dumps(self._EXISTING), encoding="utf-8"
         )
         with (
-            patch("regis.adapters.driving.cli.commands.analyze.validate_report"),
+            patch("regis.core.application.evaluate.validate_report"),
             patch(
                 "regis.adapters.driving.cli.commands.analyze._discover_analyzers",
                 return_value={"dummy": _DummyAnalyzer},

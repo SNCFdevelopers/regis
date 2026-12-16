@@ -31,6 +31,7 @@ The most frequently repeated `regis analyze` flags can be set via the environmen
 | `REGIS_OUTPUT`         | `-o, --output` — output filename template.                                                                                   |
 | `REGIS_OUTPUT_DIR`     | `-D, --output-dir` — base directory template for output files.                                                               |
 | `REGIS_MAX_WORKERS`    | `--max-workers` — maximum number of analyzers to run in parallel.                                                            |
+| `REGIS_TOOL_TIMEOUT`   | `--tool-timeout` — seconds allowed to syft, grype, trufflehog and the image copy (default 300).                              |
 | `REGIS_CACHE_DIR`      | Override the analyzer-tools cache root. See [Managing Analyzer Tools](./tools-management.md).                                |
 | `REGIS_TOOLS_MIRROR`   | Base URL alternative to GitHub releases for fetching scanner binaries. See [Managing Analyzer Tools](./tools-management.md). |
 | `REGIS_OFFLINE`        | `1` → never fetch tools over the network; cache-only. See [Managing Analyzer Tools](./tools-management.md).                  |

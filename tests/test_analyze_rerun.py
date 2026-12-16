@@ -76,7 +76,7 @@ class TestRerunReportNotFound:
 class TestRerunMetadataUpdatesReport:
     """Happy-path: metadata analyzer patches an existing report on disk."""
 
-    @patch("regis.adapters.driving.cli.commands.analyze.validate_report")
+    @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
     def test_rerun_metadata_updates_report(self, mock_discover, mock_validate):
         mock_discover.return_value = {"metadata": MetadataAnalyzer}
@@ -121,7 +121,7 @@ class TestRerunMetadataUpdatesReport:
             assert "metadata" in updated["results"]
             assert updated["metadata"]["PROJECT_ID"] == "PROJ-42"
 
-    @patch("regis.adapters.driving.cli.commands.analyze.validate_report")
+    @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
     def test_rerun_metadata_result_contains_analyzer_key(
         self, mock_discover, mock_validate
@@ -171,8 +171,8 @@ class TestRerunMetadataUpdatesReport:
 class TestRerunReplaysPlaybookEvaluation:
     """Playbook re-evaluation must run during --rerun."""
 
-    @patch("regis.adapters.driving.cli.commands.analyze.validate_report")
-    @patch("regis.adapters.driving.cli.commands.analyze.run_playbooks")
+    @patch("regis.core.application.evaluate.validate_report")
+    @patch("regis.core.application.evaluate.run_playbooks")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
     def test_rerun_replays_playbook_evaluation(
         self, mock_discover, mock_run_playbooks, mock_validate
@@ -237,7 +237,7 @@ class TestRerunMergeMeta:
         }
         (report_dir / "report.json").write_text(json.dumps(report), encoding="utf-8")
 
-    @patch("regis.adapters.driving.cli.commands.analyze.validate_report")
+    @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
     def test_merge_meta_preserves_existing_keys(self, mock_discover, mock_validate):
         mock_discover.return_value = {"metadata": MetadataAnalyzer}
@@ -274,7 +274,7 @@ class TestRerunMergeMeta:
             assert updated["metadata"]["SHARED_KEY"] == "new"
             assert updated["metadata"]["NEW_KEY"] == "added"
 
-    @patch("regis.adapters.driving.cli.commands.analyze.validate_report")
+    @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
     def test_without_merge_meta_replaces_metadata(self, mock_discover, mock_validate):
         mock_discover.return_value = {"metadata": MetadataAnalyzer}

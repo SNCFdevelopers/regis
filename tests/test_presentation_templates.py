@@ -13,7 +13,9 @@ import cookiecutter.repository as _cc_repo
 import pytest
 import yaml
 
-from regis.utils.report import render_presentation_templates
+from regis.adapters.driven.report.presentation_renderer import (
+    render_presentation_templates,
+)
 
 
 def test_packaged_template_resolved_to_local_path(

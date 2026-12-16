@@ -37,6 +37,7 @@ def build_analyze_image(
     pretty: bool = True,
     sections: str = "all",
     allow_remote_templates: bool = False,
+    tool_timeout: int = 300,
 ) -> AnalyzeImage:
     """Wire an AnalyzeImage for the given registry credentials.
 
@@ -73,7 +74,7 @@ def build_analyze_image(
     )
 
     return AnalyzeImage(
-        tools=SubprocessToolRunner(username, password),
+        tools=SubprocessToolRunner(username, password, tool_timeout),
         tools_decorator=_decorate_tools,
         inspector_factory=_inspector,
         sink=sink,
