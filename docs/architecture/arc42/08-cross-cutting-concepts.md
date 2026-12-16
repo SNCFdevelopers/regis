@@ -22,7 +22,7 @@ Registry credentials (`REGIS_USERNAME`/`REGIS_PASSWORD`, or `REGIS_AUTH_<HOST>_*
 
 ## Report formats
 
-A new output format is a `_render_<fmt>()` helper in `regis/utils/report.py`, a branch in `render_and_save_reports()`, and a CLI flag in `analyze.py` wired into both the normal and the `--rerun` paths. `-m` is taken by `--meta`.
+A new output format is a `_render_<fmt>()` helper, a branch in `render_and_save_reports()` (`regis/adapters/driven/report/file_report_sink.py`), and a CLI flag in `analyze.py` added to its `formats` list. The fresh, cache-hit and `--rerun` flows all emit through the `ReportSink`. `-m` is taken by `--meta`.
 
 ## Development
 

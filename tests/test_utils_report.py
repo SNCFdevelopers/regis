@@ -4,7 +4,8 @@ from unittest.mock import patch
 
 import pytest
 
-from regis.utils.report import escape_jinja, run_playbooks
+from regis.adapters.driven.report.presentation_renderer import escape_jinja
+from regis.utils.report import run_playbooks
 
 
 class TestEscapeJinja:
@@ -351,7 +352,7 @@ class TestWriteReportFallback:
 
     def test_fallback_on_permission_error(self, tmp_path):
         """When primary write raises PermissionError, fallback to cwd succeeds."""
-        from regis.utils.report import write_report
+        from regis.adapters.driven.report.file_report_sink import write_report
 
         with (
             patch("pathlib.Path.mkdir", side_effect=[None, None]),
@@ -359,7 +360,10 @@ class TestWriteReportFallback:
                 "pathlib.Path.write_text",
                 side_effect=[PermissionError("denied"), None],
             ),
-            patch("regis.utils.report.Path.cwd", return_value=tmp_path),
+            patch(
+                "regis.adapters.driven.report.file_report_sink.Path.cwd",
+                return_value=tmp_path,
+            ),
         ):
             result = write_report(".", "out.json", self._REPORT, "json", '{"a":1}')
         # Returns the fallback path (cwd / report.json)
@@ -369,7 +373,7 @@ class TestWriteReportFallback:
         """When both primary and fallback writes fail, a ClickException is raised."""
         import click
 
-        from regis.utils.report import write_report
+        from regis.adapters.driven.report.file_report_sink import write_report
 
         with (
             patch("pathlib.Path.mkdir", side_effect=[None, None]),
@@ -377,7 +381,10 @@ class TestWriteReportFallback:
                 "pathlib.Path.write_text",
                 side_effect=[PermissionError("denied"), PermissionError("also denied")],
             ),
-            patch("regis.utils.report.Path.cwd", return_value=tmp_path),
+            patch(
+                "regis.adapters.driven.report.file_report_sink.Path.cwd",
+                return_value=tmp_path,
+            ),
         ):
             with pytest.raises(click.ClickException, match="Permission denied"):
                 write_report(".", "out.json", self._REPORT, "json", '{"a":1}')
@@ -385,7 +392,7 @@ class TestWriteReportFallback:
 
 def test_render_and_save_reports_md_format(tmp_path):
     """render_and_save_reports with fmt=md writes a markdown report."""
-    from regis.utils.report import render_and_save_reports
+    from regis.adapters.driven.report.file_report_sink import render_and_save_reports
 
     report = {"request": {"registry": "r", "repository": "x", "tag": "t"}}
     paths = render_and_save_reports(
@@ -405,7 +412,7 @@ def test_render_and_save_reports_sarif_format(tmp_path):
     """render_and_save_reports with fmt=sarif writes a SARIF file (not raw report)."""
     import json
 
-    from regis.utils.report import render_and_save_reports
+    from regis.adapters.driven.report.file_report_sink import render_and_save_reports
 
     report = {
         "version": "0.37.0",

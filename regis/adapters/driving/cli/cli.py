@@ -18,15 +18,17 @@ from regis.adapters.driving.cli.commands.doctor import doctor
 from regis.adapters.driving.cli.commands.playbook import playbook_group
 from regis.adapters.driving.cli.commands.rules import rules_group
 from regis.core.domain.analyzers.discovery import discover_analyzers
+from regis.adapters.driven.report.file_report_sink import (
+    render_and_save_reports,
+    write_report,
+)
+from regis.adapters.driven.report.presentation_renderer import escape_jinja
 from regis.utils.process import require_tool, run_cmd
 from regis.utils.report import (
-    escape_jinja,
     format_output_path,
-    render_and_save_reports,
     run_playbooks,
     set_nested_value,
     validate_report,
-    write_report,
 )
 
 # Aliases kept for backward compatibility (tests patch these names)

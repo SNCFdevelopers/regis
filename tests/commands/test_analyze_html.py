@@ -158,7 +158,7 @@ def test_evaluate_sections_forwarded_to_render(runner, tmp_path):
 
 def test_render_and_save_html_writes_file(tmp_path):
     """render_and_save_reports with fmt=html writes report.html to disk."""
-    from regis.utils.report import render_and_save_reports
+    from regis.adapters.driven.report.file_report_sink import render_and_save_reports
 
     with patch(
         "regis.adapters.driven.report.html.render_html_single",

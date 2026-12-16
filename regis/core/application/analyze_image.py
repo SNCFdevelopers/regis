@@ -20,7 +20,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from regis.core.application.playbook_runner import run_playbooks, validate_report
+from regis.core.application.playbook_runner import (
+    promote_first_playbook,
+    run_playbooks,
+    validate_report,
+)
 from regis.core.domain.analyzers.metadata import MetadataAnalyzer
 from regis.core.domain.context import AnalysisContext
 from regis.core.domain.errors import AnalyzerError, RegistryError, ToolError
@@ -331,12 +335,8 @@ class AnalyzeImage:
             show_rules=show_rules,
             on_progress=on_playbook_progress,
         )
-        if show_rules and final_report.get("playbooks"):
-            pb0 = final_report["playbooks"][0]
-            final_report["rules"] = pb0.get("rules", [])
-            final_report["rules_summary"] = pb0.get("rules_summary", {})
-            final_report["tier"] = pb0.get("tier")
-            final_report["badges"] = pb0.get("badges", [])
+        if show_rules:
+            promote_first_playbook(final_report)
 
         validate_report(final_report)
         self._sink.emit(Report(final_report), formats=formats)
