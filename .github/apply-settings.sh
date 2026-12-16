@@ -73,7 +73,7 @@ have="$(gh api "repos/$repo/private-vulnerability-reporting" --jq .enabled)"
 if [ "$want" = "$have" ]; then report private_vulnerability_reporting same
 else gh api -X "$([ "$want" = true ] && echo PUT || echo DELETE)" "repos/$repo/private-vulnerability-reporting" --silent; report private_vulnerability_reporting changed; fi
 
-# 5. CodeQL en default setup. On le règle avant le ruleset, qui l'exige.
+# 5. CodeQL default setup, off: the advanced setup in codeql.yml runs it (ADR-0024).
 want="$(jq -r .code_scanning_default_setup "$cfg")"
 if [ "$want" = "$(gh api "repos/$repo/code-scanning/default-setup" --jq .state)" ]; then report code_scanning_default_setup same
 else gh api -X PATCH "repos/$repo/code-scanning/default-setup" -f state="$want" --silent; report code_scanning_default_setup changed; fi

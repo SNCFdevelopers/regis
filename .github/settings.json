@@ -22,7 +22,7 @@
   "topics": ["container-security", "devsecops", "github-actions", "gitlab-ci", "oci", "oci-registry", "policy-as-code", "provenance", "sbom", "slsa", "software-supply-chain", "supply-chain-security", "vulnerability-scanning"],
   "vulnerability_alerts": true,
   "private_vulnerability_reporting": true,
-  "code_scanning_default_setup": "configured",
+  "code_scanning_default_setup": "not-configured",
   "ruleset": {
     "name": "main",
     "target": "branch",
@@ -73,7 +73,7 @@
       {
         "type": "code_scanning",
         "parameters": {
-          "code_scanning_tools": [{ "tool": "CodeQL", "alerts_threshold": "errors", "security_alerts_threshold": "critical" }]
+          "code_scanning_tools": [{ "tool": "CodeQL", "alerts_threshold": "errors", "security_alerts_threshold": "high_or_higher" }]
         }
       }
     ]
