@@ -125,3 +125,43 @@ class TestCveSourceFromDescriptor:
         source = CveAnalyzer._source_from_descriptor({})
         assert "built_at" not in source
         assert isinstance(source["fetched_at"], str) and source["fetched_at"]
+
+
+def test_exploitation_signals_are_kept():
+    match = {
+        "vulnerability": {
+            "id": "CVE-2026-5450",
+            "severity": "Critical",
+            "fix": {"versions": [], "state": "wont-fix"},
+            "epss": [{"cve": "CVE-2026-5450", "epss": 0.005, "percentile": 0.42}],
+            "knownExploited": [
+                {"cve": "CVE-2026-5450", "dateAdded": "2026-11-02"},
+                {"cve": "CVE-2026-5450", "dateAdded": "2026-10-01"},
+            ],
+            "risk": 3.1,
+        },
+        "artifact": {"name": "libc6", "version": "2.36", "type": "deb"},
+    }
+    report = CveAnalyzer().analyze(
+        _ctx(FakeToolRunner(scan_vulnerabilities={"matches": [match]}))
+    )
+    vuln = report["targets"][0]["Vulnerabilities"][0]
+    assert vuln["FixState"] == "wont-fix"
+    assert vuln["Fixed"] is False
+    assert vuln["KnownExploited"] is True
+    assert vuln["KEVDateAdded"] == "2026-10-01"
+    assert (vuln["EPSS"], vuln["EPSSPercentile"], vuln["Risk"]) == (0.005, 0.42, 3.1)
+
+
+def test_no_exploitation_data_is_not_exploited_and_has_no_score():
+    match = {
+        "vulnerability": {"id": "GHSA-5hrj-7fc3-cmx9", "severity": "High"},
+        "artifact": {"name": "gem", "version": "1", "type": "gem"},
+    }
+    report = CveAnalyzer().analyze(
+        _ctx(FakeToolRunner(scan_vulnerabilities={"matches": [match]}))
+    )
+    vuln = report["targets"][0]["Vulnerabilities"][0]
+    assert vuln["KnownExploited"] is False
+    assert vuln["FixState"] == "unknown"
+    assert not {"EPSS", "Risk", "KEVDateAdded"} & vuln.keys()

@@ -6,7 +6,7 @@
 Browse the criteria below, organized by provider.
 
 - **core**: [`registry-domain-whitelist`](./core/registry-domain-whitelist.md)
-- **cve**: [`cve-count`](./cve/cve-count.md) · [`cve-count-by-package`](./cve/cve-count-by-package.md) · [`fix-available`](./cve/fix-available.md)
+- **cve**: [`cve-count`](./cve/cve-count.md) · [`cve-count-by-package`](./cve/cve-count-by-package.md) · [`cve-known-exploited`](./cve/cve-known-exploited.md) · [`fix-available`](./cve/fix-available.md)
 - **dockle**: [`severity-count`](./dockle/severity-count.md)
 - **freshness**: [`age`](./freshness/age.md)
 - **hadolint**: [`severity-count`](./hadolint/severity-count.md)
