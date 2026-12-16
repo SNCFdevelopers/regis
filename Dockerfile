@@ -83,7 +83,7 @@ PY
 # ──────────────────────────────────────────────────────────────────────────────
 # Every binary is checked against the sha256 pinned in the manifest before a
 # final stage can copy it: a tampered or republished release fails the build.
-FROM curlimages/curl:8.22.0@sha256:58adaa4e8dca9c988bae2aba4ab3434a0bb2da16bbe3f92dec39ec7785166777 AS tools-fetcher
+FROM curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93 AS tools-fetcher
 
 USER root
 WORKDIR /tools
