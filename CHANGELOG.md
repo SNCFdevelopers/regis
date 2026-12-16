@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.45.0](https://github.com/SNCFdevelopers/regis/compare/v0.44.0...v0.45.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **report:** ne jamais exécuter les hooks Cookiecutter et refuser les gabarits distants par défaut ([#914](https://github.com/SNCFdevelopers/regis/issues/914))
+* **registry:** n'envoyer les identifiants qu'aux registres désignés, jamais via argv ([#912](https://github.com/SNCFdevelopers/regis/issues/912))
+
+### Features
+
+* **analyze:** make the scanners' timeout configurable ([#956](https://github.com/SNCFdevelopers/regis/issues/956)) ([d0a5f3c](https://github.com/SNCFdevelopers/regis/commit/d0a5f3cd7c772daf89528ed434356a1cd9a914af))
+* **analyzer:** read facts from external JSON documents ([#960](https://github.com/SNCFdevelopers/regis/issues/960)) ([79eac9e](https://github.com/SNCFdevelopers/regis/commit/79eac9e32d5848fd09756e854f4d7ed9e2a5e6c3))
+* **ci:** release carries per-platform SBOMs and provenance ([#908](https://github.com/SNCFdevelopers/regis/issues/908)) ([5736b9d](https://github.com/SNCFdevelopers/regis/commit/5736b9d787bfcd62b03ff0d44725496a2c181ea6))
+* **cve:** keep fix state, EPSS, KEV and risk, and let rules filter on them ([#958](https://github.com/SNCFdevelopers/regis/issues/958)) ([dee22eb](https://github.com/SNCFdevelopers/regis/commit/dee22eb92223746e71ca9a98e4fbc72b4356b712))
+
+
+### Bug Fixes
+
+* **analyzer:** accept an LTS date in the endoflife matched cycle ([#926](https://github.com/SNCFdevelopers/regis/issues/926)) ([632a5e4](https://github.com/SNCFdevelopers/regis/commit/632a5e40643efb2dabea08d353b5fbb57263b2e3))
+* **analyzer:** fail cve-count-by-package when the scan has no result ([#928](https://github.com/SNCFdevelopers/regis/issues/928)) ([118895d](https://github.com/SNCFdevelopers/regis/commit/118895d154b4c1033f75bebb1216e72a1ab7e74b))
+* **analyzer:** show dockle's exit code and output when its JSON cannot be read ([#927](https://github.com/SNCFdevelopers/regis/issues/927)) ([7c133a6](https://github.com/SNCFdevelopers/regis/commit/7c133a6a8a84cc177629dcc6938d89574828bbd3))
+* **build:** vérifier chaque outil téléchargé dans l'image contre le sha256 du manifeste ([#913](https://github.com/SNCFdevelopers/regis/issues/913)) ([49f6fa3](https://github.com/SNCFdevelopers/regis/commit/49f6fa3743bb3f704d1623924c6324356fbac0b2))
+* **ci:** stop the release job failing when release-please opens no pull request ([#954](https://github.com/SNCFdevelopers/regis/issues/954)) ([c37258b](https://github.com/SNCFdevelopers/regis/commit/c37258b6b5a0f0a0cadcda0ec86542f816e97d07))
+* **deps:** bump click from 8.4.1 to 8.5.1 ([#948](https://github.com/SNCFdevelopers/regis/issues/948)) ([3c09a18](https://github.com/SNCFdevelopers/regis/commit/3c09a180e2369228e276958a8cfa615f4c228615))
+* **deps:** bump curlimages/curl from 8.22.0 to 8.23.0 ([#939](https://github.com/SNCFdevelopers/regis/issues/939)) ([d06eb6c](https://github.com/SNCFdevelopers/regis/commit/d06eb6c80238d388ef5b3203de3600ebca05afa3))
+* **deps:** bump the python-patch group with 2 updates ([#943](https://github.com/SNCFdevelopers/regis/issues/943)) ([b236a87](https://github.com/SNCFdevelopers/regis/commit/b236a8709973b00a2f5d3782deae8458cc110d1b))
+* **registry:** n'envoyer les identifiants qu'aux registres désignés, jamais via argv ([#912](https://github.com/SNCFdevelopers/regis/issues/912)) ([d6ea56e](https://github.com/SNCFdevelopers/regis/commit/d6ea56e92fe620da72b4275d0945de3a63c318a5))
+* **report:** ne jamais exécuter les hooks Cookiecutter et refuser les gabarits distants par défaut ([#914](https://github.com/SNCFdevelopers/regis/issues/914)) ([f3dceca](https://github.com/SNCFdevelopers/regis/commit/f3dceca2c5cccad887f8aa13aece76ca86044ff8))
+
 ## [0.44.0](https://github.com/SNCFdevelopers/regis/compare/v0.43.1...v0.44.0) (2026-11-09)
 
 
