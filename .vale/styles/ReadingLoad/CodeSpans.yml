@@ -1,0 +1,28 @@
+extends: script
+message: "Inline code over the budget of 5 spans per 100 words."
+level: warning
+scope: raw
+script: |
+  text := import("text")
+  fmt := import("fmt")
+  matches := []
+  body := text.re_replace(`(?s)\A---\n.*?\n---\n`, scope, "")
+  body = text.re_replace(`(?s)<!--.*?-->`, body, "")
+  body = text.re_replace(`\]\([^)]*\)`, body, "]")
+  body = text.re_replace(`https?://\S+`, body, "")
+  words := 0
+  spans := 0
+  fenced := false
+  for line in text.split(body, "\n") {
+    t := text.trim_space(line)
+    if text.has_prefix(t, "```") || text.has_prefix(t, "~~~") {
+      fenced = !fenced
+    } else if !fenced && !text.has_prefix(t, "|") {
+      spans += len(text.re_find("`[^`]+`", line, -1) || [])
+      prose := text.re_replace("`[^`]+`", line, "")
+      words += len(text.re_find(`[\p{L}\p{N}][\p{L}\p{N}'’-]*`, prose, -1) || [])
+    }
+  }
+  if words > 0 && spans * 100 > 5 * words {
+    matches = append(matches, {begin: 0, end: 1, message: fmt.sprintf("%.1f code spans per 100 words of prose, over the budget of 5: put keys and paths in a table or a code block.", spans * 100.0 / words)})
+  }
