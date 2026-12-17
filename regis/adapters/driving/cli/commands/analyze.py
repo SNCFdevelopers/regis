@@ -195,6 +195,67 @@ def _read_by_playbooks(
     return {name: cls for name, cls in all_analyzers.items() if name in read}
 
 
+def _select_analyzers(
+    analyzer_names: tuple[str, ...],
+    skip_analyzers: tuple[str, ...],
+    playbook_paths: tuple[str, ...],
+    *,
+    quiet: bool,
+) -> dict[str, type[BaseAnalyzer]]:
+    """Return the analyzers to run: named ones, else those the playbooks read, else all."""
+    all_analyzers = _discover_analyzers()
+    if not all_analyzers:
+        raise click.ClickException("No analyzers found. Is regis installed correctly?")
+
+    if analyzer_names:
+        selected: dict[str, type[BaseAnalyzer]] = {}
+        for name in analyzer_names:
+            if name not in all_analyzers:
+                available = ", ".join(sorted(all_analyzers))
+                raise click.ClickException(
+                    f"Unknown analyzer '{name}'. Available: {available}"
+                )
+            selected[name] = all_analyzers[name]
+    elif playbook_paths:
+        selected = _read_by_playbooks(all_analyzers, playbook_paths, quiet=quiet)
+        if not selected:
+            raise click.ClickException(
+                "The playbooks read no installed analyzer — nothing to run. "
+                "Name one in a rule or in spec.analyzers, or pass --analyzer."
+            )
+    else:
+        selected = dict(all_analyzers)
+
+    for skip_name in skip_analyzers:
+        if skip_name not in all_analyzers:
+            click.echo(
+                f"  Warning: --skip references unknown analyzer '{skip_name}'",
+                err=True,
+            )
+            continue
+        selected.pop(skip_name, None)
+
+    if not selected:
+        raise click.ClickException("All analyzers were skipped — nothing to run.")
+    return selected
+
+
+def _missing_from_cache(
+    report: dict[str, Any], selected: Mapping[str, type[BaseAnalyzer]]
+) -> list[str]:
+    """Name the selected analyzers a cached report holds no result for.
+
+    ``metadata`` and ``document`` are left aside: they read the call, not the
+    image, and ``document`` only runs when sources are given.
+    """
+    from regis.core.domain.analyzers.document import DocumentAnalyzer
+    from regis.core.domain.analyzers.metadata import MetadataAnalyzer
+
+    held = set(report.get("results") or {})
+    aside = {MetadataAnalyzer.name, DocumentAnalyzer.name}
+    return sorted(set(selected) - held - aside)
+
+
 def _evaluate_and_emit(
     report: dict[str, Any],
     *,
@@ -702,6 +763,14 @@ def analyze(
     dir_tmpl = output_dir_template or "reports/{registry}/{repository}/{digest}"
     file_tmpl = output_template or "report.{format}"
 
+    selected = _select_analyzers(
+        analyzer_names, skip_analyzers, playbook_paths, quiet=quiet
+    )
+    # A report cached under another playbook may lack what these playbooks read.
+    # Serving it would leave their rules incomplete, so it only counts as a hit
+    # when it covers the selection.
+    derived_from_playbooks = bool(playbook_paths) and not analyzer_names
+
     final_report: dict[str, Any] | None = None
     if cache:
         try:
@@ -718,9 +787,22 @@ def analyze(
             cache_path = cache_dir / cache_file
 
             if cache_path.exists():
-                _info(f"  Using cached report from {cache_path}", quiet=quiet)
-                final_report = json.loads(cache_path.read_text(encoding="utf-8"))
-                ensure_schema_version(final_report)
+                cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                missing = (
+                    _missing_from_cache(cached, selected)
+                    if derived_from_playbooks
+                    else []
+                )
+                if missing:
+                    _info(
+                        f"  Cached report at {cache_path} lacks "
+                        f"{', '.join(missing)}: analyzing again.",
+                        quiet=quiet,
+                    )
+                else:
+                    _info(f"  Using cached report from {cache_path}", quiet=quiet)
+                    final_report = cached
+                    ensure_schema_version(final_report)
         except Exception as exc:
             logger.debug("Cache lookup failed: %s", exc)
 
@@ -749,36 +831,6 @@ def analyze(
                 )
                 sys.exit(1)
         return
-
-    all_analyzers = _discover_analyzers()
-    if not all_analyzers:
-        raise click.ClickException("No analyzers found. Is regis installed correctly?")
-
-    if analyzer_names:
-        selected: dict[str, type[BaseAnalyzer]] = {}
-        for name in analyzer_names:
-            if name not in all_analyzers:
-                available = ", ".join(sorted(all_analyzers))
-                raise click.ClickException(
-                    f"Unknown analyzer '{name}'. Available: {available}"
-                )
-            selected[name] = all_analyzers[name]
-    elif playbook_paths:
-        selected = _read_by_playbooks(all_analyzers, playbook_paths, quiet=quiet)
-    else:
-        selected = dict(all_analyzers)
-
-    for skip_name in skip_analyzers:
-        if skip_name not in all_analyzers:
-            click.echo(
-                f"  Warning: --skip references unknown analyzer '{skip_name}'",
-                err=True,
-            )
-            continue
-        selected.pop(skip_name, None)
-
-    if not selected:
-        raise click.ClickException("All analyzers were skipped — nothing to run.")
 
     effective_workers = min(max_workers, len(selected))
     _info(

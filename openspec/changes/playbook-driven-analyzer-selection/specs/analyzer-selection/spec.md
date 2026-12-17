@@ -45,3 +45,10 @@ The `metadata` analyzer SHALL always run. A name that matches no discovered anal
 #### Scenario: Forcing an analyzer
 - **WHEN** the playbook reads only `oci` and the call passes `--analyzer oci --analyzer size`
 - **THEN** `oci` and `size` run, and nothing else
+
+### Requirement: A cached report covers the selection, or is not served
+With `--cache`, when the selection comes from the playbooks, a cached report SHALL be served only when it holds a result for every selected analyzer. Otherwise the image SHALL be analyzed again, and the progress output SHALL name the missing analyzers.
+
+#### Scenario: A report cached under another playbook
+- **WHEN** the cached report was produced by a playbook that reads `oci`, and the call passes `--cache` with a playbook that reads `cve`
+- **THEN** the analysis runs again, and the output names `cve` as missing

@@ -153,3 +153,46 @@ def test_metadata_always_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
             ],
         )
     assert result.exit_code == 3, result.output
+
+
+def test_rule_provider_selects_its_analyzer(tmp_path: Path, monkeypatch) -> None:
+    """End to end with a real criterion: the rule's provider runs, nothing else."""
+    spec = "  rules:\n    - provider: oci\n      criterion: user-blacklist\n"
+    with (
+        patch(f"{_PATCH}.RegistryClient") as client,
+        patch(f"{_PATCH}._discover_analyzers") as discover,
+    ):
+        discover.return_value = {"oci": _dummy("oci"), "size": _dummy("size")}
+        client.return_value.get_digest.return_value = None
+        monkeypatch.chdir(tmp_path)
+        result = CliRunner().invoke(
+            main, ["analyze", "nginx:latest", "--playbook", _playbook(tmp_path, spec)]
+        )
+    assert result.exit_code == 0, result.output
+    assert _ran(result.output) == ["oci"]
+
+
+def test_playbook_that_reads_nothing_says_so(invoke, tmp_path: Path) -> None:
+    result = invoke("--playbook", _playbook(tmp_path, "  analyzers: []\n"))
+    assert result.exit_code != 0
+    assert "The playbooks read no installed analyzer" in result.output
+
+
+_READS_B = _READS_A.replace("results.a.", "results.b.")
+
+
+def test_cache_is_served_when_it_covers_the_selection(invoke, tmp_path: Path) -> None:
+    playbook = _playbook(tmp_path, _READS_A)
+    assert invoke("--playbook", playbook).exit_code == 0
+    result = invoke("--playbook", playbook, "--cache")
+    assert result.exit_code == 0, result.output
+    assert "Using cached report" in result.output
+    assert _ran(result.output) == []
+
+
+def test_cache_from_another_playbook_is_not_served(invoke, tmp_path: Path) -> None:
+    assert invoke("--playbook", _playbook(tmp_path, _READS_A)).exit_code == 0
+    result = invoke("--playbook", _playbook(tmp_path, _READS_B), "--cache")
+    assert result.exit_code == 0, result.output
+    assert "lacks b: analyzing again." in result.output
+    assert _ran(result.output) == ["b"]

@@ -7,13 +7,13 @@ See proposal.md for the problem. The constraints from the code:
 - Selection happens in the driving adapter (`commands/analyze.py`), before the use case. The use case takes a `selected` mapping and does not know where it came from.
 - A rule is JSON Logic over `results.<analyzer>.*` (local ADR 0016, rules in JSON Logic). A rule that reads a missing key is `incomplete`, never `passed`.
 - Analyzers are discovered through entry points (local ADR 0015), so a playbook can name an analyzer that is not installed.
-- A playbook can render Cookiecutter templates, possibly remote. regis cannot know which results they show.
+- A playbook can render remote Cookiecutter templates. regis cannot know which results they show.
 
 ## Decisions
 
 ### D1. Derive the selection only from an explicit `--playbook`
 
-A bare `regis analyze <image>` is how a person explores an image: the HTML report shows every analyzer. Passing `--playbook` states what is judged, so that is where the selection applies.
+A bare run is how a person explores an image: the HTML report shows every analyzer. Passing `--playbook` states what is judged, so the selection applies there.
 
 *Alternative rejected:* following the built-in default playbook on a bare run. It would remove five sections from every report that people read today.
 
@@ -27,12 +27,18 @@ A bare `regis analyze <image>` is how a person explores an image: the HTML repor
 
 `analyzers_read_by(playbooks, criteria)` takes loaded playbooks and the criterion templates of the discovered analyzers, and returns names. It does no input or output. The adapter loads the playbooks and intersects the names with the discovered analyzers.
 
-The playbooks are then loaded a second time by the evaluation. For a remote playbook this is a second download. Should the two copies differ, a rule reads an analyzer that did not run and is `incomplete`: the verdict cannot improve.
+The evaluation loads the playbooks a second time. Should the two copies of a remote playbook differ, a rule reads an analyzer that did not run and is `incomplete`: the verdict cannot improve.
 
 ### D4. `metadata` always runs
 
 It reads no image, costs nothing, and carries the exit 3 contract of a malformed call.
 
+### D5. A cached report must cover the selection
+
+The cache is keyed by digest alone. A report cached under one playbook would leave the rules of another `incomplete`, without a word. So a cached report is a hit only when it holds every analyzer the playbooks select.
+
 ## Risks
+
+- An expression that reads `results` as a whole, without naming an analyzer, selects nothing. Mitigation: `spec.analyzers`.
 
 - A caller that reads `results.<name>` outside regis loses it. Mitigation: `spec.analyzers`, `--analyzer`, the progress line, and a breaking-change note in the release.

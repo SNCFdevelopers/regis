@@ -9,6 +9,8 @@
 
 - [x] 2.1 Wire the selection in `regis analyze` when `--playbook` is given without `--analyzer`, keep `metadata`, apply `--skip`, and name the analyzers left out; verify each scenario of the spec with CLI tests
 
+- [x] 2.2 Serve a cached report only when it covers the selection, and say which analyzers are missing; verify with a cache hit under the same playbook and a miss under another
+
 ## 3. Documentation (S)
 
 - [x] 3.1 Document the selection in `docs/usage/custom-playbook.md` and `docs/reference/cli.md`, regenerate `docs/reference`; verify with the lint task
