@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Mapping, Sequence
+from datetime import date, datetime, timezone
 from typing import Any
 
 import requests
@@ -166,6 +167,23 @@ def _declared(
     return None, None
 
 
+def _is_eol(eol_value: Any, today: date) -> bool | None:
+    """Whether a cycle's ``eol`` field means end-of-life on *today*.
+
+    endoflife.date gives ``false``, ``true`` or the end-of-life date: a date is
+    end-of-life only once it has passed. A string that is not a date keeps the
+    cautious reading (end-of-life); ``None`` when the field is absent.
+    """
+    if eol_value is None:
+        return None
+    if isinstance(eol_value, str):
+        try:
+            return date.fromisoformat(eol_value) <= today
+        except ValueError:
+            return True
+    return bool(eol_value)
+
+
 class EndOfLifeAnalyzer(BaseAnalyzer):
     """Check end-of-life status for the image product via endoflife.date."""
 
@@ -240,9 +258,10 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
                 "eol_cycles_count": None,
             }
 
-        # Count active vs EOL cycles.
-        active = [c for c in cycles if c.get("eol") is False]
-        eol = [c for c in cycles if c.get("eol") not in (False, None)]
+        # Count active vs EOL cycles, as of today (a future EOL date is active).
+        today = datetime.now(timezone.utc).date()
+        active = [c for c in cycles if _is_eol(c.get("eol"), today) is False]
+        eol = [c for c in cycles if _is_eol(c.get("eol"), today)]
 
         # Match the declared or guessed version to a cycle.
         matched = _match_cycle(version, cycles) if version else None
@@ -252,12 +271,7 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
 
         if matched:
             eol_value = matched.get("eol")
-            if eol_value is False:
-                is_eol = False
-            elif isinstance(eol_value, str):
-                is_eol = True  # Has an EOL date → already EOL.
-            else:
-                is_eol = bool(eol_value)
+            is_eol = _is_eol(eol_value, today)
 
             matched_info = {
                 "cycle": str(matched.get("cycle", "")),

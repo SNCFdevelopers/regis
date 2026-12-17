@@ -1,5 +1,7 @@
 """Tests for the end-of-life analyzer."""
 
+from datetime import date
+
 from unittest.mock import MagicMock, patch
 
 import requests
@@ -9,6 +11,7 @@ from regis.core.domain.analyzers.endoflife import (
     _extract_version,
     _fetch_cycles,
     _image_to_product,
+    _is_eol,
     _match_cycle,
 )
 from regis.core.domain.context import AnalysisContext
@@ -244,6 +247,44 @@ class TestEndOfLifeAnalyzer:
         analyzer.validate(report)
 
         assert report["matched_cycle"]["lts"] == "2024-10-29"
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_future_eol_date_is_not_eol_yet(self, mock_fetch):
+        """An EOL date still ahead is a supported cycle; a passed one is EOL."""
+        mock_fetch.return_value = [
+            {"cycle": "24", "eol": "2999-04-30"},
+            {"cycle": "22", "eol": "2999-04-30"},
+            {"cycle": "18", "eol": "2025-04-30"},
+            {"cycle": "16", "eol": True},
+        ]
+        analyzer = EndOfLifeAnalyzer()
+        report = analyzer.analyze(_eol_ctx(repository="library/node", tag="22-slim"))
+        analyzer.validate(report)
+
+        assert report["is_eol"] is False
+        assert report["matched_cycle"]["eol"] == "2999-04-30"
+        assert report["active_cycles_count"] == 2
+        assert report["eol_cycles_count"] == 2
+
+        report = analyzer.analyze(_eol_ctx(repository="library/node", tag="18"))
+        assert report["is_eol"] is True
+
+
+class TestIsEol:
+    """The eol field of a cycle, read on a given day."""
+
+    TODAY = date(2026, 12, 17)
+
+    def test_values(self):
+        assert _is_eol(False, self.TODAY) is False
+        assert _is_eol(True, self.TODAY) is True
+        assert _is_eol(None, self.TODAY) is None
+        assert _is_eol("2027-04-30", self.TODAY) is False
+        assert _is_eol("2026-12-17", self.TODAY) is True
+        assert _is_eol("2025-04-30", self.TODAY) is True
+
+    def test_a_string_that_is_not_a_date_stays_eol(self):
+        assert _is_eol("soon", self.TODAY) is True
 
 
 # ---------------------------------------------------------------------------
