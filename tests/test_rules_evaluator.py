@@ -4,6 +4,7 @@ import warnings
 
 import pytest
 
+from regis.core.domain.rules.breach import breached_slugs
 from regis.core.domain.rules.evaluator import (
     _interpolate_string,
     evaluate_rules,
@@ -153,7 +154,7 @@ def test_evaluate_rules():
 def test_evaluate_rule_params():
     report = {
         "request": {"registry": "docker.io", "analyzers": ["freshness"]},
-        "results": {"freshness": {"age_days": 15}},
+        "results": {"freshness": {"age_days": 15, "reproducible_build": False}},
     }
 
     # 1. Declare the age criterion; template default max_days is 30. Age is 15 -> Pass.
@@ -687,3 +688,100 @@ def test_evaluate_rules_returns_ruleset_hash():
     }
     res = evaluate_rules(report, rules_def)
     assert res["ruleset_hash"].startswith("sha256:")
+
+
+def _every_shipped_criterion() -> list[dict]:
+    """Every criterion regis ships, declared and enabled, one rule each."""
+    return [
+        {
+            "provider": t["provider"],
+            "criterion": t["slug"],
+            "slug": f"{t['provider']}-{t['slug']}",
+            "enable": True,
+        }
+        for t in get_criterion_templates(_analyzer_names())
+    ]
+
+
+def _analyzer_names() -> list[str]:
+    from regis.core.domain.analyzers.discovery import discover_analyzers
+
+    analyzers = discover_analyzers()
+    return sorted(analyzers if isinstance(analyzers, dict) else analyzers)
+
+
+@pytest.mark.parametrize(
+    "results",
+    [
+        pytest.param({}, id="no-result"),
+        pytest.param(
+            {
+                name: {"analyzer": name, "error": {"type": "timeout", "message": "x"}}
+                for name in _analyzer_names()
+            },
+            id="error-stub",
+        ),
+    ],
+)
+def test_no_shipped_criterion_passes_without_its_data(results):
+    """#980: a rule that read missing data is never passed.
+
+    Negated conditions (license-blocklist, env-blacklist, platforms-blacklist)
+    are true on an absent value; the evaluator must not let them through, or
+    ``--fail`` exits 0 when an analyzer failed or did not run.
+    """
+    declared = _every_shipped_criterion()
+    report = {"request": {"analyzers": _analyzer_names()}, "results": results}
+
+    out = evaluate_rules(report, {"rules": declared})
+
+    assert len(out["rules"]) == len(declared)
+    passed = [r["slug"] for r in out["rules"] if r["passed"]]
+    assert passed == []
+    assert all(r["status"] == "incomplete" for r in out["rules"])
+
+
+def test_negated_criteria_fail_when_their_analyzer_failed():
+    """The reproduction of #980: error stubs for sbom and oci."""
+    stub = {"error": {"type": "timeout", "message": "tool timed out"}}
+    report = {
+        "request": {
+            "registry": "docker.io",
+            "tag": "1.0",
+            "analyzers": ["sbom", "oci"],
+        },
+        "results": {
+            "sbom": {"analyzer": "sbom", **stub},
+            "oci": {"analyzer": "oci", **stub},
+        },
+    }
+    rules = {
+        "rules": [
+            {
+                "provider": "sbom",
+                "criterion": "license-blocklist",
+                "slug": "license-blocklist",
+                "options": {"blocklist": ["GPL-3.0-only"]},
+            },
+            {"provider": "oci", "criterion": "env-blacklist", "slug": "env-blacklist"},
+            {
+                "provider": "oci",
+                "criterion": "platforms-blacklist",
+                "slug": "platforms-blacklist",
+                "options": {"platforms": ["linux/386"]},
+            },
+        ]
+    }
+
+    out = evaluate_rules(report, rules)
+
+    by_slug = {r["slug"]: r for r in out["rules"]}
+    for slug in ("license-blocklist", "env-blacklist", "platforms-blacklist"):
+        assert by_slug[slug]["passed"] is False, slug
+        assert by_slug[slug]["status"] == "incomplete", slug
+    assert out["rules"] and not any(r["passed"] for r in out["rules"])
+    # --fail critical now refuses the image.
+    assert set(breached_slugs(out["rules"], "critical")) == {
+        "license-blocklist",
+        "env-blacklist",
+    }

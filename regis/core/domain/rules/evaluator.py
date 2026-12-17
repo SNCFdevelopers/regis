@@ -548,6 +548,13 @@ def evaluate_rules(
             )
             passed = False
 
+        # A rule that read missing data never passes, whatever its condition
+        # returned: a negated condition (``not in blocklist``) is true on an
+        # absent value, so an analyzer that failed or did not run would let
+        # the rule through and ``--fail`` exit 0 (#980, generalises #903).
+        if tracker.missing_accessed:
+            passed = False
+
         status = (
             "incomplete"
             if tracker.missing_accessed
