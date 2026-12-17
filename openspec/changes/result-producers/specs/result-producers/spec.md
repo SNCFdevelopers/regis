@@ -43,7 +43,7 @@ An analyzer whose result is an error stub SHALL keep its entry, so that a reader
 - **THEN** `producers.sbom` holds `tool` and `depends_on`
 
 ### Requirement: Rerunning one analyzer refreshes its entry
-`regis analyze --rerun NAME` SHALL replace the entry of that analyzer and leave the others as they are.
+`regis analyze --rerun NAME` SHALL replace the entry of that analyzer and leave the others as they are. It SHALL add no `producers` object to a report that has none.
 
 #### Scenario: A rerun of one analyzer
 - **WHEN** a report holds entries for `oci` and `cve`, and `cve` is rerun

@@ -715,8 +715,11 @@ def analyze(
             producer = use_case.producer_of(all_analyzers[rerun], result)
 
         existing_report.setdefault("results", {})[rerun] = result
-        # The rerun result has a producer of its own; the others keep theirs.
-        existing_report.setdefault("producers", {})[rerun] = producer
+        # The rerun result has a producer of its own; the others keep theirs. A
+        # report written before producers existed gets none: one entry alone
+        # would read as if the other results had no producer to name.
+        if isinstance(existing_report.get("producers"), dict):
+            existing_report["producers"][rerun] = producer
         if metadata_dict:
             if merge_meta and existing_report.get("metadata"):
                 metadata_dict = {**existing_report["metadata"], **metadata_dict}

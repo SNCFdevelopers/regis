@@ -32,7 +32,8 @@ The report gains a top-level `producers` object, with one entry per key of
 
 An analyzer that failed keeps its entry: the entry says what was attempted.
 `regis analyze --rerun NAME` refreshes the entry of `NAME` and leaves the
-others as they were.
+others as they were. A report written by an older regis has no `producers`
+object, and a rerun does not add one.
 
 An analyzer plugin that declares nothing gets `depends_on: time`, the cautious
 value. A plugin declares its own with two class attributes, `tool` and

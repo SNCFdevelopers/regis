@@ -44,7 +44,8 @@ class SecretsAnalyzer(BaseAnalyzer):
     name = "secrets"
     schema_file = "analyzer/secrets.schema.json"
     tool = "trufflehog"
-    depends_on = "image"
+    # The scanner checks each credential it finds against its live service.
+    depends_on = "time"
 
     @classmethod
     def default_criteria(cls) -> list[dict[str, Any]]:

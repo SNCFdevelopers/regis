@@ -69,7 +69,7 @@ def _analyzer(name: str, result: dict | None = None, **declared: Any) -> type:
 _EXPECTED = {
     "cve": ("grype", "database"),
     "sbom": ("syft", "image"),
-    "secrets": ("trufflehog", "image"),
+    "secrets": ("trufflehog", "time"),
     "dockle": ("dockle", "image"),
     "hadolint": ("hadolint", "image"),
     "size": ("", "image"),

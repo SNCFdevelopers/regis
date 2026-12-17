@@ -22,7 +22,7 @@ An analyzer class declares two attributes: the tool it runs, if any, and what it
 
 | Value | Meaning | Analyzers |
 | --- | --- | --- |
-| `image` | the image content alone | sbom, secrets, dockle, hadolint, size |
+| `image` | the image content alone | sbom, dockle, hadolint, size |
 | `database` | the image and a database | cve |
 | `time` | the date of the run, or a remote state | freshness, popularity, scorecarddev, endoflife, versioning, oci, provenance, document |
 | `call` | what the caller passed | metadata |
