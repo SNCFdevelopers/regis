@@ -56,8 +56,17 @@
     "spec": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Playbook body: rules, tiers, badges, presentation, links.",
+      "description": "Playbook body: rules, tiers, badges, presentation, links, analyzers.",
       "properties": {
+        "analyzers": {
+          "type": "array",
+          "description": "Analyzers to run although no rule reads them, for results that only a template shows. `regis analyze --playbook` runs the analyzers its rules and expressions read, plus these.",
+          "items": {
+            "type": "string",
+            "description": "Analyzer name, as `regis list` prints it (e.g. 'size')."
+          },
+          "uniqueItems": true
+        },
         "links": {
           "type": "array",
           "description": "Optional custom links to display as actions for this playbook.",

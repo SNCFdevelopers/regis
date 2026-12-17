@@ -24,7 +24,7 @@ regis analyze [OPTIONS] URL
 
 _Selection options:_
 
-- `-a, --analyzer NAME`: Run only the specified analyzer(s). Repeatable. Default: all.
+- `-a, --analyzer NAME`: Run only the specified analyzer(s). Repeatable. Default: the analyzers the `--playbook` files read (see [Playbook customisation](../usage/custom-playbook.md#only-the-analyzers-your-playbook-reads-are-run)), or all without `--playbook`.
 - `--skip NAME`: Exclude the specified analyzer(s) from the run. Repeatable. Run `regis list` to see available names.
 - `-p, --playbook PATH`: Path or https:// URL to custom playbook YAML/JSON file(s). Repeatable. Falls back to the built-in default playbook when omitted.
 - `--auth REGISTRY=USER:PASS`: Provide registry credentials. Repeatable.

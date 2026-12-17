@@ -82,6 +82,29 @@ Key concepts:
 regis analyze nginx:latest --playbook my-policy/ --html
 ```
 
+### Only the analyzers your playbook reads are run
+
+With `--playbook`, `regis analyze` runs the analyzers your playbooks read, and leaves the
+others out. The run is shorter, and the report holds only what the verdict rests on.
+
+A playbook reads an analyzer when:
+
+- an enabled rule names it as `provider`;
+- a badge, tier, link, checklist or message refers to `results.<analyzer>`;
+- `spec.analyzers` lists it.
+
+Use `spec.analyzers` for a result that only a template shows:
+
+```yaml
+spec:
+  analyzers: [size, popularity]
+```
+
+The progress output names the analyzers left out. To run exactly the analyzers you
+choose, pass `--analyzer` for each one. Without `--playbook`, every analyzer runs.
+If you used `--playbook` before this change, see the
+[upgrade guide](../upgrade/playbook-driven-analyzer-selection.md).
+
 ## Iterate locally (dry-run)
 
 Iterate on rules without re-analysing the image:

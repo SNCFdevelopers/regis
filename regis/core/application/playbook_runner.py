@@ -10,7 +10,7 @@ must never import ``click``.  The driving CLI adapter in
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -26,12 +26,48 @@ SCHEMAS_BASE_URI = (
 )
 
 
+def _load(pb_path: str) -> dict[str, Any]:
+    """Load one playbook, turning every loading failure into a PlaybookError."""
+    from regis.core.domain.playbook.engine import load_playbook
+    from regis.core.domain.playbook.loader import PlaybookVersionError
+
+    try:
+        return load_playbook(pb_path)
+    except PlaybookVersionError as exc:
+        raise PlaybookError(f"Failed to load playbook '{pb_path}': {exc}") from exc
+    except jsonschema.ValidationError as exc:
+        raise PlaybookError(
+            f"Playbook '{pb_path}' failed schema validation: {exc.message}"
+        ) from exc
+    except OSError as exc:
+        raise PlaybookError(f"Failed to read playbook '{pb_path}': {exc}") from exc
+
+
+def default_playbook_paths() -> tuple[str, ...]:
+    """Return the path of the built-in playbook, evaluated when none is given."""
+    default_pb = resources.files("regis") / "playbooks" / "default"
+    return (str(default_pb),) if default_pb.is_dir() else ()
+
+
+def load_playbooks(playbook_paths: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+    """Load the given playbooks once, keyed by the path they were given as.
+
+    Pass the result to :func:`run_playbooks` as ``preloaded`` so that what was
+    read to prepare a run is what the run evaluates, without a second download.
+
+    Raises:
+        PlaybookError: When a playbook cannot be loaded or fails validation.
+    """
+    return {path: _load(path) for path in playbook_paths}
+
+
 def run_playbooks(
     playbook_paths: tuple[str, ...],
     analysis_report: dict[str, Any],
     *,
     show_rules: bool = False,
     on_progress: Callable[[str], None] | None = None,
+    preloaded: Mapping[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Load and evaluate playbooks, returning the merged final report dict.
 
@@ -43,6 +79,8 @@ def run_playbooks(
         on_progress: Optional callback invoked with a progress message string
             for each notable step (playbook load, score summary, rule listing).
             Replaces click echoes — callers provide their own sink.
+        preloaded: Playbooks already loaded by :func:`load_playbooks`, by path.
+            A path found there is not loaded again.
 
     Returns:
         A copy of ``analysis_report`` merged with ``playbooks``, ``playbook``,
@@ -52,35 +90,23 @@ def run_playbooks(
         PlaybookError: When a playbook cannot be loaded, fails schema
             validation, or the path does not exist.
     """
-    from regis.core.domain.playbook.engine import evaluate, load_playbook
-    from regis.core.domain.playbook.loader import PlaybookVersionError, remote_url
+    from regis.core.domain.playbook.engine import evaluate
+    from regis.core.domain.playbook.loader import remote_url
 
     def _progress(msg: str) -> None:
         if on_progress is not None:
             on_progress(msg)
 
-    resolved_paths: tuple[str, ...] = playbook_paths
-    if not resolved_paths:
-        default_pb = resources.files("regis") / "playbooks" / "default"
-        if default_pb.is_dir():
-            resolved_paths = (str(default_pb),)
+    resolved_paths = playbook_paths or default_playbook_paths()
 
     playbook_results: list[dict[str, Any]] = []
 
     for pb_path in resolved_paths:
-        action = "Downloading" if remote_url(pb_path) else "Evaluating"
+        loaded = (preloaded or {}).get(pb_path)
+        action = "Downloading" if remote_url(pb_path) and not loaded else "Evaluating"
         _progress(f"  {action} playbook: {pb_path}...")
 
-        try:
-            pb_def = load_playbook(pb_path)
-        except PlaybookVersionError as exc:
-            raise PlaybookError(f"Failed to load playbook '{pb_path}': {exc}") from exc
-        except jsonschema.ValidationError as exc:
-            raise PlaybookError(
-                f"Playbook '{pb_path}' failed schema validation: {exc.message}"
-            ) from exc
-        except OSError as exc:
-            raise PlaybookError(f"Failed to read playbook '{pb_path}': {exc}") from exc
+        pb_def = loaded or _load(pb_path)
 
         pb_result = evaluate(pb_def, analysis_report, source_name=Path(pb_path).stem)
         playbook_results.append(pb_result)
