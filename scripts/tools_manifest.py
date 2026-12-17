@@ -67,14 +67,16 @@ def sync(mise_toml: dict, mise_lock: dict, manifest: dict) -> list[str]:
         if key is None:
             errors.append(f"{name}: no tool in mise.toml has bin = {name!r}")
             continue
+        # mise writes one entry per platform when asset_pattern differs by platform.
         entries = locked.get(key) or []
-        if len(entries) != 1:
+        versions = {e["version"] for e in entries}
+        if len(versions) != 1:
             errors.append(
-                f"{name}: mise.lock holds {len(entries)} versions of {key}, expected 1"
+                f"{name}: mise.lock holds {len(versions)} versions of {key}, expected 1"
             )
             continue
-        entry = entries[0]
-        version = entry["version"]
+        entry = {k: v for e in entries for k, v in e.items()}
+        version = versions.pop()
         shas: dict[str, str] = {}
         for platform, arch in PLATFORMS.items():
             pinned = entry.get(f"platforms.{platform}")

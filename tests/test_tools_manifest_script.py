@@ -70,6 +70,24 @@ def test_sync_copies_version_and_checksums(script) -> None:
     assert tool["sha256"] == {"amd64": "a" * 64, "arm64": "b" * 64}
 
 
+def test_sync_merges_the_per_platform_entries_mise_writes(script) -> None:
+    lock = _lock()
+    entry = lock["tools"]["github:x/dockle"][0]
+    arm64 = {
+        "version": "2.0.0",
+        "platforms.linux-arm64": entry.pop("platforms.linux-arm64"),
+    }
+    lock["tools"]["github:x/dockle"].append(arm64)
+    manifest = _manifest()
+    assert script.sync(MISE_TOML, lock, manifest) == []
+    assert manifest["tools"]["dockle"]["sha256"] == {
+        "amd64": "a" * 64,
+        "arm64": "b" * 64,
+    }
+    arm64["version"] = "3.0.0"
+    assert "2 versions" in script.sync(MISE_TOML, lock, _manifest())[0]
+
+
 def test_sync_refuses_a_url_the_template_does_not_render(script) -> None:
     manifest = _manifest()
     errors = script.sync(MISE_TOML, _lock(amd64_url="https://e.x/other"), manifest)

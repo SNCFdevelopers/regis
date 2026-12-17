@@ -1,7 +1,7 @@
 schema_version: 1
 tools:
   grype:
-    version: 0.112.0
+    version: 0.122.1
     url_template: "https://github.com/anchore/grype/releases/download/v{version}/grype_{version}_linux_{arch}.tar.gz"
     archive: tar.gz
     member: grype
@@ -9,11 +9,11 @@ tools:
       issuer: https://token.actions.githubusercontent.com
       identity_regex: ^https://github.com/anchore/grype/.+
     sha256:
-      amd64: d515f53bd5ee4930e144c6ea14a2659084763c336a1833b723db0b05080fcaf5
-      arm64: f74a68dcaefe1fdc0f2c0f25fe1a474c4104024730ebf6a238d0e189632dd3a5
+      amd64: f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538
+      arm64: 819e5be3d9516432fedb7b6b56df7306c3a16607606dfc05826eefbb00e471da
 
   syft:
-    version: 1.44.0
+    version: 1.57.2
     url_template: "https://github.com/anchore/syft/releases/download/v{version}/syft_{version}_linux_{arch}.tar.gz"
     archive: tar.gz
     member: syft
@@ -21,8 +21,8 @@ tools:
       issuer: https://token.actions.githubusercontent.com
       identity_regex: ^https://github.com/anchore/syft/.+
     sha256:
-      amd64: 23d4e25a32026ab27351c3c044a40bcc51311c00b8bb990aa204bec4b0bb19cd
-      arm64: ce828dc43bc44271f77c5e3fbc35efce71890cd83ba8dd39d6cfc8e2a031b2f2
+      amd64: ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b
+      arm64: 8efe605309c98798e1ee0cffdcf8c05ca26819b4cd44c0b03650f1e963e9bdb6
 
   trufflehog:
     version: 3.95.3
@@ -33,8 +33,8 @@ tools:
       issuer: https://token.actions.githubusercontent.com
       identity_regex: ^https://github.com/trufflesecurity/trufflehog/.+
     sha256:
-      amd64: 5979fee05660b7c0e75000bcbc147212f516f51bb6869dfde09740df5c4121eb
-      arm64: be1ed8580be050dd0a7be5615ca5361e82478ba0843b9ca2204c74a694f43a90
+      amd64: 5d836eae522540a32ca0f1a1e00efd4c3153a52462466a4b4008fac1e6c1a548
+      arm64: 8e205da06172db049129101d475dc4f7f43904d315384e4e32b9c5009cac27c8
 
   regctl:
     version: 0.11.5
@@ -55,8 +55,8 @@ tools:
       arm64: ARM64
     cosign: null
     sha256:
-      amd64: 28d20c2f148781f7320802624a0decc46826f19cdd1d6756893a85042a2ab68e
-      arm64: 2f035cf78cdd8c5ecca06c53a25551bb8dd8698f7774adcfb2fd2f8b45300a14
+      amd64: 8bfc9183d1d3d67800edb45bea4bb63ddf1d28bec5f89944075a07007d79caad
+      arm64: 14c2fbcd675afaa0f1717e97ab71eee178dabdef676066189f49bad0f53b8762
 
   hadolint:
     version: 2.12.0
