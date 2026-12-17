@@ -9,6 +9,7 @@ from click.testing import CliRunner
 
 from regis.core.model.report import REPORT_SCHEMA_VERSION
 from regis.adapters.driving.cli.cli import main
+from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.context import AnalysisContext
 
 
@@ -479,12 +480,20 @@ class TestAnalyzeCacheAndFail:
             cache_dir.mkdir(parents=True)
             (cache_dir / "report.json").write_text(json.dumps(cached_report))
 
-            result = runner.invoke(
-                main, ["analyze", "nginx:latest", "--cache", "--evaluate", "--fail"]
-            )
+            # No installed analyzer is read by the default playbook here, so the
+            # cached report covers what it judges and counts as a hit.
+            with patch(
+                "regis.adapters.driving.cli.commands.analyze._discover_analyzers",
+                return_value={"dummy": BaseAnalyzer},
+            ):
+                result = runner.invoke(
+                    main,
+                    ["analyze", "nginx:latest", "--cache", "--evaluate", "--fail"],
+                )
 
         assert result.exit_code == 1
         assert "rule breaches" in result.output
+        assert "Using cached report" in result.output
 
     @patch("regis.adapters.driving.cli.commands.analyze.RegistryClient")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")

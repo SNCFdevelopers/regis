@@ -101,3 +101,40 @@ def test_default_playbook_reads_eight_analyzers() -> None:
         "scorecarddev",
         "secrets",
     }
+
+
+def test_disabled_entry_merged_with_an_enabled_one_counts() -> None:
+    """The evaluator merges entries that share a (provider, slug) into one rule."""
+    playbook = _playbook(
+        rules=[
+            {
+                "provider": "sbom",
+                "criterion": "license-blocklist",
+                "slug": "no-gpl",
+                "enable": False,
+            },
+            {"slug": "sbom.no-gpl", "enable": True},
+        ]
+    )
+    criteria = {
+        "sbom": [{"slug": "license-blocklist", "condition": {"var": "results.oci.x"}}]
+    }
+    assert analyzers_read_by([playbook], criteria) == {"sbom", "oci"}
+
+
+def test_dotted_slug_names_its_provider() -> None:
+    playbook = _playbook(rules=[{"slug": "cve.cve-count", "level": "warning"}])
+    assert analyzers_read_by([playbook]) == {"cve"}
+
+
+def test_rule_without_any_identifier_reads_nothing() -> None:
+    assert analyzers_read_by([_playbook(rules=[{"level": "info"}])]) == set()
+
+
+def test_slug_without_provider_reads_nothing() -> None:
+    assert analyzers_read_by([_playbook(rules=[{"slug": "standalone"}])]) == set()
+
+
+def test_provider_with_slug_only_is_read() -> None:
+    playbook = _playbook(rules=[{"provider": "oci", "slug": "no-root"}])
+    assert analyzers_read_by([playbook]) == {"oci"}

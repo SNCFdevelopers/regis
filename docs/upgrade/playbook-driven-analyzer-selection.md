@@ -11,8 +11,9 @@ analyzer, whatever the playbook judged.
   badge, tier, link, checklist or message refers to `results.<analyzer>`, or when the
   new `spec.analyzers` field lists it.
 - `metadata` always runs, so a malformed `--meta` still exits 3.
-- With `--cache`, a cached report is served only when it holds every analyzer the
-  playbooks read. Otherwise the image is analyzed again.
+- With `--cache`, a cached report is served only when it holds every analyzer read by
+  the playbooks that judge it, the built-in one with `--evaluate`. Otherwise the image
+  is analyzed again.
 - The progress output names the analyzers left out.
 
 Nothing changes without `--playbook`, with `--analyzer`, or for `regis evaluate`.

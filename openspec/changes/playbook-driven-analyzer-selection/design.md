@@ -33,9 +33,13 @@ The adapter loads each playbook once and hands the same copy to the evaluation. 
 
 It reads no image, costs nothing, and carries the exit 3 contract of a malformed call.
 
-### D5. A cached report must cover the selection
+### D5. A cached report must cover what judges it
 
-The cache is keyed by digest alone. A report cached under one playbook would leave the rules of another `incomplete`, without a word. So a cached report is a hit only when it holds every analyzer the playbooks select.
+The cache is keyed by digest alone. A report cached under one playbook would leave the rules of another `incomplete`, without a word. So a cached report is a hit only when it holds every analyzer read by the playbooks about to evaluate it, the built-in one included.
+
+### D6. The selection follows the evaluator, on the generous side
+
+The evaluator merges rule entries that share a provider and slug. The selection counts a disabled entry as soon as an enabled one shares its key. It can run more than the evaluator reads, never less.
 
 ## Risks
 

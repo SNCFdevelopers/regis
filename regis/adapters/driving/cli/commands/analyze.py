@@ -195,6 +195,22 @@ def _read_by_playbooks(
     return {name: cls for name, cls in all_analyzers.items() if name in read}
 
 
+def _read_by_default_playbook(
+    analyzers: Mapping[str, type[BaseAnalyzer]],
+) -> dict[str, type[BaseAnalyzer]]:
+    """Keep the analyzers the built-in playbook reads, for a run that names none."""
+    from regis.core.application.playbook_runner import default_playbook_paths
+    from regis.core.domain.playbook.selection import analyzers_read_by
+
+    try:
+        default = _load_playbooks(default_playbook_paths())
+    except PlaybookError as exc:
+        raise click.ClickException(str(exc)) from exc
+    criteria = {name: cls.default_criteria() for name, cls in analyzers.items()}
+    read = analyzers_read_by(default.values(), criteria)
+    return {name: cls for name, cls in analyzers.items() if name in read}
+
+
 def _select_analyzers(
     analyzer_names: tuple[str, ...],
     skip_analyzers: tuple[str, ...],
@@ -771,10 +787,15 @@ def analyze(
     except PlaybookError as exc:
         raise click.ClickException(str(exc)) from exc
     selected = _select_analyzers(analyzer_names, skip_analyzers, playbooks, quiet=quiet)
-    # A report cached under another playbook may lack what these playbooks read.
-    # Serving it would leave their rules incomplete, so it only counts as a hit
-    # when it covers the selection.
-    derived_from_playbooks = bool(playbook_paths) and not analyzer_names
+    # The cache is keyed by digest alone. A report cached under another playbook, or
+    # with fewer analyzers, may lack what the playbooks about to judge it read. It
+    # only counts as a hit when it covers them.
+    to_cover: Mapping[str, type[BaseAnalyzer]] = {}
+    if cache and not analyzer_names:
+        if playbook_paths:
+            to_cover = selected
+        elif evaluate:
+            to_cover = _read_by_default_playbook(selected)
 
     final_report: dict[str, Any] | None = None
     if cache:
@@ -793,11 +814,7 @@ def analyze(
 
             if cache_path.exists():
                 cached = json.loads(cache_path.read_text(encoding="utf-8"))
-                missing = (
-                    _missing_from_cache(cached, selected)
-                    if derived_from_playbooks
-                    else []
-                )
+                missing = _missing_from_cache(cached, to_cover)
                 if missing:
                     _info(
                         f"  Cached report at {cache_path} lacks "

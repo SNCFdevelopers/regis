@@ -43,6 +43,12 @@ def _load(pb_path: str) -> dict[str, Any]:
         raise PlaybookError(f"Failed to read playbook '{pb_path}': {exc}") from exc
 
 
+def default_playbook_paths() -> tuple[str, ...]:
+    """Return the path of the built-in playbook, evaluated when none is given."""
+    default_pb = resources.files("regis") / "playbooks" / "default"
+    return (str(default_pb),) if default_pb.is_dir() else ()
+
+
 def load_playbooks(playbook_paths: tuple[str, ...]) -> dict[str, dict[str, Any]]:
     """Load the given playbooks once, keyed by the path they were given as.
 
@@ -91,11 +97,7 @@ def run_playbooks(
         if on_progress is not None:
             on_progress(msg)
 
-    resolved_paths: tuple[str, ...] = playbook_paths
-    if not resolved_paths:
-        default_pb = resources.files("regis") / "playbooks" / "default"
-        if default_pb.is_dir():
-            resolved_paths = (str(default_pb),)
+    resolved_paths = playbook_paths or default_playbook_paths()
 
     playbook_results: list[dict[str, Any]] = []
 

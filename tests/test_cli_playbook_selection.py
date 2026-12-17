@@ -206,3 +206,28 @@ def test_playbook_is_loaded_once(invoke, tmp_path: Path) -> None:
         result = invoke("--playbook", _playbook(tmp_path, _READS_A))
     assert result.exit_code == 0, result.output
     assert load.call_count == 1
+
+
+def test_partial_cache_is_not_served_to_the_default_playbook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A report cached under a small playbook lacks what the default one reads."""
+    with (
+        patch(f"{_PATCH}.RegistryClient") as client,
+        patch(f"{_PATCH}._discover_analyzers") as discover,
+    ):
+        discover.return_value = {"a": _dummy("a"), "oci": _dummy("oci")}
+        client.return_value.get_digest.return_value = None
+        monkeypatch.chdir(tmp_path)
+        small = _playbook(tmp_path, _READS_A)
+        first = CliRunner().invoke(main, ["analyze", "nginx:latest", "-p", small])
+        assert _ran(first.output) == ["a"]
+
+        unjudged = CliRunner().invoke(main, ["analyze", "nginx:latest", "--cache"])
+        judged = CliRunner().invoke(
+            main, ["analyze", "nginx:latest", "--cache", "--evaluate"]
+        )
+    # Without a playbook to evaluate, the cached report is emitted as it is.
+    assert "Using cached report" in unjudged.output
+    assert "lacks oci: analyzing again." in judged.output
+    assert _ran(judged.output) == ["a", "oci"]
