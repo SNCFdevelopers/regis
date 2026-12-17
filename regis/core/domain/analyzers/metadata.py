@@ -51,6 +51,23 @@ def _collect_leaf_paths(schema: dict[str, Any], prefix: str = "") -> dict[str, A
     return paths
 
 
+def _analyzer_input_schemas() -> list[dict[str, Any]]:
+    """Collect the input schemas the registered analyzers declare (``meta_schema``)."""
+    from regis.core.domain.analyzers.discovery import discover_analyzers
+
+    schemas: list[dict[str, Any]] = []
+    for name, cls in sorted(discover_analyzers().items()):
+        try:
+            schema = cls.meta_schema()
+        except (OSError, ValueError) as exc:
+            raise AnalyzerError(
+                f"Could not load the input schema of analyzer '{name}': {exc}"
+            ) from exc
+        if schema is not None:
+            schemas.append(schema)
+    return schemas
+
+
 class MetadataAnalyzer(BaseAnalyzer):
     """Validate user-supplied metadata against the well-known schema and any extending schemas.
 
@@ -170,6 +187,10 @@ class MetadataAnalyzer(BaseAnalyzer):
         """Build the ``allOf`` schema and the list of sources beyond the well-known one."""
         combined: dict[str, Any] = {"allOf": [self._load_well_known_schema()]}
         sources: list[str] = []
+
+        # The inputs analyzers declare (analyzers.<name>.<field>) belong to regis, as
+        # the well-known fields do: they are always in force, not a listed source.
+        combined["allOf"].extend(_analyzer_input_schemas())
 
         for path in self._meta_schema_paths:
             try:

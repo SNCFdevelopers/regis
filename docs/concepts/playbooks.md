@@ -304,6 +304,28 @@ Regis ships with a base schema defining standard CI metadata fields:
 
 These fields are always recognized — no schema required to use them.
 
+### Analyzer inputs
+
+Some analyzers guess what the image does not say. An analyzer that accepts a correction declares
+its fields under `analyzers.<analyzer>`, in a schema it ships (`meta_schema_file`). Regis
+validates them like the well-known fields, always:
+
+| Field                         | Type     | Description                                                        |
+| ----------------------------- | -------- | ------------------------------------------------------------------ |
+| `analyzers.endoflife.product` | `string` | endoflife.date product slug, e.g. `nodejs`                         |
+| `analyzers.endoflife.version` | `string` | Release cycle matched against the product's cycles, e.g. `22`      |
+
+The producer of an image can declare the same fields with a label, `io.regis.<analyzer>.<field>`.
+`--meta` wins over the label, and the label over the guess. The analyzer reports where each value
+comes from (`product_source`: `meta`, `label` or `guess`). A label can lie: the
+[`product-not-self-declared`](../reference/rules/endoflife/product-not-self-declared.md)
+criterion flags a product named by the image's own label.
+
+```bash
+regis analyze ghcr.io/acme/api:2.4.1 \
+  --meta analyzers.endoflife.product=nodejs --meta analyzers.endoflife.version=22
+```
+
 ### Extending the schema
 
 To declare project-specific required or optional fields, create a `meta.schema.json` inside the bundle that extends the well-known base via JSON Schema `allOf`:

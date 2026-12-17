@@ -16,11 +16,16 @@ from regis.core.model.image_reference import ImageReference
 from tests.fakes import FakeImageInspector, FakeToolRunner
 
 
-def _eol_ctx(*, repository="library/nginx", tag="latest"):
+def _eol_ctx(*, repository="library/nginx", tag="latest", metadata=None, labels=None):
+    inspector = FakeImageInspector(
+        manifest={"config": {"digest": "sha256:cfg"}},
+        blob={"config": {"Labels": labels or {}}},
+    )
     return AnalysisContext(
         image=ImageReference(registry="docker.io", repository=repository, tag=tag),
-        inspector=FakeImageInspector(),
+        inspector=inspector,
         tools=FakeToolRunner(),
+        metadata=metadata or {},
     )
 
 
@@ -271,3 +276,129 @@ class TestFetchCycles:
         result = _fetch_cycles("someproduct")
 
         assert result is None
+
+
+class TestDeclaredInputs:
+    """--meta analyzers.endoflife.* (operator) over io.regis.endoflife.* (producer) over the guess."""
+
+    CYCLES = [
+        {
+            "cycle": "22",
+            "releaseDate": "2024-04-24",
+            "eol": "2027-04-30",
+            "latest": "22.12.0",
+        },
+        {
+            "cycle": "18",
+            "releaseDate": "2022-04-19",
+            "eol": "2025-04-30",
+            "latest": "18.20.8",
+        },
+    ]
+
+    def _run(self, mock_fetch, **kwargs):
+        mock_fetch.return_value = self.CYCLES
+        analyzer = EndOfLifeAnalyzer()
+        report = analyzer.analyze(_eol_ctx(**kwargs))
+        analyzer.validate(report)
+        return report
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_guess_is_reported_as_such(self, mock_fetch):
+        report = self._run(mock_fetch, repository="library/node", tag="22-alpine")
+        assert (report["product"], report["product_source"]) == ("nodejs", "guess")
+        assert (report["version"], report["version_source"]) == ("22", "guess")
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_no_version_at_all(self, mock_fetch):
+        report = self._run(mock_fetch, repository="library/node", tag="latest")
+        assert (report["version"], report["version_source"]) == (None, None)
+        assert report["matched_cycle"] is None
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_meta_names_what_the_image_name_hides(self, mock_fetch):
+        meta = {"analyzers": {"endoflife": {"product": "nodejs", "version": "18"}}}
+        report = self._run(
+            mock_fetch, repository="myorg/api", tag="2.4.1", metadata=meta
+        )
+        mock_fetch.assert_called_once_with("nodejs")
+        assert (report["product"], report["product_source"]) == ("nodejs", "meta")
+        assert (report["version"], report["version_source"]) == ("18", "meta")
+        assert report["matched_cycle"]["cycle"] == "18"
+        assert report["is_eol"] is True
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_label_declares_when_meta_is_silent(self, mock_fetch):
+        labels = {
+            "io.regis.endoflife.product": "nodejs",
+            "io.regis.endoflife.version": "22",
+        }
+        report = self._run(
+            mock_fetch, repository="myorg/api", tag="2.4.1", labels=labels
+        )
+        assert (report["product"], report["product_source"]) == ("nodejs", "label")
+        assert (report["version"], report["version_source"]) == ("22", "label")
+        assert report["matched_cycle"]["cycle"] == "22"
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_meta_wins_over_label(self, mock_fetch):
+        meta = {"analyzers": {"endoflife": {"product": "nodejs"}}}
+        labels = {
+            "io.regis.endoflife.product": "python",
+            "io.regis.endoflife.version": "22",
+        }
+        report = self._run(
+            mock_fetch, repository="myorg/api", metadata=meta, labels=labels
+        )
+        assert (report["product"], report["product_source"]) == ("nodejs", "meta")
+        assert (report["version"], report["version_source"]) == ("22", "label")
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_malformed_label_is_ignored(self, mock_fetch):
+        labels = {"io.regis.endoflife.product": "Node JS!"}
+        report = self._run(
+            mock_fetch, repository="library/node", tag="22", labels=labels
+        )
+        assert (report["product"], report["product_source"]) == ("nodejs", "guess")
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_labels_not_read_when_meta_declares_everything(self, mock_fetch):
+        meta = {"analyzers": {"endoflife": {"product": "nodejs", "version": "22"}}}
+        mock_fetch.return_value = self.CYCLES
+        ctx = _eol_ctx(repository="myorg/api", metadata=meta)
+        ctx.inspector.get_manifest = MagicMock(
+            side_effect=AssertionError("labels read")
+        )
+        report = EndOfLifeAnalyzer().analyze(ctx)
+        assert report["product_source"] == "meta"
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_unknown_product_keeps_its_source(self, mock_fetch):
+        mock_fetch.return_value = None
+        labels = {"io.regis.endoflife.product": "unknown-thing"}
+        report = EndOfLifeAnalyzer().analyze(
+            _eol_ctx(repository="myorg/api", labels=labels)
+        )
+        EndOfLifeAnalyzer().validate(report)
+        assert report["product_found"] is False
+        assert report["product_source"] == "label"
+
+    def test_input_schema_is_declared_under_its_namespace(self):
+        schema = EndOfLifeAnalyzer.meta_schema()
+        fields = schema["properties"]["analyzers"]["properties"]["endoflife"][
+            "properties"
+        ]
+        assert set(fields) == {"product", "version"}
+
+    def test_default_criterion_flags_a_self_declared_product(self):
+        from json_logic import jsonLogic
+
+        (criterion,) = EndOfLifeAnalyzer.default_criteria()
+        assert criterion["slug"] == "product-not-self-declared"
+
+        def holds(source):
+            data = {"results": {"endoflife": {"product_source": source}}}
+            return jsonLogic(criterion["condition"], data)
+
+        assert holds("meta") and holds("guess") and holds(None)
+        assert not holds("label")

@@ -594,7 +594,18 @@ def analyze(
             use_case = build_analyze_image(
                 username, password, tool_timeout=tool_timeout
             )
-            result = use_case.run_one(image, all_analyzers[rerun])
+            # The metadata the patched report will carry: what an analyzer reads
+            # from analyzers.<name> must be what the report shows.
+            if not metadata_dict:
+                effective_meta = existing_report.get("metadata") or {}
+            elif merge_meta:
+                effective_meta = {
+                    **(existing_report.get("metadata") or {}),
+                    **metadata_dict,
+                }
+            else:
+                effective_meta = metadata_dict
+            result = use_case.run_one(image, all_analyzers[rerun], effective_meta)
 
         existing_report.setdefault("results", {})[rerun] = result
         if metadata_dict:

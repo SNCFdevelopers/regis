@@ -24,3 +24,15 @@ RegiS includes a built-in mapping for many popular official images to their corr
 - `postgres` -> `postgresql`
 - `node` -> `nodejs`
 - `golang` -> `go`
+
+## Declaring the product and version
+
+When the image name or the tag does not give them (`myorg/api:2.4.1`), declare them:
+
+- the operator, with `--meta analyzers.endoflife.product=nodejs` and `--meta analyzers.endoflife.version=22`;
+- the producer, with the image labels `io.regis.endoflife.product` and `io.regis.endoflife.version`.
+
+`--meta` wins over the label, the label over the guess. The report says which one was used:
+`product_source` and `version_source` are `meta`, `label` or `guess`. See
+[Analyzer inputs](../../concepts/playbooks.md#analyzer-inputs) and the
+[`product-not-self-declared`](../rules/endoflife/product-not-self-declared.md) criterion.

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Mapping
 from typing import Any
 
 import requests
 
 from regis.core.domain.analyzers.base import BaseAnalyzer
+from regis.core.domain.analyzers.labels import analyzer_labels, image_labels
 from regis.core.domain.context import AnalysisContext
 
 logger = logging.getLogger(__name__)
@@ -126,17 +128,90 @@ def _match_cycle(
     return None
 
 
+# The shapes of schemas/meta/analyzers/endoflife.schema.json, applied to labels too:
+# --meta is validated by the metadata analyzer, a label only here.
+_FIELD_PATTERNS = {
+    "product": re.compile(r"^[a-z0-9][a-z0-9.+-]*$"),
+    "version": re.compile(r"^[0-9A-Za-z][0-9A-Za-z.+-]*$"),
+}
+
+
+def _declared(
+    field: str, inputs: Mapping[str, Any], labels: Mapping[str, str]
+) -> tuple[str | None, str | None]:
+    """Return *field* and its source: ``meta`` (operator), then ``label`` (producer).
+
+    ``(None, None)`` when neither declares it. A label of the wrong shape is ignored
+    and logged; a ``--meta`` value is the metadata analyzer's to refuse.
+    """
+    value = inputs.get(field)
+    if isinstance(value, str) and value:
+        return value, "meta"
+    label = labels.get(field)
+    if label:
+        if _FIELD_PATTERNS[field].match(label):
+            return label, "label"
+        logger.info(
+            "Ignoring the label io.regis.endoflife.%s=%r: not a valid value",
+            field,
+            label,
+        )
+    return None, None
+
+
 class EndOfLifeAnalyzer(BaseAnalyzer):
     """Check end-of-life status for the image product via endoflife.date."""
 
     name = "endoflife"
     schema_file = "analyzer/endoflife.schema.json"
+    meta_schema_file = "meta/analyzers/endoflife.schema.json"
+
+    @classmethod
+    def default_criteria(cls) -> list[dict[str, Any]]:
+        return [
+            {
+                "slug": "product-not-self-declared",
+                "description": "The end-of-life product is not named by the image's own label.",
+                "level": "warning",
+                "tags": ["endoflife"],
+                "params": {},
+                # A producer's label can name a product endoflife.date does not know,
+                # and so dodge the check: a playbook that trusts only the operator
+                # raises this criterion's level.
+                "condition": {
+                    "!=": [{"var": "results.endoflife.product_source"}, "label"]
+                },
+                "messages": {
+                    "pass": "The product checked is named by the operator or guessed from the image name.",  # nosec B105
+                    "fail": "The product checked (${results.endoflife.product}) is named by the image's own label io.regis.endoflife.product.",
+                },
+            }
+        ]
 
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]:
         """Fetch lifecycle data and match against the image tag."""
         repository = ctx.image.repository
         tag = ctx.image.tag
-        product = _image_to_product(repository)
+        inputs = ctx.inputs(self.name)
+        # The labels are read only when --meta leaves a field to declare.
+        labels: Mapping[str, str] = {}
+        if not all(
+            isinstance(inputs.get(f), str) and inputs.get(f) for f in _FIELD_PATTERNS
+        ):
+            labels = analyzer_labels(image_labels(ctx.inspector, tag), self.name)
+
+        product, product_source = _declared("product", inputs, labels)
+        if product is None:
+            product, product_source = _image_to_product(repository), "guess"
+        version, version_source = _declared("version", inputs, labels)
+        if version is None:
+            version = _extract_version(tag)
+            version_source = "guess" if version else None
+        provenance = {
+            "product_source": product_source,
+            "version": version,
+            "version_source": version_source,
+        }
         cycles = _fetch_cycles(product)
 
         if cycles is None:
@@ -144,6 +219,7 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
                 "analyzer": self.name,
                 "repository": repository,
                 "product": product,
+                **provenance,
                 "product_found": False,
                 "tag": tag,
                 "matched_cycle": None,
@@ -156,8 +232,7 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
         active = [c for c in cycles if c.get("eol") is False]
         eol = [c for c in cycles if c.get("eol") not in (False, None)]
 
-        # Try to match the tag to a specific cycle.
-        version = _extract_version(tag)
+        # Match the declared or guessed version to a cycle.
         matched = _match_cycle(version, cycles) if version else None
 
         matched_info: dict[str, Any] | None = None
@@ -185,6 +260,7 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
             "analyzer": self.name,
             "repository": repository,
             "product": product,
+            **provenance,
             "product_found": True,
             "tag": tag,
             "matched_cycle": matched_info,

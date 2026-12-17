@@ -800,3 +800,24 @@ def test_run_and_evaluate_document_runs_only_with_sources(monkeypatch):
         .report
     )
     assert report["results"]["document"]["error"]["type"] == "analysis"
+
+
+class _MetaAnalyzer:
+    """Reports what it reads from analyzers.metaone."""
+
+    name = "metaone"
+
+    def analyze(self, ctx: AnalysisContext) -> dict:
+        return {"analyzer": self.name, "inputs": dict(ctx.inputs(self.name))}
+
+    def validate(self, report: dict) -> None:
+        pass
+
+
+def test_run_and_run_one_hand_the_metadata_to_analyzers():
+    uc = _make_use_case()
+    meta = {"analyzers": {"metaone": {"product": "nodejs"}}}
+    reports = uc.run(IMAGE, {"metaone": _MetaAnalyzer}, metadata=meta)
+    assert reports["metaone"]["inputs"] == {"product": "nodejs"}
+    assert uc.run_one(IMAGE, _MetaAnalyzer, meta)["inputs"] == {"product": "nodejs"}
+    assert uc.run_one(IMAGE, _MetaAnalyzer)["inputs"] == {}
