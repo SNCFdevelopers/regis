@@ -739,7 +739,8 @@ class TestQuietFlag:
     @patch("regis.adapters.driving.cli.commands.analyze.RegistryClient")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
     def test_quiet_suppresses_progress_lines(self, mock_discover, mock_client):
-        mock_discover.return_value = {"dummy": self._make_dummy_analyzer("dummy")}
+        # The default playbook reads `oci`; an analyzer no playbook reads is left out.
+        mock_discover.return_value = {"oci": self._make_dummy_analyzer("oci")}
         mock_client.return_value.get_digest.return_value = None
 
         runner = CliRunner()
@@ -1082,7 +1083,8 @@ class TestAnalyzeSummary:
     ):
         import importlib.resources
 
-        mock_discover.return_value = {"dummy": self._make_dummy_analyzer("dummy")}
+        # The default playbook reads `oci`; an analyzer no playbook reads is left out.
+        mock_discover.return_value = {"oci": self._make_dummy_analyzer("oci")}
         mock_client.return_value.get_digest.return_value = None
 
         pb = importlib.resources.files("regis") / "playbooks" / "default"

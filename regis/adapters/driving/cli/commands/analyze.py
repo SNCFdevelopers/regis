@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -162,6 +163,38 @@ def _resolve_meta_schemas(
     return resolved
 
 
+def _read_by_playbooks(
+    all_analyzers: Mapping[str, type[BaseAnalyzer]],
+    playbook_paths: tuple[str, ...],
+    *,
+    quiet: bool,
+) -> dict[str, type[BaseAnalyzer]]:
+    """Keep the analyzers that the given playbooks read, and say which are left out.
+
+    ``metadata`` always stays: it validates ``--meta``, and a malformed call must
+    exit 3 whatever the playbook reads.
+    """
+    from regis.core.application.playbook_runner import analyzers_read_by_playbooks
+    from regis.core.domain.analyzers.metadata import MetadataAnalyzer
+
+    criteria = {name: cls.default_criteria() for name, cls in all_analyzers.items()}
+    try:
+        read = analyzers_read_by_playbooks(playbook_paths, criteria)
+    except PlaybookError as exc:
+        raise click.ClickException(str(exc)) from exc
+    read.add(MetadataAnalyzer.name)
+
+    left_out = sorted(set(all_analyzers) - read)
+    if left_out:
+        _info(
+            f"  Leaving out {len(left_out)} analyzer(s) that no playbook reads: "
+            f"{', '.join(left_out)}. List one in the playbook's spec.analyzers, "
+            f"or pass --analyzer, to run it.",
+            quiet=quiet,
+        )
+    return {name: cls for name, cls in all_analyzers.items() if name in read}
+
+
 def _evaluate_and_emit(
     report: dict[str, Any],
     *,
@@ -297,7 +330,10 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     "--analyzer",
     "analyzer_names",
     multiple=True,
-    help="Run only the specified analyzer(s). Can be repeated. Default: all.",
+    help=(
+        "Run only the specified analyzer(s). Can be repeated. "
+        "Default: the analyzers the --playbook files read, or all without --playbook."
+    ),
 )
 @click.option(
     "--skip",
@@ -727,6 +763,8 @@ def analyze(
                     f"Unknown analyzer '{name}'. Available: {available}"
                 )
             selected[name] = all_analyzers[name]
+    elif playbook_paths:
+        selected = _read_by_playbooks(all_analyzers, playbook_paths, quiet=quiet)
     else:
         selected = dict(all_analyzers)
 

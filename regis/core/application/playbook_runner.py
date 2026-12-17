@@ -26,6 +26,41 @@ SCHEMAS_BASE_URI = (
 )
 
 
+def _load(pb_path: str) -> dict[str, Any]:
+    """Load one playbook, turning every loading failure into a PlaybookError."""
+    from regis.core.domain.playbook.engine import load_playbook
+    from regis.core.domain.playbook.loader import PlaybookVersionError
+
+    try:
+        return load_playbook(pb_path)
+    except PlaybookVersionError as exc:
+        raise PlaybookError(f"Failed to load playbook '{pb_path}': {exc}") from exc
+    except jsonschema.ValidationError as exc:
+        raise PlaybookError(
+            f"Playbook '{pb_path}' failed schema validation: {exc.message}"
+        ) from exc
+    except OSError as exc:
+        raise PlaybookError(f"Failed to read playbook '{pb_path}': {exc}") from exc
+
+
+def analyzers_read_by_playbooks(
+    playbook_paths: tuple[str, ...],
+    criteria: dict[str, list[dict[str, Any]]],
+) -> set[str]:
+    """Return the names of the analyzers that the given playbooks read.
+
+    Args:
+        playbook_paths: Paths (local or https:// URLs) to playbook files/dirs.
+        criteria: Criterion templates of the installed analyzers, by name.
+
+    Raises:
+        PlaybookError: When a playbook cannot be loaded or fails validation.
+    """
+    from regis.core.domain.playbook.selection import analyzers_read_by
+
+    return analyzers_read_by([_load(path) for path in playbook_paths], criteria)
+
+
 def run_playbooks(
     playbook_paths: tuple[str, ...],
     analysis_report: dict[str, Any],
@@ -52,8 +87,8 @@ def run_playbooks(
         PlaybookError: When a playbook cannot be loaded, fails schema
             validation, or the path does not exist.
     """
-    from regis.core.domain.playbook.engine import evaluate, load_playbook
-    from regis.core.domain.playbook.loader import PlaybookVersionError, remote_url
+    from regis.core.domain.playbook.engine import evaluate
+    from regis.core.domain.playbook.loader import remote_url
 
     def _progress(msg: str) -> None:
         if on_progress is not None:
@@ -71,16 +106,7 @@ def run_playbooks(
         action = "Downloading" if remote_url(pb_path) else "Evaluating"
         _progress(f"  {action} playbook: {pb_path}...")
 
-        try:
-            pb_def = load_playbook(pb_path)
-        except PlaybookVersionError as exc:
-            raise PlaybookError(f"Failed to load playbook '{pb_path}': {exc}") from exc
-        except jsonschema.ValidationError as exc:
-            raise PlaybookError(
-                f"Playbook '{pb_path}' failed schema validation: {exc.message}"
-            ) from exc
-        except OSError as exc:
-            raise PlaybookError(f"Failed to read playbook '{pb_path}': {exc}") from exc
+        pb_def = _load(pb_path)
 
         pb_result = evaluate(pb_def, analysis_report, source_name=Path(pb_path).stem)
         playbook_results.append(pb_result)

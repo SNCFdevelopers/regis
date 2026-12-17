@@ -1,0 +1,14 @@
+# Tasks
+
+## 1. Selection (S)
+
+- [x] 1.1 Add `analyzers_read_by` in `regis/core/domain/playbook/selection.py`; verify with tests for providers, disabled rules, `results.<name>` in strings, criterion templates and `spec.analyzers`
+- [x] 1.2 Add `spec.analyzers` to the playbook schema; verify that a playbook with the field loads and that a non-string entry is refused
+
+## 2. Command (S)
+
+- [x] 2.1 Wire the selection in `regis analyze` when `--playbook` is given without `--analyzer`, keep `metadata`, apply `--skip`, and name the analyzers left out; verify each scenario of the spec with CLI tests
+
+## 3. Documentation (S)
+
+- [x] 3.1 Document the selection in `docs/usage/custom-playbook.md` and `docs/reference/cli.md`, regenerate `docs/reference`; verify with the lint task
