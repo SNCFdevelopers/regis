@@ -330,9 +330,17 @@ messages:
 ### Incomplete rules
 
 If the evaluation context is missing data that a condition accesses (for example,
-an analyzer did not run), the rule is marked **`incomplete`** rather than
-`failed`. This prevents false negatives when an analyzer is simply not part of the
-current run.
+an analyzer did not run, failed or timed out), the rule is marked
+**`incomplete`** rather than `failed`, so the report tells "regis could not
+check" apart from "the image breaks the rule".
+
+An incomplete rule never passes: it is `passed: false`, whatever its condition
+returned. A negated condition such as `license-blocklist` ("no license from the
+blocklist") is true on an absent value, so without this an analyzer that failed
+would let the rule through. An incomplete rule therefore lowers the score and
+trips `--fail` at its level, like a failed one. Its message is neither the
+`pass` nor the `fail` message, which would claim a result: it reads
+`Not evaluated: missing <keys>.`, naming the data the condition could not read.
 
 ## Evaluating rules from the CLI
 
