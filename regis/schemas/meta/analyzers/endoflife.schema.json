@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/meta/analyzers/endoflife.schema.json",
   "title": "endoflife.inputs",
-  "description": "What the endoflife analyzer cannot read from the image: --meta analyzers.endoflife.<field>. The image label io.regis.endoflife.<field> gives the same field; --meta wins over the label, the label over the guess.",
+  "description": "What the endoflife analyzer cannot read from the image: --meta analyzers.endoflife.<field>. The image gives the same field as io.regis.endoflife.<field>, a manifest annotation (operator) or a config label (producer): --meta wins, then the annotation, the label, the guess.",
   "type": "object",
   "properties": {
     "product": {

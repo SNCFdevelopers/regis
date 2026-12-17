@@ -1,6 +1,10 @@
 """Tests for reading image labels and the io.regis.<analyzer>.* declarations."""
 
-from regis.core.domain.analyzers.labels import analyzer_labels, image_labels
+from regis.core.domain.analyzers.labels import (
+    analyzer_labels,
+    image_declarations,
+    image_labels,
+)
 from tests.fakes import FakeImageInspector
 
 
@@ -57,3 +61,53 @@ def test_analyzer_labels_keep_only_its_namespace():
         "org.opencontainers.image.source": "https://example.org",
     }
     assert analyzer_labels(labels, "endoflife") == {"product": "nodejs"}
+
+
+def test_annotations_of_index_and_manifest_apart_from_labels():
+    inspector = FakeImageInspector(
+        manifests={
+            "1.0": {
+                "mediaType": "application/vnd.oci.image.index.v1+json",
+                "annotations": {"io.regis.endoflife.product": "python", "a": "index"},
+                "manifests": [{"digest": "sha256:amd64"}],
+            },
+            "sha256:amd64": {
+                "annotations": {"io.regis.endoflife.product": "nodejs"},
+                "config": {"digest": "sha256:cfg"},
+            },
+        },
+        blobs={
+            "sha256:cfg": {"config": {"Labels": {"io.regis.endoflife.product": "go"}}}
+        },
+    )
+    declared = image_declarations(inspector, "1.0")
+    # The platform manifest overrides the index.
+    assert declared.annotations == {
+        "io.regis.endoflife.product": "nodejs",
+        "a": "index",
+    }
+    assert declared.labels == {"io.regis.endoflife.product": "go"}
+
+
+def test_annotations_survive_an_unreadable_config():
+    class _NoBlob(FakeImageInspector):
+        def get_blob(self, digest):
+            raise RuntimeError("blob gone")
+
+    inspector = _NoBlob(
+        manifest={"annotations": {"k": "v"}, "config": {"digest": "sha256:cfg"}}
+    )
+    declared = image_declarations(inspector, "1.0")
+    assert declared.annotations == {"k": "v"}
+    assert declared.labels == {}
+
+
+def test_an_empty_index_keeps_its_annotations():
+    inspector = FakeImageInspector(
+        manifest={
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "annotations": {"k": "v"},
+            "manifests": [],
+        }
+    )
+    assert image_declarations(inspector, "1.0").annotations == {"k": "v"}

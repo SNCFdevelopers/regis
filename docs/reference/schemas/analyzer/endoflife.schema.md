@@ -9,21 +9,21 @@
 
 **Description:** Report containing lifecycle information from endoflife.date.
 
-| Property                                       | Pattern | Type                     | Deprecated | Definition | Title/Description                                                                                                                                                          |
-| ---------------------------------------------- | ------- | ------------------------ | ---------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [analyzer](#analyzer )                       | No      | const                    | No         | -          | Unique identifier for the EndOfLife analyzer.                                                                                                                              |
-| + [repository](#repository )                   | No      | string                   | No         | -          | The image repository that was analyzed.                                                                                                                                    |
-| + [product](#product )                         | No      | string                   | No         | -          | Product slug used to query endoflife.date.                                                                                                                                 |
-| - [product_source](#product_source )           | No      | enum (of string)         | No         | -          | Where the product comes from: --meta analyzers.endoflife.product (operator), the image label io.regis.endoflife.product (producer), or the guess from the repository name. |
-| - [version](#version )                         | No      | string or null           | No         | -          | Version matched against the product's cycles. Null when none is declared and the tag holds none.                                                                           |
-| - [version_source](#version_source )           | No      | enum (of null or string) | No         | -          | Where the version comes from, as product_source; null when there is no version.                                                                                            |
-| + [product_found](#product_found )             | No      | boolean                  | No         | -          | Whether the product was found on endoflife.date.                                                                                                                           |
-| + [tag](#tag )                                 | No      | string                   | No         | -          | Image tag that was analyzed.                                                                                                                                               |
-| + [matched_cycle](#matched_cycle )             | No      | object or null           | No         | -          | Release cycle matching the image tag, or null if no match.                                                                                                                 |
-| + [is_eol](#is_eol )                           | No      | boolean or null          | No         | -          | Whether the matched cycle has reached end-of-life. Null if no match.                                                                                                       |
-| + [active_cycles_count](#active_cycles_count ) | No      | integer or null          | No         | -          | Number of currently supported release cycles.                                                                                                                              |
-| + [eol_cycles_count](#eol_cycles_count )       | No      | integer or null          | No         | -          | Number of end-of-life release cycles.                                                                                                                                      |
-| - [source](#source )                           | No      | object                   | No         | -          | -                                                                                                                                                                          |
+| Property                                       | Pattern | Type                     | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                                |
+| ---------------------------------------------- | ------- | ------------------------ | ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [analyzer](#analyzer )                       | No      | const                    | No         | -          | Unique identifier for the EndOfLife analyzer.                                                                                                                                                                                                                    |
+| + [repository](#repository )                   | No      | string                   | No         | -          | The image repository that was analyzed.                                                                                                                                                                                                                          |
+| + [product](#product )                         | No      | string                   | No         | -          | Product slug used to query endoflife.date.                                                                                                                                                                                                                       |
+| - [product_source](#product_source )           | No      | enum (of string)         | No         | -          | Where the product comes from: --meta analyzers.endoflife.product (operator), the manifest annotation io.regis.endoflife.product (operator, stamped at admission), the config label io.regis.endoflife.product (producer), or the guess from the repository name. |
+| - [version](#version )                         | No      | string or null           | No         | -          | Version matched against the product's cycles. Null when none is declared and the tag holds none.                                                                                                                                                                 |
+| - [version_source](#version_source )           | No      | enum (of null or string) | No         | -          | Where the version comes from, as product_source; null when there is no version.                                                                                                                                                                                  |
+| + [product_found](#product_found )             | No      | boolean                  | No         | -          | Whether the product was found on endoflife.date.                                                                                                                                                                                                                 |
+| + [tag](#tag )                                 | No      | string                   | No         | -          | Image tag that was analyzed.                                                                                                                                                                                                                                     |
+| + [matched_cycle](#matched_cycle )             | No      | object or null           | No         | -          | Release cycle matching the image tag, or null if no match.                                                                                                                                                                                                       |
+| + [is_eol](#is_eol )                           | No      | boolean or null          | No         | -          | Whether the matched cycle has reached end-of-life. Null if no match.                                                                                                                                                                                             |
+| + [active_cycles_count](#active_cycles_count ) | No      | integer or null          | No         | -          | Number of currently supported release cycles.                                                                                                                                                                                                                    |
+| + [eol_cycles_count](#eol_cycles_count )       | No      | integer or null          | No         | -          | Number of end-of-life release cycles.                                                                                                                                                                                                                            |
+| - [source](#source )                           | No      | object                   | No         | -          | -                                                                                                                                                                                                                                                                |
 
 ## <a name="analyzer"></a>1. ![Required](https://img.shields.io/badge/Required-blue) Property `analyzer`
 
@@ -57,10 +57,11 @@ Specific value: `"endoflife"`
 | -------- | ------------------ |
 | **Type** | `enum (of string)` |
 
-**Description:** Where the product comes from: --meta analyzers.endoflife.product (operator), the image label io.regis.endoflife.product (producer), or the guess from the repository name.
+**Description:** Where the product comes from: --meta analyzers.endoflife.product (operator), the manifest annotation io.regis.endoflife.product (operator, stamped at admission), the config label io.regis.endoflife.product (producer), or the guess from the repository name.
 
 Must be one of:
 * "meta"
+* "annotation"
 * "label"
 * "guess"
 
@@ -82,6 +83,7 @@ Must be one of:
 
 Must be one of:
 * "meta"
+* "annotation"
 * "label"
 * "guess"
 * null

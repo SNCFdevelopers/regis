@@ -16,9 +16,19 @@ from regis.core.model.image_reference import ImageReference
 from tests.fakes import FakeImageInspector, FakeToolRunner
 
 
-def _eol_ctx(*, repository="library/nginx", tag="latest", metadata=None, labels=None):
+def _eol_ctx(
+    *,
+    repository="library/nginx",
+    tag="latest",
+    metadata=None,
+    labels=None,
+    annotations=None,
+):
+    manifest = {"config": {"digest": "sha256:cfg"}}
+    if annotations:
+        manifest["annotations"] = annotations
     inspector = FakeImageInspector(
-        manifest={"config": {"digest": "sha256:cfg"}},
+        manifest=manifest,
         blob={"config": {"Labels": labels or {}}},
     )
     return AnalysisContext(
@@ -383,6 +393,37 @@ class TestDeclaredInputs:
         assert report["product_found"] is False
         assert report["product_source"] == "label"
 
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_annotation_wins_over_label(self, mock_fetch):
+        annotations = {"io.regis.endoflife.product": "nodejs"}
+        labels = {
+            "io.regis.endoflife.product": "python",
+            "io.regis.endoflife.version": "22",
+        }
+        report = self._run(
+            mock_fetch, repository="myorg/api", annotations=annotations, labels=labels
+        )
+        assert (report["product"], report["product_source"]) == ("nodejs", "annotation")
+        assert (report["version"], report["version_source"]) == ("22", "label")
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_meta_wins_over_annotation(self, mock_fetch):
+        meta = {"analyzers": {"endoflife": {"product": "nodejs"}}}
+        annotations = {"io.regis.endoflife.product": "python"}
+        report = self._run(
+            mock_fetch, repository="myorg/api", metadata=meta, annotations=annotations
+        )
+        assert report["product_source"] == "meta"
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_malformed_annotation_falls_through_to_label(self, mock_fetch):
+        annotations = {"io.regis.endoflife.product": "Node JS!"}
+        labels = {"io.regis.endoflife.product": "nodejs"}
+        report = self._run(
+            mock_fetch, repository="myorg/api", annotations=annotations, labels=labels
+        )
+        assert (report["product"], report["product_source"]) == ("nodejs", "label")
+
     def test_input_schema_is_declared_under_its_namespace(self):
         schema = EndOfLifeAnalyzer.meta_schema()
         fields = schema["properties"]["analyzers"]["properties"]["endoflife"][
@@ -400,5 +441,6 @@ class TestDeclaredInputs:
             data = {"results": {"endoflife": {"product_source": source}}}
             return jsonLogic(criterion["condition"], data)
 
-        assert holds("meta") and holds("guess") and holds(None)
+        assert holds("meta") and holds("annotation") and holds("guess")
+        assert holds(None)
         assert not holds("label")

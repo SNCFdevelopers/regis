@@ -315,9 +315,11 @@ validates them like the well-known fields, always:
 | `analyzers.endoflife.product` | `string` | endoflife.date product slug, e.g. `nodejs`                         |
 | `analyzers.endoflife.version` | `string` | Release cycle matched against the product's cycles, e.g. `22`      |
 
-The producer of an image can declare the same fields with a label, `io.regis.<analyzer>.<field>`.
-`--meta` wins over the label, and the label over the guess. The analyzer reports where each value
-comes from (`product_source`: `meta`, `label` or `guess`). A label can lie: the
+The image can declare the same fields under `io.regis.<analyzer>.<field>`, from two hands. A
+manifest annotation is stamped by the operator when the image is copied in (knock), without a
+rebuild. A config label is written by the producer, often a third party. `--meta` wins, then the
+annotation, the label, and last the guess. The analyzer reports where each value comes from
+(`product_source`: `meta`, `annotation`, `label` or `guess`). A label can lie: the
 [`product-not-self-declared`](../reference/rules/endoflife/product-not-self-declared.md)
 criterion flags a product named by the image's own label.
 

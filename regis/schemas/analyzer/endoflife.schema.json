@@ -31,15 +31,15 @@
     },
     "product_source": {
       "type": "string",
-      "enum": ["meta", "label", "guess"],
-      "description": "Where the product comes from: --meta analyzers.endoflife.product (operator), the image label io.regis.endoflife.product (producer), or the guess from the repository name."
+      "enum": ["meta", "annotation", "label", "guess"],
+      "description": "Where the product comes from: --meta analyzers.endoflife.product (operator), the manifest annotation io.regis.endoflife.product (operator, stamped at admission), the config label io.regis.endoflife.product (producer), or the guess from the repository name."
     },
     "version": {
       "type": ["string", "null"],
       "description": "Version matched against the product's cycles. Null when none is declared and the tag holds none."
     },
     "version_source": {
-      "enum": ["meta", "label", "guess", null],
+      "enum": ["meta", "annotation", "label", "guess", null],
       "description": "Where the version comes from, as product_source; null when there is no version."
     },
     "product_found": {

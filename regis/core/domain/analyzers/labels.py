@@ -1,44 +1,78 @@
-"""Read an image's config labels, for analyzers that take a declaration from the producer."""
+"""Read what an image declares for analyzers: manifest annotations and config labels.
+
+The two do not come from the same hands. A config label is written by whoever built
+the image, often a third party. A manifest annotation can be stamped by whoever copies
+the image in (the operator, through knock) without rebuilding it. An analyzer keeps
+them apart and reports which one it used.
+"""
 
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass, field
+from typing import Any
 
 from regis.core.ports.image_inspector import ImageInspector
 
 logger = logging.getLogger(__name__)
 
-#: Prefix of the labels through which a producer declares an analyzer's inputs:
+#: Prefix of the keys through which an image declares an analyzer's inputs:
 #: ``io.regis.<analyzer>.<field>``, the same fields as ``--meta analyzers.<analyzer>.<field>``.
 LABEL_PREFIX = "io.regis."
 
 
-def image_labels(inspector: ImageInspector, reference: str) -> dict[str, str]:
-    """Return the config labels of *reference*, the first platform of an index.
+@dataclass(frozen=True)
+class ImageDeclarations:
+    """The annotations (index, then platform manifest) and config labels of an image."""
 
-    Empty when the image has none or cannot be read: a missing label is never an error.
+    annotations: dict[str, str] = field(default_factory=dict)
+    labels: dict[str, str] = field(default_factory=dict)
+
+
+def _strings(mapping: Any) -> dict[str, str]:
+    if not isinstance(mapping, dict):
+        return {}
+    return {str(k): str(v) for k, v in mapping.items()}
+
+
+def image_declarations(inspector: ImageInspector, reference: str) -> ImageDeclarations:
+    """Return the annotations and labels of *reference*, the first platform of an index.
+
+    Annotations of the platform manifest override those of the index. Empty when the
+    image declares nothing or cannot be read: a missing declaration is never an error.
     """
+    annotations: dict[str, str] = {}
     try:
         manifest = inspector.get_manifest(reference)
         media_type = manifest.get("mediaType", "")
         if "list" in media_type or "index" in media_type:
+            annotations.update(_strings(manifest.get("annotations")))
             entries = manifest.get("manifests", [])
             if not entries:
-                return {}
+                return ImageDeclarations(annotations=annotations)
             manifest = inspector.get_manifest(entries[0]["digest"])
+        annotations.update(_strings(manifest.get("annotations")))
         config_digest = manifest.get("config", {}).get("digest")
         if not config_digest:
-            return {}
+            return ImageDeclarations(annotations=annotations)
         config = inspector.get_blob(config_digest)
-        labels = config.get("config", {}).get("Labels") or {}
-        return {str(k): str(v) for k, v in labels.items()}
+        labels = _strings(config.get("config", {}).get("Labels"))
+        return ImageDeclarations(annotations=annotations, labels=labels)
     except Exception:
-        logger.debug("Could not read the labels of %s", reference, exc_info=True)
-        return {}
+        logger.debug("Could not read the declarations of %s", reference, exc_info=True)
+        return ImageDeclarations(annotations=annotations)
+
+
+def image_labels(inspector: ImageInspector, reference: str) -> dict[str, str]:
+    """Return the config labels of *reference*, the first platform of an index."""
+    return image_declarations(inspector, reference).labels
 
 
 def analyzer_labels(labels: dict[str, str], analyzer: str) -> dict[str, str]:
-    """Return the fields an image declares for *analyzer* through ``io.regis.<analyzer>.*``."""
+    """Return the fields a key/value map declares for *analyzer* through ``io.regis.<analyzer>.*``.
+
+    Works on labels and on annotations alike.
+    """
     prefix = f"{LABEL_PREFIX}{analyzer}."
     return {
         key.removeprefix(prefix): value.strip()

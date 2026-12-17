@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import requests
 
 from regis.core.domain.analyzers.base import BaseAnalyzer
-from regis.core.domain.analyzers.labels import analyzer_labels, image_labels
+from regis.core.domain.analyzers.labels import analyzer_labels, image_declarations
 from regis.core.domain.context import AnalysisContext
 
 logger = logging.getLogger(__name__)
@@ -137,24 +137,31 @@ _FIELD_PATTERNS = {
 
 
 def _declared(
-    field: str, inputs: Mapping[str, Any], labels: Mapping[str, str]
+    field: str,
+    inputs: Mapping[str, Any],
+    declared: Sequence[tuple[str, Mapping[str, str]]],
 ) -> tuple[str | None, str | None]:
-    """Return *field* and its source: ``meta`` (operator), then ``label`` (producer).
+    """Return *field* and its source: ``meta``, then each of *declared* in order.
 
-    ``(None, None)`` when neither declares it. A label of the wrong shape is ignored
-    and logged; a ``--meta`` value is the metadata analyzer's to refuse.
+    *declared* pairs a source name with the fields it gives: ``annotation`` (the
+    operator, stamped on the manifest), then ``label`` (the producer). ``(None, None)``
+    when none declares it. An image value of the wrong shape is ignored and logged;
+    a ``--meta`` value is the metadata analyzer's to refuse.
     """
     value = inputs.get(field)
     if isinstance(value, str) and value:
         return value, "meta"
-    label = labels.get(field)
-    if label:
-        if _FIELD_PATTERNS[field].match(label):
-            return label, "label"
+    for source, fields in declared:
+        candidate = fields.get(field)
+        if not candidate:
+            continue
+        if _FIELD_PATTERNS[field].match(candidate):
+            return candidate, source
         logger.info(
-            "Ignoring the label io.regis.endoflife.%s=%r: not a valid value",
+            "Ignoring the %s io.regis.endoflife.%s=%r: not a valid value",
+            source,
             field,
-            label,
+            candidate,
         )
     return None, None
 
@@ -177,7 +184,8 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
                 "params": {},
                 # A producer's label can name a product endoflife.date does not know,
                 # and so dodge the check: a playbook that trusts only the operator
-                # raises this criterion's level.
+                # raises this criterion's level. A manifest annotation is the
+                # operator's (stamped through knock): it passes.
                 "condition": {
                     "!=": [{"var": "results.endoflife.product_source"}, "label"]
                 },
@@ -193,17 +201,21 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
         repository = ctx.image.repository
         tag = ctx.image.tag
         inputs = ctx.inputs(self.name)
-        # The labels are read only when --meta leaves a field to declare.
-        labels: Mapping[str, str] = {}
+        # The image is read only when --meta leaves a field to declare.
+        declared: list[tuple[str, Mapping[str, str]]] = []
         if not all(
             isinstance(inputs.get(f), str) and inputs.get(f) for f in _FIELD_PATTERNS
         ):
-            labels = analyzer_labels(image_labels(ctx.inspector, tag), self.name)
+            image = image_declarations(ctx.inspector, tag)
+            declared = [
+                ("annotation", analyzer_labels(image.annotations, self.name)),
+                ("label", analyzer_labels(image.labels, self.name)),
+            ]
 
-        product, product_source = _declared("product", inputs, labels)
+        product, product_source = _declared("product", inputs, declared)
         if product is None:
             product, product_source = _image_to_product(repository), "guess"
-        version, version_source = _declared("version", inputs, labels)
+        version, version_source = _declared("version", inputs, declared)
         if version is None:
             version = _extract_version(tag)
             version_source = "guess" if version else None
