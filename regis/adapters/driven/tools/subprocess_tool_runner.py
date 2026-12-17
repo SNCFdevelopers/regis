@@ -49,6 +49,10 @@ class SubprocessToolRunner(ToolRunner):
         # an environment property (image size, link speed), set by --tool-timeout.
         self._timeout = timeout
         self._versions: dict[str, str | None] = {}
+        self._invoked: set[str] = set()
+
+    def tool_invoked(self, tool: str) -> bool:
+        return tool in self._invoked
 
     def tool_version(self, tool: str) -> str | None:
         """Ask the *tool* binary that runs for its version, once per runner.
@@ -86,6 +90,7 @@ class SubprocessToolRunner(ToolRunner):
         return f"{image.registry}/{image.repository}{separator}{image.tag}"
 
     def scan_vulnerabilities(self, image: ImageReference) -> dict[str, Any]:
+        self._invoked.add("grype")
         return run_grype(
             self._full_ref(image),
             self._username,
@@ -95,6 +100,7 @@ class SubprocessToolRunner(ToolRunner):
         )
 
     def generate_sbom(self, image: ImageReference) -> dict[str, Any]:
+        self._invoked.add("syft")
         return run_syft(
             self._full_ref(image),
             self._username,
@@ -130,18 +136,22 @@ class SubprocessToolRunner(ToolRunner):
 
     def generate_sbom_from_layout(self, dest_dir: str) -> dict[str, Any]:
         """Run syft against a local OCI layout (no pull, no creds, no platform)."""
+        self._invoked.add("syft")
         return run_syft(f"oci-dir:{dest_dir}", timeout=self._timeout)
 
     def scan_vulnerabilities_from_layout(self, dest_dir: str) -> dict[str, Any]:
         """Run grype against a local OCI layout (no pull, no creds, no platform)."""
+        self._invoked.add("grype")
         return run_grype(f"oci-dir:{dest_dir}", timeout=self._timeout)
 
     def scan_secrets(self, image: ImageReference) -> list[dict[str, Any]]:
+        self._invoked.add("trufflehog")
         return run_trufflehog(
             self._full_ref(image), self._username, self._password, timeout=self._timeout
         )
 
     def lint_dockerfile(self, dockerfile: str) -> list[dict[str, Any]]:
+        self._invoked.add("hadolint")
         binary = ensure_tool("hadolint")
         proc = subprocess.run(  # nosec B603
             [binary, "-f", "json", "-"],
@@ -160,6 +170,7 @@ class SubprocessToolRunner(ToolRunner):
         return issues
 
     def audit_image(self, image: ImageReference) -> dict[str, Any]:
+        self._invoked.add("dockle")
         binary = ensure_tool("dockle")
         env = os.environ.copy()
         if self._username and self._password:
@@ -192,6 +203,7 @@ class SubprocessToolRunner(ToolRunner):
     def verify_signature(
         self, image: ImageReference, *, identity: str, issuer: str
     ) -> bool:
+        self._invoked.add("cosign")
         binary = ensure_tool("cosign")
         args = [
             binary,
@@ -228,6 +240,7 @@ class SubprocessToolRunner(ToolRunner):
     def run(
         self, tool: str, args: Sequence[str], *, timeout: int | None = None
     ) -> ToolResult:
+        self._invoked.add(tool)
         binary = ensure_tool(tool)
         try:
             proc = subprocess.run(  # nosec B603

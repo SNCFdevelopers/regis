@@ -151,7 +151,8 @@ class AnalyzeImage:
             "depends_on": declared if declared in _DEPENDS_ON else "time"
         }
         tool = getattr(analyzer_cls, "tool", "")
-        if isinstance(tool, str) and tool:
+        # An analyzer may skip its tool; the entry names it only when it was called.
+        if isinstance(tool, str) and tool and self._tools.tool_invoked(tool):
             entry["tool"] = tool
             version = self._tools.tool_version(tool)
             if isinstance(version, str) and version:

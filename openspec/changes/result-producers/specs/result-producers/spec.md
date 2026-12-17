@@ -18,11 +18,15 @@ A report SHALL hold a `producers` object with one entry per analyzer present in 
 - **THEN** its entry has `depends_on: time`
 
 ### Requirement: A tool-backed result names the tool that ran
-For an analyzer that declares a tool, the entry SHALL carry `tool`, and `tool_version` when the version can be read from the binary that ran. An unreadable version SHALL leave `tool_version` out and SHALL NOT fail the analysis.
+For an analyzer that declares a tool and called it, the entry SHALL carry `tool`, and `tool_version` when the version can be read from the binary that ran. An unreadable version SHALL leave `tool_version` out and SHALL NOT fail the analysis.
 
 #### Scenario: A pinned tool overridden on the path
 - **WHEN** the manifest pins one version of a tool and another version is first on the path
 - **THEN** `tool_version` is the version of the binary on the path
+
+#### Scenario: A tool the analyzer did not call
+- **WHEN** `provenance` finds no signature to check, so the verification tool is never called
+- **THEN** `producers.provenance` holds neither `tool` nor `tool_version`
 
 #### Scenario: A tool that does not answer
 - **WHEN** the version command of a tool fails or times out

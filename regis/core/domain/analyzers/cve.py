@@ -148,14 +148,9 @@ class CveAnalyzer(BaseAnalyzer):
 
     @classmethod
     def database_of(cls, report: dict[str, Any]) -> dict[str, Any] | None:
-        """Return the build date, version and checksum of the vulnerability database."""
-        source = report.get("source") or {}
-        database = {
-            key: source[key]
-            for key in ("built_at", "version", "checksum")
-            if source.get(key)
-        }
-        return database or None
+        """Return the ``source`` block: it describes the vulnerability database."""
+        source = report.get("source")
+        return source if isinstance(source, dict) else None
 
     @staticmethod
     def _source_from_descriptor(descriptor: dict[str, Any]) -> dict[str, Any]:

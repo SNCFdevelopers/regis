@@ -13,7 +13,7 @@ The report gains a top-level `producers` object, with one entry per key of
 | Field | Type | Content |
 |---|---|---|
 | `depends_on` | string | What the result depends on besides the image. `image`: nothing else, the result holds for the digest. `database`: a database that moves, such as the vulnerability database. `time`: the date or an online service. `call`: the inputs of the call, such as `--meta` values. |
-| `tool` | string | The external tool the analyzer runs (`grype`, `syft`, `trufflehog`, `dockle`, `hadolint`, `cosign`). Absent when the analyzer runs none. |
+| `tool` | string | The external tool the analyzer runs (`grype`, `syft`, `trufflehog`, `dockle`, `hadolint`, `cosign`). Absent when the analyzer runs none, or did not call it for this image (no signature to check, for example). |
 | `tool_version` | string | The version the tool itself reported during the analysis. Absent when the tool could not be asked. |
 | `database` | object | For `cve` only: `built_at`, `version` and `checksum` of the vulnerability database the result was matched against. |
 

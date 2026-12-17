@@ -65,6 +65,15 @@ class ToolRunner(ABC):
         """
         return None
 
+    def tool_invoked(self, tool: str) -> bool:
+        """Say whether *tool* was called during this run, even if the call failed.
+
+        An analyzer may skip its tool: no signature to check, no build history
+        to lint. Not abstract: a runner that cannot tell answers True, so the
+        tool an analyzer declares is named.
+        """
+        return True
+
     @abstractmethod
     def run(
         self, tool: str, args: Sequence[str], *, timeout: int | None = None

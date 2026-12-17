@@ -62,7 +62,8 @@ class BaseAnalyzer(ABC):
     def database_of(cls, report: dict[str, Any]) -> dict[str, Any] | None:
         """Return what *report* says of the database it was matched against.
 
-        Override in an analyzer whose result depends on a database.
+        Override in an analyzer whose result depends on a database. The report
+        keeps ``built_at``, ``version`` and ``checksum`` of what is returned.
         """
         return None
 

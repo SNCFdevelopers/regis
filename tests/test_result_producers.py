@@ -378,3 +378,45 @@ def test_find_tool_uses_a_fetched_copy_and_never_downloads(tmp_path) -> None:
         installed.write_text("#!/bin/sh\n")
         assert process.find_tool("syft") == str(installed)
     download.assert_not_called()
+
+
+# --- A tool is named only when it was called --------------------------------
+
+
+class _IdleTools(_VersionedTools):
+    def tool_invoked(self, tool: str) -> bool:
+        return False
+
+
+def test_a_tool_that_was_not_called_is_not_named() -> None:
+    analyzer = _analyzer("provenance", {}, tool="cosign", depends_on="time")
+    use_case = _use_case(_IdleTools({"cosign": "3.1.3"}))
+    assert use_case.producer_of(analyzer, {}) == {"depends_on": "time"}
+
+
+def test_port_default_says_the_tool_was_called() -> None:
+    assert FakeToolRunner().tool_invoked("cosign") is True
+
+
+def test_runner_remembers_a_call_even_when_it_fails() -> None:
+    from regis.core.domain.errors import ToolError
+
+    runner = SubprocessToolRunner()
+    assert runner.tool_invoked("cosign") is False
+    with patch(f"{_RUNNER}.ensure_tool", side_effect=ToolError("no cosign")):
+        with pytest.raises(ToolError):
+            runner.verify_signature(IMAGE, identity="a", issuer="b")
+        with pytest.raises(ToolError):
+            runner.lint_dockerfile("FROM scratch")
+    assert runner.tool_invoked("cosign") is True
+    assert runner.tool_invoked("hadolint") is True
+    assert runner.tool_invoked("grype") is False
+    assert CachingToolRunner(runner, share=False).tool_invoked("cosign") is True
+
+
+def test_cve_hands_over_its_source_block() -> None:
+    from regis.core.domain.analyzers.cve import CveAnalyzer
+
+    source = {"built_at": "2026-12-17T08:00:00Z", "fetched_at": "x"}
+    assert CveAnalyzer.database_of({"source": source}) == source
+    assert CveAnalyzer.database_of({}) is None
