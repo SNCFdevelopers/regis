@@ -13,6 +13,8 @@ class DockleAnalyzer(BaseAnalyzer):
 
     name = "dockle"
     schema_file = "analyzer/dockle.schema.json"
+    tool = "dockle"
+    depends_on = "image"
 
     @classmethod
     def default_criteria(cls) -> list[dict[str, Any]]:

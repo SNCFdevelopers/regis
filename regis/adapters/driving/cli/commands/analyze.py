@@ -689,6 +689,8 @@ def analyze(
                 result = meta_analyzer.analyze()
             except AnalyzerError as exc:
                 raise click.ClickException(str(exc)) from exc
+            # Metadata runs no tool: its entry is only what it declares.
+            producer: dict[str, Any] = {"depends_on": MetadataAnalyzer.depends_on}
         else:
             from regis.adapters.driven.registry.auth import resolve_credentials
 
@@ -710,8 +712,11 @@ def analyze(
                 username, password, tool_timeout=tool_timeout
             )
             result = use_case.run_one(image, all_analyzers[rerun])
+            producer = use_case.producer_of(all_analyzers[rerun], result)
 
         existing_report.setdefault("results", {})[rerun] = result
+        # The rerun result has a producer of its own; the others keep theirs.
+        existing_report.setdefault("producers", {})[rerun] = producer
         if metadata_dict:
             if merge_meta and existing_report.get("metadata"):
                 metadata_dict = {**existing_report["metadata"], **metadata_dict}

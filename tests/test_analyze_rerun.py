@@ -120,6 +120,8 @@ class TestRerunMetadataUpdatesReport:
             )
             assert "metadata" in updated["results"]
             assert updated["metadata"]["PROJECT_ID"] == "PROJ-42"
+            # The rerun result gets a producer entry; no other entry is invented.
+            assert updated["producers"] == {"metadata": {"depends_on": "call"}}
 
     @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")

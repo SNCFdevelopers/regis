@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess  # nosec B404
 from collections.abc import Sequence
@@ -13,10 +14,16 @@ from regis.core.domain.errors import RegistryError, ToolError
 from regis.core.model.image_reference import ImageReference
 from regis.core.ports.tool_runner import ToolResult, ToolRunner
 from regis.utils.grype import run_grype
-from regis.utils.process import ensure_tool
+from regis.utils.process import ensure_tool, find_tool
 from regis.utils.regctl import _temp_docker_config, run_regctl_copy
 from regis.utils.syft import run_syft
 from regis.utils.trufflehog import run_trufflehog
+
+#: Arguments that make a tool print its version; ``--version`` unless listed.
+_VERSION_ARGS: dict[str, tuple[str, ...]] = {"cosign": ("version",)}
+#: Seconds allowed to a version command: it only prints a line.
+_VERSION_TIMEOUT = 10
+_VERSION_RE = re.compile(r"\d+\.\d+\.\d+[0-9A-Za-z.+-]*")
 
 #: cosign errors that mean "no acceptable signature", not "could not verify".
 _COSIGN_NO_MATCH = ("no matching", "no signatures found")
@@ -41,6 +48,36 @@ class SubprocessToolRunner(ToolRunner):
         # Seconds allowed to syft, grype, trufflehog and the regctl image copy:
         # an environment property (image size, link speed), set by --tool-timeout.
         self._timeout = timeout
+        self._versions: dict[str, str | None] = {}
+
+    def tool_version(self, tool: str) -> str | None:
+        """Ask the *tool* binary that runs for its version, once per runner.
+
+        The version comes from the binary, not from the manifest pin: a tool on
+        the PATH wins over the pin, and the report must name what ran.
+        """
+        if tool not in self._versions:
+            self._versions[tool] = self._probe_version(tool)
+        return self._versions[tool]
+
+    @staticmethod
+    def _probe_version(tool: str) -> str | None:
+        try:
+            binary = find_tool(tool)
+            if binary is None:
+                return None
+            proc = subprocess.run(  # nosec B603
+                [binary, *_VERSION_ARGS.get(tool, ("--version",))],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=_VERSION_TIMEOUT,
+            )
+        # A report goes without a version rather than fail on one.
+        except Exception:  # noqa: BLE001
+            return None
+        match = _VERSION_RE.search(f"{proc.stdout}\n{proc.stderr}")
+        return match.group(0) if match else None
 
     @staticmethod
     def _full_ref(image: ImageReference) -> str:

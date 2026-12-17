@@ -17,6 +17,8 @@ class HadolintAnalyzer(BaseAnalyzer):
 
     name = "hadolint"
     schema_file = "analyzer/hadolint.schema.json"
+    tool = "hadolint"
+    depends_on = "image"
 
     @classmethod
     def default_criteria(cls) -> list[dict[str, Any]]:

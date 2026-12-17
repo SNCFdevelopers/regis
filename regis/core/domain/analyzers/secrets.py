@@ -43,6 +43,8 @@ class SecretsAnalyzer(BaseAnalyzer):
 
     name = "secrets"
     schema_file = "analyzer/secrets.schema.json"
+    tool = "trufflehog"
+    depends_on = "image"
 
     @classmethod
     def default_criteria(cls) -> list[dict[str, Any]]:
