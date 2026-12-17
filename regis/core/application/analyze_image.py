@@ -252,6 +252,7 @@ class AnalyzeImage:
         max_workers: int = 4,
         on_progress: ProgressCallback | None = None,
         sources: dict[str, dict[str, Any]] | None = None,
+        playbooks: Mapping[str, dict[str, Any]] | None = None,
     ) -> AnalysisResult:
         """Run analyzers, assemble the envelope, evaluate playbooks, validate, emit.
 
@@ -272,6 +273,7 @@ class AnalyzeImage:
             show_rules: When ``True``, progress messages include per-rule icons.
             on_playbook_progress: Optional callback invoked with progress messages
                 during playbook evaluation.
+            playbooks: Playbooks already loaded, by path; they are not loaded again.
             fail_level: Severity threshold for breach detection
                 (``"critical"`` | ``"warning"`` | ``"info"`` | ``"none"``).
             max_workers: Maximum threads for the analyzer loop.
@@ -368,6 +370,7 @@ class AnalyzeImage:
             envelope,
             show_rules=show_rules,
             on_progress=on_playbook_progress,
+            **({"preloaded": playbooks} if playbooks else {}),
         )
         if show_rules:
             promote_first_playbook(final_report)

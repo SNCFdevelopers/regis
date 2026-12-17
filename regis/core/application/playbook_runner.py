@@ -10,7 +10,7 @@ must never import ``click``.  The driving CLI adapter in
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -43,22 +43,16 @@ def _load(pb_path: str) -> dict[str, Any]:
         raise PlaybookError(f"Failed to read playbook '{pb_path}': {exc}") from exc
 
 
-def analyzers_read_by_playbooks(
-    playbook_paths: tuple[str, ...],
-    criteria: dict[str, list[dict[str, Any]]],
-) -> set[str]:
-    """Return the names of the analyzers that the given playbooks read.
+def load_playbooks(playbook_paths: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+    """Load the given playbooks once, keyed by the path they were given as.
 
-    Args:
-        playbook_paths: Paths (local or https:// URLs) to playbook files/dirs.
-        criteria: Criterion templates of the installed analyzers, by name.
+    Pass the result to :func:`run_playbooks` as ``preloaded`` so that what was
+    read to prepare a run is what the run evaluates, without a second download.
 
     Raises:
         PlaybookError: When a playbook cannot be loaded or fails validation.
     """
-    from regis.core.domain.playbook.selection import analyzers_read_by
-
-    return analyzers_read_by([_load(path) for path in playbook_paths], criteria)
+    return {path: _load(path) for path in playbook_paths}
 
 
 def run_playbooks(
@@ -67,6 +61,7 @@ def run_playbooks(
     *,
     show_rules: bool = False,
     on_progress: Callable[[str], None] | None = None,
+    preloaded: Mapping[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Load and evaluate playbooks, returning the merged final report dict.
 
@@ -78,6 +73,8 @@ def run_playbooks(
         on_progress: Optional callback invoked with a progress message string
             for each notable step (playbook load, score summary, rule listing).
             Replaces click echoes — callers provide their own sink.
+        preloaded: Playbooks already loaded by :func:`load_playbooks`, by path.
+            A path found there is not loaded again.
 
     Returns:
         A copy of ``analysis_report`` merged with ``playbooks``, ``playbook``,
@@ -103,10 +100,11 @@ def run_playbooks(
     playbook_results: list[dict[str, Any]] = []
 
     for pb_path in resolved_paths:
-        action = "Downloading" if remote_url(pb_path) else "Evaluating"
+        loaded = (preloaded or {}).get(pb_path)
+        action = "Downloading" if remote_url(pb_path) and not loaded else "Evaluating"
         _progress(f"  {action} playbook: {pb_path}...")
 
-        pb_def = _load(pb_path)
+        pb_def = loaded or _load(pb_path)
 
         pb_result = evaluate(pb_def, analysis_report, source_name=Path(pb_path).stem)
         playbook_results.append(pb_result)

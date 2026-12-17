@@ -196,3 +196,13 @@ def test_cache_from_another_playbook_is_not_served(invoke, tmp_path: Path) -> No
     assert result.exit_code == 0, result.output
     assert "lacks b: analyzing again." in result.output
     assert _ran(result.output) == ["b"]
+
+
+def test_playbook_is_loaded_once(invoke, tmp_path: Path) -> None:
+    """The copy that selects the analyzers is the copy that judges."""
+    from regis.core.domain.playbook import engine
+
+    with patch.object(engine, "load_playbook", wraps=engine.load_playbook) as load:
+        result = invoke("--playbook", _playbook(tmp_path, _READS_A))
+    assert result.exit_code == 0, result.output
+    assert load.call_count == 1

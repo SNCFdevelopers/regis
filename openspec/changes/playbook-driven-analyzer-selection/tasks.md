@@ -11,6 +11,9 @@
 
 - [x] 2.2 Serve a cached report only when it covers the selection, and say which analyzers are missing; verify with a cache hit under the same playbook and a miss under another
 
+- [x] 2.3 Load each playbook once and hand it to the evaluation; verify with a call count
+
 ## 3. Documentation (S)
 
 - [x] 3.1 Document the selection in `docs/usage/custom-playbook.md` and `docs/reference/cli.md`, regenerate `docs/reference`; verify with the lint task
+- [x] 3.2 Add an upgrade page for the behaviour change, linked from `docs/README.md`

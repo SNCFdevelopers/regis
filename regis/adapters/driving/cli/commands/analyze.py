@@ -18,6 +18,9 @@ from regis.adapters.driven.registry.client import RegistryClient
 from regis.adapters.driven.registry.parser import parse_image_url
 from regis.adapters.driving.cli.composition import build_analyze_image, build_evaluate
 from regis.core.application.analyze_image import AnalyzerOutcome
+from regis.core.application.playbook_runner import (
+    load_playbooks as _load_playbooks,
+)
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.errors import AnalyzerError, PlaybookError
 from regis.core.domain.rules.breach import breached_slugs
@@ -165,23 +168,20 @@ def _resolve_meta_schemas(
 
 def _read_by_playbooks(
     all_analyzers: Mapping[str, type[BaseAnalyzer]],
-    playbook_paths: tuple[str, ...],
+    playbooks: Mapping[str, dict[str, Any]],
     *,
     quiet: bool,
 ) -> dict[str, type[BaseAnalyzer]]:
-    """Keep the analyzers that the given playbooks read, and say which are left out.
+    """Keep the analyzers that the loaded playbooks read, and say which are left out.
 
     ``metadata`` always stays: it validates ``--meta``, and a malformed call must
     exit 3 whatever the playbook reads.
     """
-    from regis.core.application.playbook_runner import analyzers_read_by_playbooks
     from regis.core.domain.analyzers.metadata import MetadataAnalyzer
+    from regis.core.domain.playbook.selection import analyzers_read_by
 
     criteria = {name: cls.default_criteria() for name, cls in all_analyzers.items()}
-    try:
-        read = analyzers_read_by_playbooks(playbook_paths, criteria)
-    except PlaybookError as exc:
-        raise click.ClickException(str(exc)) from exc
+    read = analyzers_read_by(playbooks.values(), criteria)
     read.add(MetadataAnalyzer.name)
 
     left_out = sorted(set(all_analyzers) - read)
@@ -198,7 +198,7 @@ def _read_by_playbooks(
 def _select_analyzers(
     analyzer_names: tuple[str, ...],
     skip_analyzers: tuple[str, ...],
-    playbook_paths: tuple[str, ...],
+    playbooks: Mapping[str, dict[str, Any]],
     *,
     quiet: bool,
 ) -> dict[str, type[BaseAnalyzer]]:
@@ -216,8 +216,8 @@ def _select_analyzers(
                     f"Unknown analyzer '{name}'. Available: {available}"
                 )
             selected[name] = all_analyzers[name]
-    elif playbook_paths:
-        selected = _read_by_playbooks(all_analyzers, playbook_paths, quiet=quiet)
+    elif playbooks:
+        selected = _read_by_playbooks(all_analyzers, playbooks, quiet=quiet)
         if not selected:
             raise click.ClickException(
                 "The playbooks read no installed analyzer — nothing to run. "
@@ -269,6 +269,7 @@ def _evaluate_and_emit(
     pretty: bool = True,
     sections: str = "all",
     allow_remote_templates: bool = False,
+    playbooks: Mapping[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Evaluate an existing report and emit it through the Evaluate use-case.
 
@@ -287,6 +288,7 @@ def _evaluate_and_emit(
             report,
             formats=formats,
             playbook_paths=playbook_paths,
+            playbooks=playbooks,
             show_rules=show_rules,
             replay=replay,
             on_playbook_progress=_echo_progress,
@@ -763,9 +765,12 @@ def analyze(
     dir_tmpl = output_dir_template or "reports/{registry}/{repository}/{digest}"
     file_tmpl = output_template or "report.{format}"
 
-    selected = _select_analyzers(
-        analyzer_names, skip_analyzers, playbook_paths, quiet=quiet
-    )
+    # Loaded once: the copy that selects the analyzers is the copy that judges.
+    try:
+        playbooks = _load_playbooks(playbook_paths)
+    except PlaybookError as exc:
+        raise click.ClickException(str(exc)) from exc
+    selected = _select_analyzers(analyzer_names, skip_analyzers, playbooks, quiet=quiet)
     # A report cached under another playbook may lack what these playbooks read.
     # Serving it would leave their rules incomplete, so it only counts as a hit
     # when it covers the selection.
@@ -813,6 +818,7 @@ def analyze(
             output_template=output_template,
             formats=formats,
             playbook_paths=playbook_paths,
+            playbooks=playbooks,
             show_rules=evaluate,
             replay=bool(evaluate or playbook_paths),
             theme=theme,
@@ -895,6 +901,7 @@ def analyze(
             meta_advisory=meta_advisory,
             sources=_load_sources(source_paths),
             playbook_paths=playbook_paths,
+            playbooks=playbooks,
             show_rules=evaluate,
             on_playbook_progress=_on_playbook_progress,
             fail_level=fail_level,

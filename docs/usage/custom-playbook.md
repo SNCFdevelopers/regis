@@ -102,6 +102,8 @@ spec:
 
 The progress output names the analyzers left out. To run exactly the analyzers you
 choose, pass `--analyzer` for each one. Without `--playbook`, every analyzer runs.
+If you used `--playbook` before this change, see the
+[upgrade guide](../upgrade/playbook-driven-analyzer-selection.md).
 
 ## Iterate locally (dry-run)
 

@@ -27,7 +27,7 @@ A bare run is how a person explores an image: the HTML report shows every analyz
 
 `analyzers_read_by(playbooks, criteria)` takes loaded playbooks and the criterion templates of the discovered analyzers, and returns names. It does no input or output. The adapter loads the playbooks and intersects the names with the discovered analyzers.
 
-The evaluation loads the playbooks a second time. Should the two copies of a remote playbook differ, a rule reads an analyzer that did not run and is `incomplete`: the verdict cannot improve.
+The adapter loads each playbook once and hands the same copy to the evaluation. What selects the analyzers is then what judges, and a remote playbook is downloaded once.
 
 ### D4. `metadata` always runs
 
