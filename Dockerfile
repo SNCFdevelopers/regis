@@ -46,11 +46,11 @@ RUN VERSION=$(awk -F'"' '/^version = / { print $2; exit }' pyproject.toml) && \
 # ──────────────────────────────────────────────────────────────────────────────
 # Stage 2: tools-pins — reads the tool pins from regis's own manifest
 # ──────────────────────────────────────────────────────────────────────────────
-# regis/adapters/driven/tools/manifest.yaml is the single source of truth for
-# the version, URL and sha256 of every external binary: the lazy fetcher reads
-# it at runtime, this image reads it at build time. For the target
-# architecture, the stage writes a curl config (one URL and output file per
-# tool) and a SHA256SUMS file for the extracted binaries. A stage of its own,
+# regis/adapters/driven/tools/manifest.yaml holds the version, URL and sha256
+# of every external binary, copied from mise.lock (local ADR 0022): the lazy
+# fetcher reads it at runtime, this image reads it at build time. For the
+# target architecture, the stage writes a curl config (one URL and output file
+# per tool) and a SHA256SUMS file for the downloaded assets. A stage of its own,
 # so that the download layer below is cached on the pins alone, not on the
 # whole venv.
 FROM python-builder AS tools-pins
@@ -72,7 +72,7 @@ for tool in load_manifest().values():
     if tool.archive not in EXT or tool.member not in (None, tool.name):
         raise SystemExit(f"{tool.name}: archive {tool.archive!r}, member {tool.member!r} not handled here")
     curlrc += [f'url = "{tool.url(arch)}"', f'output = "{tool.name}{EXT[tool.archive]}"']
-    sums.append(f"{tool.sha_for(arch)}  {tool.name}")
+    sums.append(f"{tool.sha_for(arch)}  {tool.name}{EXT[tool.archive]}")
 Path("/pins").mkdir()
 Path("/pins/tools.curlrc").write_text("\n".join(curlrc) + "\n")
 Path("/pins/SHA256SUMS").write_text("\n".join(sums) + "\n")
@@ -81,16 +81,16 @@ PY
 # ──────────────────────────────────────────────────────────────────────────────
 # Stage 3: tools-fetcher — downloads external analyzer binaries
 # ──────────────────────────────────────────────────────────────────────────────
-# Every binary is checked against the sha256 pinned in the manifest before a
-# final stage can copy it: a tampered or republished release fails the build.
+# Every asset is checked against the sha256 pinned in the manifest before it is
+# extracted: a tampered or republished release fails the build.
 FROM curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93 AS tools-fetcher
 
 USER root
 WORKDIR /tools
 COPY --from=tools-pins /pins/ ./
 RUN curl -sSfL --parallel --config tools.curlrc && \
-    for f in *.tar.gz; do tar -xzf "$f" "${f%.tar.gz}" && rm "$f" || exit 1; done && \
     sha256sum -c SHA256SUMS && \
+    for f in *.tar.gz; do tar -xzf "$f" "${f%.tar.gz}" && rm "$f" || exit 1; done && \
     rm SHA256SUMS tools.curlrc && \
     chmod +x -- *
 

@@ -25,6 +25,7 @@ mise run audit                       # zizmor on .github/workflows
 mise run hooks                       # Once per clone: gitleaks refuses a commit carrying a secret
 mise run image                       # Build and smoke-test both image variants (slim, full)
 mise run reference                   # Regenerate docs/reference (rules and schemas); commit the result
+mise run tools-manifest              # After `mise lock`: copy the tool versions and checksums into tools/manifest.yaml
 mise run diagrams                    # Validate the LikeC4 model, regenerate its Mermaid views (the extra-diagrams workflow commits them on pull requests)
 uv run python -m pytest --no-cov     # Fast loop — disables both the global and per-file coverage gates
 uv run ruff format .                 # Format

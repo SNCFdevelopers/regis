@@ -15,6 +15,7 @@ ADR-0001 to ADR-0028, imported from the ontrack-engineering track and ruled for 
 | [0017](../../adr/local/0017-parallel-analysis-one-client-per-thread.md) | Analyzers run in a thread pool, one registry client per thread | in force | 3 |
 | [0018](../../adr/local/0018-external-tools-as-subprocesses.md) | External tools are called as subprocesses, versions pinned | in force | 1 |
 | [0020](../../adr/local/0020-drop-the-shared-ci-socle.md) | No CI socle shared with `knock` and `uske`: `regis` owns its `.github/` | in force | 3 |
+| [0022](../../adr/local/0022-mise-lock-single-source-for-tools.md) | `mise.lock` is the single source of the tools regis runs; Renovate moves it | in force | 1 |
 | SDR-0001 to SDR-0011 | The first rulings on the conventions | superseded by ADR-0001 to ADR-0012 | |
 | SDR-0000, SDR-0013, SDR-0014 | No service principles, no frontend framework, no Jira | rejected (0013 and 0014 also superseded) | |
 

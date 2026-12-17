@@ -165,13 +165,14 @@ def test_archive_targz_extracts_member(monkeypatch, tmp_path):
     import tarfile
 
     payload = b"#!/bin/sh\necho hi\n"
-    sha = hashlib.sha256(payload).hexdigest()
     pub = tmp_path / "pub"
     pub.mkdir()
     bin_path = tmp_path / "grype"
     bin_path.write_bytes(payload)
     with tarfile.open(pub / "grype.tar.gz", "w:gz") as tar:
         tar.add(bin_path, arcname="grype")
+    # The manifest pins the downloaded archive, as mise.lock does (local ADR 0022).
+    sha = hashlib.sha256((pub / "grype.tar.gz").read_bytes()).hexdigest()
 
     with _serve(pub) as base_url:
         from regis.adapters.driven.tools.manifest import Tool
@@ -192,6 +193,28 @@ def test_archive_targz_extracts_member(monkeypatch, tmp_path):
 
         path = fetcher.ensure("grype")
         assert path.read_bytes() == payload
+        pin = path.with_name("grype.sha256").read_text().split()
+        assert pin == [sha, hashlib.sha256(payload).hexdigest()]
+
+        # Cached: the pin file matches, so offline mode serves it.
+        offline = ToolFetcher(cache_dir=cache, arch="amd64", offline=True)
+        assert offline.ensure("grype") == path
+        assert offline.status()[0].sha256_ok is True
+
+        # A changed binary no longer matches its pin: not cached any more.
+        path.write_bytes(b"tampered")
+        assert offline.status()[0].sha256_ok is False
+        with pytest.raises(ToolFetchError, match="offline"):
+            offline.ensure("grype")
+
+        # A pin file for another asset is not a cache hit either.
+        path.write_bytes(payload)
+        path.with_name("grype.sha256").write_text("0" * 64 + " x\n")
+        assert offline.status()[0].sha256_ok is False
+
+        # No pin file at all: same.
+        path.with_name("grype.sha256").unlink()
+        assert offline.status()[0].sha256_ok is False
 
 
 def test_concurrent_ensure_downloads_only_once(monkeypatch, tmp_path):

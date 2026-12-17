@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - regis/adapters/driven/tools/manifest.yaml
+      - mise.toml
+      - mise.lock
       - regis/schemas/tools-manifest.schema.json
       - .github/workflows/extra-tools-manifest.yml
   schedule:
@@ -46,7 +48,7 @@ jobs:
       - name: Recompute and verify sha256s
         run: |
           python - <<'PY'
-          import hashlib, io, sys, tarfile, urllib.request, yaml, zipfile
+          import hashlib, sys, urllib.request, yaml
           from pathlib import Path
           tools = yaml.safe_load(Path('regis/adapters/driven/tools/manifest.yaml').read_text())['tools']
           bad = []
@@ -59,18 +61,8 @@ jobs:
                          .replace('{arch}', arch))
                   print('GET', url)
                   data = urllib.request.urlopen(url, timeout=120).read()
-                  # Match ToolFetcher: for archives, hash the extracted member;
-                  # for archive=none, hash the downloaded bytes directly.
-                  if t['archive'] == 'tar.gz':
-                      with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as tar:
-                          extracted = tar.extractfile(t['member']).read()
-                      got = hashlib.sha256(extracted).hexdigest()
-                  elif t['archive'] == 'zip':
-                      with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                          extracted = zf.read(t['member'])
-                      got = hashlib.sha256(extracted).hexdigest()
-                  else:
-                      got = hashlib.sha256(data).hexdigest()
+                  # The manifest pins the downloaded asset, as mise.lock does (local ADR 0022).
+                  got = hashlib.sha256(data).hexdigest()
                   want = t['sha256'][arch]
                   if got != want:
                       bad.append((name, arch, want, got))
