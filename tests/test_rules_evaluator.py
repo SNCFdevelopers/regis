@@ -739,6 +739,7 @@ def test_no_shipped_criterion_passes_without_its_data(results):
     passed = [r["slug"] for r in out["rules"] if r["passed"]]
     assert passed == []
     assert all(r["status"] == "incomplete" for r in out["rules"])
+    assert all(r["message"].startswith("Not evaluated: ") for r in out["rules"])
 
 
 def test_negated_criteria_fail_when_their_analyzer_failed():
@@ -779,6 +780,11 @@ def test_negated_criteria_fail_when_their_analyzer_failed():
     for slug in ("license-blocklist", "env-blacklist", "platforms-blacklist"):
         assert by_slug[slug]["passed"] is False, slug
         assert by_slug[slug]["status"] == "incomplete", slug
+    # Neither the pass nor the fail message: the rule was not checked.
+    assert (
+        by_slug["license-blocklist"]["message"]
+        == "Not evaluated: missing results.sbom.licenses."
+    )
     assert out["rules"] and not any(r["passed"] for r in out["rules"])
     # --fail critical now refuses the image.
     assert set(breached_slugs(out["rules"], "critical")) == {

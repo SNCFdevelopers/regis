@@ -338,7 +338,9 @@ An incomplete rule never passes: it is `passed: false`, whatever its condition
 returned. A negated condition such as `license-blocklist` ("no license from the
 blocklist") is true on an absent value, so without this an analyzer that failed
 would let the rule through. An incomplete rule therefore lowers the score and
-trips `--fail` at its level, like a failed one.
+trips `--fail` at its level, like a failed one. Its message is neither the
+`pass` nor the `fail` message, which would claim a result: it reads
+`Not evaluated: missing <keys>.`, naming the data the condition could not read.
 
 ## Evaluating rules from the CLI
 
