@@ -96,6 +96,5 @@ jobs:
       - name: Run each tool
         run: |
           set -e
-          for t in grype syft trufflehog regctl dockle hadolint cosign gitleaks zizmor; do
-            echo "== $t"; mise exec -- "$t" --version
-          done
+          for t in grype syft regctl cosign gitleaks; do echo "== $t"; mise exec -- "$t" version; done
+          for t in trufflehog dockle hadolint zizmor; do echo "== $t"; mise exec -- "$t" --version; done
