@@ -46,6 +46,27 @@ class BaseAnalyzer(ABC):
     #: Filename of the JSON Schema inside ``regis/reference/schemas/``.
     schema_file: str = ""
 
+    #: Name of the external tool this analyzer runs, as the tools manifest
+    #: spells it (``grype``). Empty when it runs none.
+    tool: str = ""
+
+    #: What a result depends on, recorded in the report's ``producers`` so a
+    #: reader knows whether it can be reused: ``image`` (the image content
+    #: alone), ``database`` (the image and a database), ``time`` (the date of the
+    #: run or a remote state) or ``call`` (what the caller passed). The default
+    #: allows no reuse, so an analyzer that declares nothing is never held to be
+    #: reusable.
+    depends_on: str = "time"
+
+    @classmethod
+    def database_of(cls, report: dict[str, Any]) -> dict[str, Any] | None:
+        """Return what *report* says of the database it was matched against.
+
+        Override in an analyzer whose result depends on a database. The report
+        keeps ``built_at``, ``version`` and ``checksum`` of what is returned.
+        """
+        return None
+
     @classmethod
     def default_criteria(cls) -> list[dict[str, Any]]:
         """Return the default criteria (reusable, parameterized conditions).

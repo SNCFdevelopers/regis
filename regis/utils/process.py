@@ -76,6 +76,20 @@ def _in_manifest(name: str) -> bool:
     return name in _manifest_names()
 
 
+def find_tool(name: str) -> str | None:
+    """Return the path :func:`ensure_tool` would run for *name*, without downloading.
+
+    None when the tool is neither on the PATH nor already fetched.
+    """
+    found = shutil.which(name)
+    if found:
+        return found
+    if _in_manifest(name):
+        cached = _default_fetcher().cached_path(name)
+        return str(cached) if cached else None
+    return None
+
+
 def ensure_tool(name: str, install_hint: str | None = None) -> str:
     """Return absolute path to *name*, downloading via the manifest if needed.
 

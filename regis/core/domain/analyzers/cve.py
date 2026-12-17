@@ -28,6 +28,8 @@ class CveAnalyzer(BaseAnalyzer):
 
     name = "cve"
     schema_file = "analyzer/cve.schema.json"
+    tool = "grype"
+    depends_on = "database"
 
     @classmethod
     def default_criteria(cls) -> list[dict[str, Any]]:
@@ -143,6 +145,12 @@ class CveAnalyzer(BaseAnalyzer):
                 },
             },
         ]
+
+    @classmethod
+    def database_of(cls, report: dict[str, Any]) -> dict[str, Any] | None:
+        """Return the ``source`` block: it describes the vulnerability database."""
+        source = report.get("source")
+        return source if isinstance(source, dict) else None
 
     @staticmethod
     def _source_from_descriptor(descriptor: dict[str, Any]) -> dict[str, Any]:

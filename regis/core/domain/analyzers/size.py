@@ -27,6 +27,7 @@ class SizeAnalyzer(BaseAnalyzer):
 
     name = "size"
     schema_file = "analyzer/size.schema.json"
+    depends_on = "image"
 
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]:
         try:

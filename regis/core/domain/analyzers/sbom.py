@@ -86,6 +86,8 @@ class SbomAnalyzer(BaseAnalyzer):
 
     name = "sbom"
     schema_file = "analyzer/sbom.schema.json"
+    tool = "syft"
+    depends_on = "image"
 
     @classmethod
     def default_criteria(cls) -> list[dict[str, Any]]:

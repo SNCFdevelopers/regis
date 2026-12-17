@@ -123,6 +123,40 @@
       },
       "additionalProperties": false
     },
+    "producers": {
+      "type": "object",
+      "description": "What produced each analyzer result, keyed by analyzer name. Tells a reader whether a result can be reused later. Since schemaVersion 7.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["depends_on"],
+        "additionalProperties": false,
+        "properties": {
+          "depends_on": {
+            "type": "string",
+            "enum": ["image", "database", "time", "call"],
+            "description": "What the result depends on: `image` (the image content alone, valid as long as the digest), `database` (the image and a database, see `database`), `time` (the date of the run or a remote state, never reusable) or `call` (what the caller passed)."
+          },
+          "tool": {
+            "type": "string",
+            "description": "External tool the analyzer runs (e.g. 'grype')."
+          },
+          "tool_version": {
+            "type": "string",
+            "description": "Version of the tool binary that ran. Absent when it could not be read."
+          },
+          "database": {
+            "type": "object",
+            "description": "The database the result was matched against.",
+            "additionalProperties": false,
+            "properties": {
+              "built_at": { "type": "string", "description": "When the database was built." },
+              "version": { "type": "string", "description": "Schema version of the database." },
+              "checksum": { "type": "string", "description": "Checksum of the database archive." }
+            }
+          }
+        }
+      }
+    },
     "results": {
       "type": "object",
       "description": "Analyzer results keyed by analyzer name.",

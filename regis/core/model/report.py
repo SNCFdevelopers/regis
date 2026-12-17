@@ -5,10 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-REPORT_SCHEMA_VERSION = 6
+REPORT_SCHEMA_VERSION = 7
 """Current report-structure contract version (see report.schema.json).
 
-v6 added ``observed``, ``threshold`` and ``missing_keys`` to each playbook rule
+v7 added ``producers``: for each analyzer result, what it depends on and the tool
+that ran.  v6 added ``observed``, ``threshold`` and ``missing_keys`` to each playbook rule
 entry, so a refusal can be explained from the report alone.  v5 removed the ``snapshot_date`` field (an editorial doc-site marker, not a
 data-freshness indicator).  v4 removed the legacy
 ``pages``/``sections``/``scorecards``/``widgets`` rendering subsystem (and the

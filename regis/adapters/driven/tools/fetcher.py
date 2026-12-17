@@ -125,6 +125,14 @@ class ToolFetcher:
             self.cache_dir / tool.name / tool.version / f"linux-{self.arch}" / tool.name
         )
 
+    def cached_path(self, name: str) -> Path | None:
+        """Return the installed path of *name*, or None. Never downloads."""
+        tool = self._tools.get(name)
+        if tool is None:
+            return None
+        path = self._path_for(tool)
+        return path if path.exists() else None
+
     def ensure(self, name: str) -> Path:
         tool = self._tools[name]  # KeyError on unknown name (test expects this)
         target = self._path_for(tool)
