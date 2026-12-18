@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.46.0](https://github.com/SNCFdevelopers/regis/compare/v0.45.0...v0.46.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** run only the analyzers the playbook reads ([#978](https://github.com/SNCFdevelopers/regis/issues/978))
+
+### Features
+
+* **analyzer:** let operators declare analyzer inputs through --meta or a signed attestation ([#973](https://github.com/SNCFdevelopers/regis/issues/973)) ([2019a93](https://github.com/SNCFdevelopers/regis/commit/2019a93b1c41b8731b3dd0a8fc7e947240141a79))
+* **analyzer:** trust provenance signatures made with a public key ([#994](https://github.com/SNCFdevelopers/regis/issues/994)) ([ac1ff0e](https://github.com/SNCFdevelopers/regis/commit/ac1ff0ef30f5d163d61eec53d56f5eadabd236c3))
+* **cli:** run only the analyzers the playbook reads ([#978](https://github.com/SNCFdevelopers/regis/issues/978)) ([818f92a](https://github.com/SNCFdevelopers/regis/commit/818f92ae0edcd3d6f2f8af5c991816053536decb))
+* **report:** record what produced each analyzer result ([#982](https://github.com/SNCFdevelopers/regis/issues/982)) ([c93d6df](https://github.com/SNCFdevelopers/regis/commit/c93d6dfb18e3c1fcdf9edc21f9a7fd75e5f171b1))
+
+
+### Bug Fixes
+
+* **deps:** bump cryptography from 50.0.2 to 51.0.1 ([#984](https://github.com/SNCFdevelopers/regis/issues/984)) ([b95acc1](https://github.com/SNCFdevelopers/regis/commit/b95acc1225fdc2929ff0016976e93c81e7a1c6e9))
+* **deps:** bump curlimages/curl from 8.23.0 to 8.24.0 ([#983](https://github.com/SNCFdevelopers/regis/issues/983)) ([8e0954f](https://github.com/SNCFdevelopers/regis/commit/8e0954fb15bd1521cf87085b28401686bb09c271))
+* **deps:** ship the tool versions mise.lock pins, and let Renovate move them ([#971](https://github.com/SNCFdevelopers/regis/issues/971)) ([0b40dc5](https://github.com/SNCFdevelopers/regis/commit/0b40dc5b937ac6b94af816191b0b3a63c200b40b))
+* **endoflife:** an end-of-life date still ahead is not end-of-life ([#974](https://github.com/SNCFdevelopers/regis/issues/974)) ([06b4035](https://github.com/SNCFdevelopers/regis/commit/06b4035d840d3414d577eef7ea329a8003e32dd0))
+* **rules:** an incomplete rule never passes ([#981](https://github.com/SNCFdevelopers/regis/issues/981)) ([990746e](https://github.com/SNCFdevelopers/regis/commit/990746e6897d2da12ce0570c257cfa4971d608a1))
+
 ## [0.45.0](https://github.com/SNCFdevelopers/regis/compare/v0.44.0...v0.45.0) (2026-12-16)
 
 
