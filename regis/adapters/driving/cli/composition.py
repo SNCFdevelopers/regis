@@ -58,6 +58,15 @@ def build_analyze_image(
     def _inspector(image: ImageReference) -> ImageInspector:
         return CachingImageInspector(RegctlImageInspector(_client(image)))
 
+    def _upstream_inspector(image: ImageReference) -> ImageInspector:
+        # The --username/--password belong to the analyzed registry: never send
+        # them to the upstream one (Docker Hub, usually).
+        return CachingImageInspector(
+            RegctlImageInspector(
+                RegistryClient(registry=image.registry, repository=image.repository)
+            )
+        )
+
     def _decorate_tools(base: ToolRunner, share: bool) -> ToolRunner:
         # The composition root always supplies a SubprocessToolRunner as `tools`;
         # cast narrows the port type for the decorator's extended methods.
@@ -81,6 +90,7 @@ def build_analyze_image(
         sink=sink,
         presentation=presentation,
         document_fetcher=RequestsDocumentFetcher(),
+        upstream_inspector_factory=_upstream_inspector,
     )
 
 

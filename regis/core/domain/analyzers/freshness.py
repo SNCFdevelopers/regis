@@ -75,9 +75,13 @@ class FreshnessAnalyzer(BaseAnalyzer):
         # Get creation date for the analyzed tag.
         tag_created = _get_created_date(ctx.inspector, tag)
 
-        # Get creation date for "latest".
+        # Get creation date for "latest": upstream's when the image is a copy, so a
+        # mirror is compared with what the project released, not what was imported.
+        upstream = ctx.upstream()
         latest_created = None
-        if tag != "latest":
+        if upstream.image is not None:
+            latest_created = _get_created_date(ctx.upstream_inspector(), "latest")
+        elif tag != "latest":
             latest_created = _get_created_date(ctx.inspector, "latest")
 
         # Compute age and delta.
@@ -117,5 +121,7 @@ class FreshnessAnalyzer(BaseAnalyzer):
             "age_days": age_days,
             "behind_latest_days": behind_days,
             "reproducible_build": reproducible_build,
-            "is_latest": tag == "latest" or behind_days == 0,
+            "is_latest": (tag == "latest" and upstream.image is None)
+            or behind_days == 0,
+            **upstream.fields(),
         }
