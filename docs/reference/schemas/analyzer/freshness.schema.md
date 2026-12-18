@@ -9,18 +9,22 @@
 
 **Description:** Image age and delta versus latest tag.
 
-| Property                                     | Pattern | Type            | Deprecated | Definition | Title/Description                                                                                                                                                         |
-| -------------------------------------------- | ------- | --------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [analyzer](#analyzer )                     | No      | const           | No         | -          | Unique identifier for the Freshness analyzer.                                                                                                                             |
-| + [repository](#repository )                 | No      | string          | No         | -          | The image repository that was analyzed.                                                                                                                                   |
-| + [tag](#tag )                               | No      | string          | No         | -          | The image tag that was analyzed.                                                                                                                                          |
-| + [tag_created](#tag_created )               | No      | string or null  | No         | -          | ISO timestamp of when the current tag was created.                                                                                                                        |
-| + [latest_created](#latest_created )         | No      | string or null  | No         | -          | ISO timestamp of when the 'latest' tag was created.                                                                                                                       |
-| + [age_days](#age_days )                     | No      | integer or null | No         | -          | Number of days since the current tag was created.                                                                                                                         |
-| + [behind_latest_days](#behind_latest_days ) | No      | integer or null | No         | -          | Number of days between the creation of this tag and the 'latest' tag.                                                                                                     |
-| + [is_latest](#is_latest )                   | No      | boolean         | No         | -          | True if the current tag points to the same digest as the 'latest' tag.                                                                                                    |
-| + [reproducible_build](#reproducible_build ) | No      | boolean         | No         | -          | True if the tag's creation date is pinned to the epoch (reproducible build, e.g. SOURCE_DATE_EPOCH=0); age_days is then null because the date carries no age information. |
-| - [source](#source )                         | No      | object          | No         | -          | -                                                                                                                                                                         |
+| Property                                     | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                                         |
+| -------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [analyzer](#analyzer )                     | No      | const            | No         | -          | Unique identifier for the Freshness analyzer.                                                                                                                             |
+| + [repository](#repository )                 | No      | string           | No         | -          | The image repository that was analyzed.                                                                                                                                   |
+| + [tag](#tag )                               | No      | string           | No         | -          | The image tag that was analyzed.                                                                                                                                          |
+| + [tag_created](#tag_created )               | No      | string or null   | No         | -          | ISO timestamp of when the current tag was created.                                                                                                                        |
+| + [latest_created](#latest_created )         | No      | string or null   | No         | -          | ISO timestamp of when the 'latest' tag was created.                                                                                                                       |
+| + [age_days](#age_days )                     | No      | integer or null  | No         | -          | Number of days since the current tag was created.                                                                                                                         |
+| + [behind_latest_days](#behind_latest_days ) | No      | integer or null  | No         | -          | Number of days between the creation of this tag and the 'latest' tag.                                                                                                     |
+| + [is_latest](#is_latest )                   | No      | boolean          | No         | -          | True if the current tag points to the same digest as the 'latest' tag.                                                                                                    |
+| + [reproducible_build](#reproducible_build ) | No      | boolean          | No         | -          | True if the tag's creation date is pinned to the epoch (reproducible build, e.g. SOURCE_DATE_EPOCH=0); age_days is then null because the date carries no age information. |
+| - [source](#source )                         | No      | object           | No         | -          | -                                                                                                                                                                         |
+| - [upstream](#upstream )                     | No      | string           | No         | -          | The upstream repository this analyzer read instead of the analyzed one, e.g. docker.io/library/redis (#991). Absent when the image has no known upstream.                 |
+| - [upstream_source](#upstream_source )       | No      | enum (of string) | No         | -          | Where the upstream comes from: --meta upstream, or the source of knock's verified transform attestation (https://knock.dev/predicate/transform/v1).                       |
+| - [upstream_digest](#upstream_digest )       | No      | string           | No         | -          | The upstream digest the copy or rebuild derived from, as the transform attestation states it.                                                                             |
+| - [upstream_gaps](#upstream_gaps )           | No      | array of string  | No         | -          | Why the upstream could not be read; the analyzer then read the analyzed repository.                                                                                       |
 
 ## <a name="analyzer"></a>1. ![Required](https://img.shields.io/badge/Required-blue) Property `analyzer`
 
@@ -139,6 +143,60 @@ Specific value: `"freshness"`
 | **Type** | `string` |
 
 ### <a name="source_checksum"></a>10.4. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `checksum`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+## <a name="upstream"></a>11. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `upstream`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+**Description:** The upstream repository this analyzer read instead of the analyzed one, e.g. docker.io/library/redis (#991). Absent when the image has no known upstream.
+
+## <a name="upstream_source"></a>12. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `upstream_source`
+
+|          |                    |
+| -------- | ------------------ |
+| **Type** | `enum (of string)` |
+
+**Description:** Where the upstream comes from: --meta upstream, or the source of knock's verified transform attestation (https://knock.dev/predicate/transform/v1).
+
+Must be one of:
+* "meta"
+* "attestation"
+
+## <a name="upstream_digest"></a>13. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `upstream_digest`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+**Description:** The upstream digest the copy or rebuild derived from, as the transform attestation states it.
+
+## <a name="upstream_gaps"></a>14. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `upstream_gaps`
+
+|          |                   |
+| -------- | ----------------- |
+| **Type** | `array of string` |
+
+**Description:** Why the upstream could not be read; the analyzer then read the analyzed repository.
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | N/A                |
+| **Max items**        | N/A                |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be             | Description |
+| ------------------------------------------- | ----------- |
+| [upstream_gaps items](#upstream_gaps_items) | -           |
+
+### <a name="upstream_gaps_items"></a>14.1. upstream_gaps items
 
 |          |          |
 | -------- | -------- |

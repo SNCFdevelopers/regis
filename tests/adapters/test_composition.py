@@ -34,6 +34,19 @@ def test_inspector_factory_builds_caching_regctl_inspector_for_image():
     assert isinstance(inspector._delegate, RegctlImageInspector)
 
 
+def test_upstream_inspector_never_gets_the_analyzed_registry_credentials():
+    uc = build_analyze_image("user", "pass")
+    upstream = ImageReference(
+        registry="docker.io", repository="library/redis", tag="latest"
+    )
+    inspector = uc._upstream_inspector_factory(upstream)
+    assert isinstance(inspector, CachingImageInspector)
+    client = inspector._delegate._client
+    assert (client.registry, client.repository) == ("docker.io", "library/redis")
+    assert client.username is None
+    assert client.password is None
+
+
 def test_build_wires_file_report_sink_with_default_template():
     """Default call wires a FileReportSink with the default output_dir_template."""
     uc = build_analyze_image("user", "pass")

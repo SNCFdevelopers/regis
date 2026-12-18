@@ -23,7 +23,17 @@ class PopularityAnalyzer(BaseAnalyzer):
     schema_file = "analyzer/popularity.schema.json"
 
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]:
-        repository = ctx.image.repository
+        upstream = ctx.upstream()
+        provenance = upstream.fields()
+        if upstream.image is not None and not upstream.on_docker_hub:
+            # Docker Hub knows nothing of a project published elsewhere.
+            logger.info("Upstream %s is not on Docker Hub", upstream.reference)
+            return {**self._empty(upstream.image.repository), **provenance}
+        repository = (
+            upstream.image.repository
+            if upstream.image is not None
+            else ctx.image.repository
+        )
         url = f"{_DOCKERHUB_API}/{repository}"
         logger.debug("Fetching Docker Hub stats: %s", url)
 
@@ -31,11 +41,11 @@ class PopularityAnalyzer(BaseAnalyzer):
             resp = requests.get(url, timeout=10)
             if resp.status_code != 200:
                 logger.info("Docker Hub returned %d for %s", resp.status_code, url)
-                return self._empty(repository)
+                return {**self._empty(repository), **provenance}
             data = resp.json()
         except Exception:
             logger.debug("Docker Hub request failed", exc_info=True)
-            return self._empty(repository)
+            return {**self._empty(repository), **provenance}
 
         return {
             "analyzer": self.name,
@@ -54,6 +64,7 @@ class PopularityAnalyzer(BaseAnalyzer):
                     else {}
                 ),
             },
+            **provenance,
         }
 
     def _empty(self, repository: str) -> dict[str, Any]:

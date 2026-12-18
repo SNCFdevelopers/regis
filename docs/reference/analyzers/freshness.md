@@ -16,6 +16,13 @@ This analyzer extracts the creation date of the analyzed tag and the `latest` ta
 - **Behind Latest**: The number of days the analyzed tag is behind the `latest` tag's creation date.
 - **Is Latest**: A boolean indicating if the target tag is effectively the most recent one.
 
+## Mirrored images
+
+When the analyzed image is a copy whose upstream is known (`--meta upstream`, or knock's verified
+transform attestation), this analyzer reads the upstream repository instead of the copy, and its
+result carries `upstream`, `upstream_source` and `upstream_digest`. See
+[Mirrored images](../../concepts/playbooks.md#mirrored-images).
+
 ## Default Rules
 
 The following rules are provided by default:

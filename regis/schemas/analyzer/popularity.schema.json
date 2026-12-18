@@ -57,6 +57,29 @@
         "version": { "type": "string" },
         "checksum": { "type": "string" }
       }
+    },
+    "upstream": {
+      "type": "string",
+      "description": "The upstream repository this analyzer read instead of the analyzed one, e.g. docker.io/library/redis (#991). Absent when the image has no known upstream."
+    },
+    "upstream_source": {
+      "type": "string",
+      "enum": [
+        "meta",
+        "attestation"
+      ],
+      "description": "Where the upstream comes from: --meta upstream, or the source of knock's verified transform attestation (https://knock.dev/predicate/transform/v1)."
+    },
+    "upstream_digest": {
+      "type": "string",
+      "description": "The upstream digest the copy or rebuild derived from, as the transform attestation states it."
+    },
+    "upstream_gaps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Why the upstream could not be read; the analyzer then read the analyzed repository."
     }
   },
   "additionalProperties": false

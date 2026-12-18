@@ -9,10 +9,11 @@
 
 **Description:** Standard metadata fields recognized by regis across all playbooks.
 
-| Property                     | Pattern | Type   | Deprecated | Definition | Title/Description                                    |
-| ---------------------------- | ------- | ------ | ---------- | ---------- | ---------------------------------------------------- |
-| - [ci](#ci )                 | No      | object | No         | -          | Continuous-integration context for the analysis run. |
-| - [](#additionalProperties ) | No      | object | No         | -          | -                                                    |
+| Property                     | Pattern | Type   | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                                                                            |
+| ---------------------------- | ------- | ------ | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| - [ci](#ci )                 | No      | object | No         | -          | Continuous-integration context for the analysis run.                                                                                                                                                                                                                                                         |
+| - [upstream](#upstream )     | No      | string | No         | -          | The upstream repository the analyzed image was copied or rebuilt from, e.g. docker.io/library/redis. The project analyzers (popularity, freshness, versioning) read it instead of the analyzed repository. Wins over the source of knock's transform attestation (https://knock.dev/predicate/transform/v1). |
+| - [](#additionalProperties ) | No      | object | No         | -          | -                                                                                                                                                                                                                                                                                                            |
 
 ## <a name="ci"></a>1. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `ci`
 
@@ -70,6 +71,18 @@ Must be one of:
 | **Format** | `uri`    |
 
 **Description:** URL to the CI job run
+
+## <a name="upstream"></a>2. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `upstream`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+**Description:** The upstream repository the analyzed image was copied or rebuilt from, e.g. docker.io/library/redis. The project analyzers (popularity, freshness, versioning) read it instead of the analyzed repository. Wins over the source of knock's transform attestation (https://knock.dev/predicate/transform/v1).
+
+| Restrictions                      |                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[A-Za-z0-9.:/_-]+$``` [Test](https://regex101.com/?regex=%5E%5BA-Za-z0-9.%3A%2F_-%5D%2B%24) |
 
 ----------------------------------------------------------------------------------------------------------------------------
 Generated using [json-schema-for-humans](https://github.com/coveooss/json-schema-for-humans)
