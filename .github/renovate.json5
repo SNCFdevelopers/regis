@@ -1,0 +1,35 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // Local ADR 0022: Dependabot updates every package manager it reads (ADR-0018). Renovate only
+  // updates mise.toml, which Dependabot cannot read, and refreshes mise.lock with it. The
+  // tools-manifest-sync workflow then copies mise.lock into the tools manifest.
+  enabledManagers: ["mise"],
+  // mise.lock is refreshed with `mise lock` in safe mode, with the mise version CI pins.
+  constraints: { mise: "2026.12.6" },
+  timezone: "Europe/Paris",
+  schedule: ["before 9am on monday"],
+  labels: ["dependencies"],
+  minimumReleaseAge: "7 days", // as Dependabot's cooldown
+  semanticCommits: "enabled",
+  semanticCommitType: "build",
+  semanticCommitScope: "deps",
+  platformAutomerge: true,
+  platformCommit: "enabled",
+  packageRules: [
+    // As ADR-0018: only patches merge without a person.
+    { matchUpdateTypes: ["patch"], automerge: true },
+    // The tools regis ships are the product: a fix(deps) commit, so a release.
+    {
+      matchPackageNames: [
+        "github:anchore/grype",
+        "github:anchore/syft",
+        "github:trufflesecurity/trufflehog",
+        "github:regclient/regclient",
+        "github:goodwithtech/dockle",
+        "github:hadolint/hadolint",
+        "github:sigstore/cosign",
+      ],
+      semanticCommitType: "fix",
+    },
+  ],
+}
