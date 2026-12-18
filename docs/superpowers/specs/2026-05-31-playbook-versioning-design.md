@@ -78,7 +78,9 @@ regis/schemas/playbook/
 New module `regis/playbook/schema_registry.py`:
 
 ```python
-SCHEMAS: dict[int, dict] = {1: _load_v1()}   # memoized lazy load
+SCHEMAS: dict[int, dict] = {1: _load_v1()}  # memoized lazy load
+
+
 def get_schema(schema_version: int) -> dict: ...
 def supported_versions() -> list[int]: ...
 ```
@@ -89,11 +91,14 @@ Updated `regis/playbook/loader.py`:
 class PlaybookVersionError(ValueError):
     """Raised when schemaVersion is missing, malformed, or unsupported."""
 
+
 def load_playbook(path: str | Path) -> dict[str, Any]:
-    raw = _read_raw(path)                                # YAML/JSON parsing only
-    schema_version = _extract_schema_version(raw, path)  # hard fail if missing/wrong type
+    raw = _read_raw(path)  # YAML/JSON parsing only
+    schema_version = _extract_schema_version(
+        raw, path
+    )  # hard fail if missing/wrong type
     schema = schema_registry.get_schema(schema_version)  # hard fail if unknown
-    _validate(raw, schema, path)                          # jsonschema.validate
+    _validate(raw, schema, path)  # jsonschema.validate
     return raw
 ```
 
