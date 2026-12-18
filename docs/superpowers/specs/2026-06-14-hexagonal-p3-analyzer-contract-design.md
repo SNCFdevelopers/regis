@@ -43,21 +43,22 @@ Les 14 analyzers se répartissent en 4 groupes selon ce qu'ils consomment réell
 
 ```python
 @dataclass
-class AnalysisContext:                 # déjà en core/domain (P1)
+class AnalysisContext:  # déjà en core/domain (P1)
     image: ImageReference
     inspector: ImageInspector
     tools: ToolRunner
 
+
 class BaseAnalyzer(ABC):
     name: str = ""
     schema_file: str = ""
-    uses_context: bool = False         # marqueur de pont temporaire (retiré en P3d)
+    uses_context: bool = False  # marqueur de pont temporaire (retiré en P3d)
 
     @classmethod
     def default_criteria(cls) -> list[dict[str, Any]]: ...
     @abstractmethod
-    def analyze(self, ctx: AnalysisContext) -> dict[str, Any]: ...   # NOUVEAU contrat
-    def validate(self, report: dict[str, Any]) -> None: ...          # inchangé
+    def analyze(self, ctx: AnalysisContext) -> dict[str, Any]: ...  # NOUVEAU contrat
+    def validate(self, report: dict[str, Any]) -> None: ...  # inchangé
 ```
 
 Exemples de bascule :
@@ -83,9 +84,11 @@ legacy et de l'inspector est déléguée à des **callables injectés** par la c
 if analyzer.uses_context:
     ctx = AnalysisContext(image, self._inspector_factory(image), self._tools)
     report = analyzer.analyze(ctx)
-else:                                            # branche legacy + factory, retirées en P3d
+else:  # branche legacy + factory, retirées en P3d
     client = self._legacy_client_factory(image)  # opaque (Any) côté core
-    report = analyzer.analyze(client, image.repository, image.tag, platform=image.platform)
+    report = analyzer.analyze(
+        client, image.repository, image.tag, platform=image.platform
+    )
 analyzer.validate(report)
 ```
 

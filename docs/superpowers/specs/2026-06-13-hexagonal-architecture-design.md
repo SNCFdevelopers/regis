@@ -132,19 +132,22 @@ ABC dans `regis/core/ports/`. Les fakes de test sous-classent ces ABC.
 ### 4.1 Ports côté application (utilisés par les use-cases)
 
 ```python
-class AnalyzerProvider(ABC):          # ex-discovery.py
+class AnalyzerProvider(ABC):  # ex-discovery.py
     @abstractmethod
     def available(self) -> Mapping[str, type[BaseAnalyzer]]: ...
 
-class ReportSink(ABC):                # ex-write_report / render_and_save_reports
+
+class ReportSink(ABC):  # ex-write_report / render_and_save_reports
     @abstractmethod
-    def emit(self, report: Report, *, formats: Sequence[str], output_dir: Path) -> list[Path]: ...
+    def emit(
+        self, report: Report, *, formats: Sequence[str], output_dir: Path
+    ) -> list[Path]: ...
 ```
 
 ### 4.2 Ports côté domaine (injectés dans chaque analyzer)
 
 ```python
-class ImageInspector(ABC):            # ex-RegistryClient (API publique)
+class ImageInspector(ABC):  # ex-RegistryClient (API publique)
     @abstractmethod
     def list_tags(self) -> list[str]: ...
     @abstractmethod
@@ -154,27 +157,33 @@ class ImageInspector(ABC):            # ex-RegistryClient (API publique)
     @abstractmethod
     def get_digest(self, reference: str) -> str: ...
 
+
 @dataclass
 class ToolResult:
     stdout: str
     stderr: str
     exit_code: int
 
-class ToolRunner(ABC):                # ex-utils/process + run_grype/run_syft/…
+
+class ToolRunner(ABC):  # ex-utils/process + run_grype/run_syft/…
     @abstractmethod
-    def scan_vulnerabilities(self, image: ImageReference) -> dict[str, Any]: ...   # grype
+    def scan_vulnerabilities(
+        self, image: ImageReference
+    ) -> dict[str, Any]: ...  # grype
     @abstractmethod
-    def generate_sbom(self, image: ImageReference) -> dict[str, Any]: ...          # syft
+    def generate_sbom(self, image: ImageReference) -> dict[str, Any]: ...  # syft
     @abstractmethod
-    def scan_secrets(self, image: ImageReference) -> dict[str, Any]: ...           # trufflehog
+    def scan_secrets(self, image: ImageReference) -> dict[str, Any]: ...  # trufflehog
     @abstractmethod
-    def lint_dockerfile(self, dockerfile: str) -> dict[str, Any]: ...              # hadolint
+    def lint_dockerfile(self, dockerfile: str) -> dict[str, Any]: ...  # hadolint
     @abstractmethod
-    def audit_image(self, image: ImageReference) -> dict[str, Any]: ...            # dockle
+    def audit_image(self, image: ImageReference) -> dict[str, Any]: ...  # dockle
     @abstractmethod
-    def inspect_platforms(self, image: ImageReference) -> dict[str, Any]: ...      # regctl
+    def inspect_platforms(self, image: ImageReference) -> dict[str, Any]: ...  # regctl
     @abstractmethod
-    def run(self, tool: str, args: Sequence[str], *, timeout: int | None = None) -> ToolResult: ...
+    def run(
+        self, tool: str, args: Sequence[str], *, timeout: int | None = None
+    ) -> ToolResult: ...
 ```
 
 L'adapter `ToolRunner` encapsule ce que le domaine ne doit plus voir : résolution du binaire
@@ -187,17 +196,19 @@ réels `run_grype/run_syft/…` ; `run()` reste l'échappatoire des plugins.)
 
 ```python
 @dataclass(frozen=True)
-class ImageReference:                 # value object de domaine — PAS de creds
+class ImageReference:  # value object de domaine — PAS de creds
     registry: str
     repository: str
     tag: str
     platform: str | None = None
+
 
 @dataclass
 class AnalysisContext:
     image: ImageReference
     inspector: ImageInspector
     tools: ToolRunner
+
 
 class BaseAnalyzer(ABC):
     name: str = ""
@@ -209,7 +220,7 @@ class BaseAnalyzer(ABC):
     @abstractmethod
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]: ...
 
-    def validate(self, report: dict[str, Any]) -> None: ...   # inchangé (jsonschema)
+    def validate(self, report: dict[str, Any]) -> None: ...  # inchangé (jsonschema)
 ```
 
 Avant → après, sur les deux pôles :
@@ -314,8 +325,12 @@ Le monkeypatching documenté dans `CLAUDE.md` disparaît au profit de fakes impl
 
 ```python
 class FakeToolRunner(ToolRunner):
-    def scan_vulnerabilities(self, image): return {"matches": [...]}   # dict canné, zéro subprocess
-    def generate_sbom(self, image): return {...}
+    def scan_vulnerabilities(self, image):
+        return {"matches": [...]}  # dict canné, zéro subprocess
+
+    def generate_sbom(self, image):
+        return {...}
+
     def run(self, tool, args, *, timeout=None): ...
 ```
 

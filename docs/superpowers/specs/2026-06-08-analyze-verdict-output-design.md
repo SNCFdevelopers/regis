@@ -44,28 +44,33 @@ Un seul constructeur normalise le verdict ; trois renderers minces le consomment
 @dataclass(frozen=True)
 class RuleLine:
     slug: str
-    level: str        # "critical" | "warning" | "info"
+    level: str  # "critical" | "warning" | "info"
     message: str
+
 
 @dataclass(frozen=True)
 class VerdictBadge:
-    label: str        # ex. "CVE: Critical" (depuis badge["label"] résolu)
-    klass: str        # "error" | "warning" | "success"
+    label: str  # ex. "CVE: Critical" (depuis badge["label"] résolu)
+    klass: str  # "error" | "warning" | "success"
+
 
 @dataclass(frozen=True)
 class Verdict:
-    evaluated: bool            # False si aucun playbook n'a tourné
-    tier: str | None           # nom du tier obtenu, ou None (aucun seuil atteint)
-    tier_icon: str | None      # icône déclarée sur le tier, ou None
-    score: int                 # 0-100
-    total: int                 # nb de règles
+    evaluated: bool  # False si aucun playbook n'a tourné
+    tier: str | None  # nom du tier obtenu, ou None (aucun seuil atteint)
+    tier_icon: str | None  # icône déclarée sur le tier, ou None
+    score: int  # 0-100
+    total: int  # nb de règles
     passed: int
     failed: int
     incomplete: int
-    worst_level: str | None    # pire niveau échoué : "critical" | "warning" | "info" | None
+    worst_level: (
+        str | None
+    )  # pire niveau échoué : "critical" | "warning" | "info" | None
     badges: list[VerdictBadge]
-    failures: list[RuleLine]   # règles échouées (slug, level, message)
+    failures: list[RuleLine]  # règles échouées (slug, level, message)
     incompletes: list[RuleLine]  # règles incomplètes (slug, message)
+
 
 def build_verdict(final_report: dict) -> Verdict: ...
 ```
