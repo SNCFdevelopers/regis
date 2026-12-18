@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from regis.core.domain.errors import ToolError
-from regis.utils.syft import run_syft
+from regis.adapters.driven.tools.syft import run_syft
 
 
 def _missing(_name):
@@ -18,12 +18,12 @@ _SAMPLE = '{"bomFormat": "CycloneDX", "specVersion": "1.6", "components": []}'
 
 class TestRunSyft:
     def test_not_found(self):
-        with patch("regis.utils.syft.ensure_tool", _missing):
+        with patch("regis.adapters.driven.tools.syft.ensure_tool", _missing):
             with pytest.raises(ToolError, match="not found"):
                 run_syft("alpine:3.20")
 
-    @patch("regis.utils.syft.ensure_tool")
-    @patch("regis.utils.syft.subprocess.run")
+    @patch("regis.adapters.driven.tools.syft.ensure_tool")
+    @patch("regis.adapters.driven.tools.syft.subprocess.run")
     def test_success_and_args(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/syft"
         mock_run.return_value = MagicMock(stdout=_SAMPLE)
@@ -38,8 +38,8 @@ class TestRunSyft:
         assert kwargs["check"] is True
         assert kwargs["env"] is not None
 
-    @patch("regis.utils.syft.ensure_tool")
-    @patch("regis.utils.syft.subprocess.run")
+    @patch("regis.adapters.driven.tools.syft.ensure_tool")
+    @patch("regis.adapters.driven.tools.syft.subprocess.run")
     def test_creds_and_platform(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/syft"
         mock_run.return_value = MagicMock(stdout=_SAMPLE)
@@ -52,8 +52,8 @@ class TestRunSyft:
         assert env["SYFT_REGISTRY_AUTH_USERNAME"] == "u"
         assert env["SYFT_REGISTRY_AUTH_PASSWORD"] == "p"
 
-    @patch("regis.utils.syft.ensure_tool")
-    @patch("regis.utils.syft.subprocess.run")
+    @patch("regis.adapters.driven.tools.syft.ensure_tool")
+    @patch("regis.adapters.driven.tools.syft.subprocess.run")
     def test_regis_env_not_forwarded_without_explicit_creds(
         self, mock_run, mock_ensure, monkeypatch
     ):
@@ -69,16 +69,16 @@ class TestRunSyft:
         assert "SYFT_REGISTRY_AUTH_USERNAME" not in env
         assert "SYFT_REGISTRY_AUTH_PASSWORD" not in env
 
-    @patch("regis.utils.syft.ensure_tool")
-    @patch("regis.utils.syft.subprocess.run")
+    @patch("regis.adapters.driven.tools.syft.ensure_tool")
+    @patch("regis.adapters.driven.tools.syft.subprocess.run")
     def test_called_process_error(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/syft"
         mock_run.side_effect = subprocess.CalledProcessError(1, ["syft"], stderr="boom")
         with pytest.raises(ToolError, match="syft failed: boom"):
             run_syft("alpine:3.20")
 
-    @patch("regis.utils.syft.ensure_tool")
-    @patch("regis.utils.syft.subprocess.run")
+    @patch("regis.adapters.driven.tools.syft.ensure_tool")
+    @patch("regis.adapters.driven.tools.syft.subprocess.run")
     def test_invalid_json(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/syft"
         mock_run.return_value = MagicMock(stdout="not-json")

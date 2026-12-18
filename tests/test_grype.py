@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from regis.core.domain.errors import ToolError
-from regis.utils.grype import run_grype
+from regis.adapters.driven.tools.grype import run_grype
 
 
 def _missing(_name):
@@ -18,12 +18,12 @@ _SAMPLE = '{"descriptor": {"name": "grype", "version": "0.112.0"}, "matches": []
 
 class TestRunGrype:
     def test_not_found(self):
-        with patch("regis.utils.grype.ensure_tool", _missing):
+        with patch("regis.adapters.driven.tools.grype.ensure_tool", _missing):
             with pytest.raises(ToolError, match="not found"):
                 run_grype("alpine:3.20")
 
-    @patch("regis.utils.grype.ensure_tool")
-    @patch("regis.utils.grype.subprocess.run")
+    @patch("regis.adapters.driven.tools.grype.ensure_tool")
+    @patch("regis.adapters.driven.tools.grype.subprocess.run")
     def test_success_and_args(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/grype"
         mock_run.return_value = MagicMock(stdout=_SAMPLE)
@@ -40,8 +40,8 @@ class TestRunGrype:
         assert kwargs["check"] is True
         assert kwargs["env"] is not None
 
-    @patch("regis.utils.grype.ensure_tool")
-    @patch("regis.utils.grype.subprocess.run")
+    @patch("regis.adapters.driven.tools.grype.ensure_tool")
+    @patch("regis.adapters.driven.tools.grype.subprocess.run")
     def test_creds_and_platform(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/grype"
         mock_run.return_value = MagicMock(stdout=_SAMPLE)
@@ -55,8 +55,8 @@ class TestRunGrype:
         assert env["SYFT_REGISTRY_AUTH_USERNAME"] == "u"
         assert env["SYFT_REGISTRY_AUTH_PASSWORD"] == "p"
 
-    @patch("regis.utils.grype.ensure_tool")
-    @patch("regis.utils.grype.subprocess.run")
+    @patch("regis.adapters.driven.tools.grype.ensure_tool")
+    @patch("regis.adapters.driven.tools.grype.subprocess.run")
     def test_regis_env_not_forwarded_without_explicit_creds(
         self, mock_run, mock_ensure, monkeypatch
     ):
@@ -72,8 +72,8 @@ class TestRunGrype:
         assert "SYFT_REGISTRY_AUTH_USERNAME" not in env
         assert "SYFT_REGISTRY_AUTH_PASSWORD" not in env
 
-    @patch("regis.utils.grype.ensure_tool")
-    @patch("regis.utils.grype.subprocess.run")
+    @patch("regis.adapters.driven.tools.grype.ensure_tool")
+    @patch("regis.adapters.driven.tools.grype.subprocess.run")
     def test_called_process_error(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/grype"
         mock_run.side_effect = subprocess.CalledProcessError(
@@ -82,8 +82,8 @@ class TestRunGrype:
         with pytest.raises(ToolError, match="grype failed: boom"):
             run_grype("alpine:3.20")
 
-    @patch("regis.utils.grype.ensure_tool")
-    @patch("regis.utils.grype.subprocess.run")
+    @patch("regis.adapters.driven.tools.grype.ensure_tool")
+    @patch("regis.adapters.driven.tools.grype.subprocess.run")
     def test_invalid_json(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/grype"
         mock_run.return_value = MagicMock(stdout="not-json")

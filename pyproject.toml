@@ -127,12 +127,6 @@ name = "utils stay below the adapters"
 type = "forbidden"
 source_modules = ["regis.utils"]
 forbidden_modules = ["regis.adapters"]
-# ponytail: the tool-download helpers still reach the fetcher; moving them into
-# regis.adapters.driven.tools removes these two exceptions (#807).
-ignore_imports = [
-  "regis.utils.process -> regis.adapters.driven.tools.*",
-  "regis.utils.tool_progress -> regis.adapters.driven.tools.fetcher",
-]
 
 [tool.mypy]
 python_version = "3.10"

@@ -38,7 +38,7 @@ class TestDiscoverAnalyzers:
 
 
 class TestRunCmd:
-    """Tests for utils/process.run_cmd()."""
+    """Tests for utils.process.run_cmd()."""
 
     def test_file_not_found_raises_click_exception(self) -> None:
         import click

@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from regis.core.domain.errors import RegistryError, ToolError
-from regis.utils.process import ensure_tool
+from regis.adapters.driven.tools.resolver import ensure_tool
 
 logger = logging.getLogger(__name__)
 

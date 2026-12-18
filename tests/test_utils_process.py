@@ -9,13 +9,12 @@ import click
 import pytest
 
 from regis.core.domain.errors import ToolError
-from regis.utils.process import (
+from regis.adapters.driven.tools.resolver import (
     _default_fetcher,
     _manifest_names,
     ensure_tool,
-    require_tool,
-    run_cmd,
 )
+from regis.utils.process import require_tool, run_cmd
 
 
 class TestRunCmd:
@@ -134,9 +133,13 @@ class TestEnsureTool:
         with (
             patch("regis.utils.process.shutil.which", return_value=None),
             patch(
-                "regis.utils.process._manifest_names", return_value=frozenset({"grype"})
+                "regis.adapters.driven.tools.resolver._manifest_names",
+                return_value=frozenset({"grype"}),
             ),
-            patch("regis.utils.process._default_fetcher", return_value=mock_fetcher),
+            patch(
+                "regis.adapters.driven.tools.resolver._default_fetcher",
+                return_value=mock_fetcher,
+            ),
         ):
             result = ensure_tool("grype")
         assert result == "/cache/grype"
@@ -149,9 +152,13 @@ class TestEnsureTool:
         with (
             patch("regis.utils.process.shutil.which", return_value=None),
             patch(
-                "regis.utils.process._manifest_names", return_value=frozenset({"grype"})
+                "regis.adapters.driven.tools.resolver._manifest_names",
+                return_value=frozenset({"grype"}),
             ),
-            patch("regis.utils.process._default_fetcher", return_value=mock_fetcher),
+            patch(
+                "regis.adapters.driven.tools.resolver._default_fetcher",
+                return_value=mock_fetcher,
+            ),
         ):
             with pytest.raises(ToolError) as exc:
                 ensure_tool("grype")
@@ -160,7 +167,10 @@ class TestEnsureTool:
     def test_raises_when_not_in_path_and_not_in_manifest(self):
         with (
             patch("regis.utils.process.shutil.which", return_value=None),
-            patch("regis.utils.process._manifest_names", return_value=frozenset()),
+            patch(
+                "regis.adapters.driven.tools.resolver._manifest_names",
+                return_value=frozenset(),
+            ),
         ):
             with pytest.raises(ToolError) as exc:
                 ensure_tool("ghost")
@@ -169,7 +179,10 @@ class TestEnsureTool:
     def test_raises_with_install_hint_when_not_in_manifest(self):
         with (
             patch("regis.utils.process.shutil.which", return_value=None),
-            patch("regis.utils.process._manifest_names", return_value=frozenset()),
+            patch(
+                "regis.adapters.driven.tools.resolver._manifest_names",
+                return_value=frozenset(),
+            ),
         ):
             with pytest.raises(ToolError) as exc:
                 ensure_tool("ghost", install_hint="brew install ghost")

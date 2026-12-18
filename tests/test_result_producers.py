@@ -354,7 +354,7 @@ def test_port_default_knows_no_version() -> None:
 
 
 def test_find_tool_prefers_the_path() -> None:
-    from regis.utils import process
+    from regis.adapters.driven.tools import resolver as process
 
     with patch.object(process.shutil, "which", return_value="/usr/bin/syft"):
         assert process.find_tool("syft") == "/usr/bin/syft"
@@ -362,7 +362,7 @@ def test_find_tool_prefers_the_path() -> None:
 
 def test_find_tool_uses_a_fetched_copy_and_never_downloads(tmp_path) -> None:
     from regis.adapters.driven.tools.fetcher import ToolFetcher
-    from regis.utils import process
+    from regis.adapters.driven.tools import resolver as process
 
     fetcher = ToolFetcher(cache_dir=tmp_path)
     with (
