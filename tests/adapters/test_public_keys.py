@@ -61,3 +61,16 @@ def test_unusable_files_are_gaps_and_the_rest_still_load(monkeypatch, tmp_path) 
 def test_ignore_tlog(monkeypatch, value, expected) -> None:
     monkeypatch.setenv(pk.IGNORE_TLOG_ENV_VAR, value)
     assert pk.ignore_tlog() is expected
+
+
+def test_declarations_keys_are_read_apart(monkeypatch, tmp_path) -> None:
+    pem, fp = _pem()
+    path = tmp_path / "ops.pub"
+    path.write_bytes(pem)
+    monkeypatch.setenv(pk.ENV_VAR, "")
+    monkeypatch.setenv(pk.DECLARATIONS_ENV_VAR, str(path))
+    assert pk.trusted_public_keys() == ([], [])
+    assert pk.trusted_public_keys(pk.DECLARATIONS_ENV_VAR) == (
+        [pk.PublicKey(str(path), fp)],
+        [],
+    )

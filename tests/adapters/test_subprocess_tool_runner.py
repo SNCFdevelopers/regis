@@ -564,18 +564,24 @@ def _declarations(sha: str = "b" * 64, ptype: str = _PTYPE) -> dict:
 
 def _signer_env(monkeypatch, **extra: str) -> None:
     monkeypatch.setenv(mod.DECLARATIONS_ISSUER, "https://issuer")
-    monkeypatch.delenv(mod.DECLARATIONS_IDENTITY, raising=False)
-    monkeypatch.delenv(mod.DECLARATIONS_IDENTITY_REGEXP, raising=False)
-    monkeypatch.delenv("REGIS_COSIGN_TRUSTED_ROOT", raising=False)
+    for var in (
+        mod.DECLARATIONS_IDENTITY,
+        mod.DECLARATIONS_IDENTITY_REGEXP,
+        mod.DECLARATIONS_KEYS,
+        "REGIS_COSIGN_TRUSTED_ROOT",
+        "REGIS_COSIGN_KEY_IGNORE_TLOG",
+    ):
+        monkeypatch.delenv(var, raising=False)
     for key, value in extra.items():
         monkeypatch.setenv(key, value)
 
 
 def test_verified_attestations_without_signer_runs_nothing(monkeypatch) -> None:
-    monkeypatch.delenv(mod.DECLARATIONS_ISSUER, raising=False)
+    _signer_env(monkeypatch)
+    monkeypatch.delenv(mod.DECLARATIONS_ISSUER)
     monkeypatch.setattr(mod.subprocess, "run", lambda *a, **k: pytest.fail("ran"))
     runner = SubprocessToolRunner()
-    assert runner.verified_attestations(SIGNED, _PTYPE) == []
+    assert runner.verified_attestations(SIGNED, _PTYPE) == ([], [])
     assert not runner.tool_invoked("cosign")
 
 
@@ -604,7 +610,7 @@ def test_verified_attestations_keeps_statements_for_the_digest(monkeypatch) -> N
     monkeypatch.setattr(mod, "ensure_tool", lambda name: f"/bin/{name}")
     monkeypatch.setattr(mod.subprocess, "run", fake_run)
     runner = SubprocessToolRunner()
-    assert runner.verified_attestations(SIGNED, _PTYPE) == [good]
+    assert runner.verified_attestations(SIGNED, _PTYPE) == ([good], [])
     assert captured["args"] == [
         "/bin/cosign",
         "verify-attestation",
@@ -625,7 +631,7 @@ def test_verified_attestations_exact_identity_and_credentials(monkeypatch) -> No
     _signer_env(monkeypatch, REGIS_DECLARATIONS_IDENTITY="ops@example.org")
     captured = _fake_cosign(monkeypatch, 0)
     runner = SubprocessToolRunner(username="u", password="p")
-    assert runner.verified_attestations(SIGNED, _PTYPE) == []
+    assert runner.verified_attestations(SIGNED, _PTYPE) == ([], [])
     assert captured["args"][-2:] == ["--certificate-identity", "ops@example.org"]
     assert '"ghcr.io"' in captured["config"]
 
@@ -641,14 +647,72 @@ def test_verified_attestations_exact_identity_and_credentials(monkeypatch) -> No
 def test_verified_attestations_none_found_is_empty(monkeypatch, stderr) -> None:
     _signer_env(monkeypatch, REGIS_DECLARATIONS_IDENTITY="ops@example.org")
     _fake_cosign(monkeypatch, 1, stderr)
-    assert SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE) == []
+    assert SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE) == ([], [])
 
 
-def test_verified_attestations_other_failure_is_tool_error(monkeypatch) -> None:
+def test_verified_attestations_other_failure_is_a_gap(monkeypatch) -> None:
     _signer_env(monkeypatch, REGIS_DECLARATIONS_IDENTITY="ops@example.org")
     _fake_cosign(monkeypatch, 1, "Error: GET https://ghcr.io: 503")
-    with pytest.raises(ToolError, match="503"):
-        SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE)
+    statements, gaps = SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE)
+    assert statements == []
+    assert len(gaps) == 1 and gaps[0].startswith("signer ops@example.org:")
+    assert "503" in gaps[0]
+
+
+def test_verified_attestations_tries_each_declarations_key(monkeypatch) -> None:
+    # Only the declarations keys: image-signing keys must not declare for the operator.
+    _signer_env(
+        monkeypatch,
+        REGIS_COSIGN_PUBLIC_KEYS="/k/image.pub",
+        REGIS_COSIGN_KEY_IGNORE_TLOG="true",
+    )
+    monkeypatch.delenv(mod.DECLARATIONS_ISSUER)
+    keys = [
+        PublicKey("/k/ops.pub", "sha256:" + "a" * 64),
+        PublicKey("/k/broken.pub", "sha256:" + "c" * 64),
+    ]
+    seen: list[str] = []
+
+    def fake_keys(env_var):
+        seen.append(env_var)
+        return list(keys), ["public key /k/gone.pub unusable: missing"]
+
+    good = _declarations()
+    calls: list[list[str]] = []
+
+    def fake_run(args, **kwargs):
+        calls.append(args)
+        if "/k/ops.pub" in args:
+            return SimpleNamespace(returncode=0, stdout=_envelope(good), stderr="")
+        return SimpleNamespace(returncode=1, stdout="", stderr="Error: 503")
+
+    monkeypatch.setattr(mod, "trusted_public_keys", fake_keys)
+    monkeypatch.setattr(mod, "ensure_tool", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    statements, gaps = SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE)
+    assert seen == [mod.DECLARATIONS_KEYS]
+    assert statements == [good]
+    assert calls[0][-3:] == ["--key", "/k/ops.pub", "--insecure-ignore-tlog=true"]
+    assert gaps[0] == "public key /k/gone.pub unusable: missing"
+    assert gaps[1].startswith(f"signer sha256:{'c' * 64}:")
+
+
+def test_verified_attestations_keys_check_the_log_by_default(monkeypatch) -> None:
+    _signer_env(monkeypatch, REGIS_COSIGN_TRUSTED_ROOT="/root.json")
+    monkeypatch.delenv(mod.DECLARATIONS_ISSUER)
+    monkeypatch.setattr(
+        mod,
+        "trusted_public_keys",
+        lambda env_var: ([PublicKey("/k/ops.pub", "sha256:" + "a" * 64)], []),
+    )
+    captured = _fake_cosign(monkeypatch, 0)
+    SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE)
+    assert captured["args"][-4:] == [
+        "--key",
+        "/k/ops.pub",
+        "--trusted-root",
+        "/root.json",
+    ]
 
 
 def test_statements_on_a_tag_keep_every_subject() -> None:

@@ -322,11 +322,18 @@ predicate type `https://regis.dev/predicate/declarations/v1` (knock emits it at 
 {"analyzers": {"endoflife": {"product": "nodejs"}}, "attested_at": "2026-12-18T13:05:25+00:00"}
 ```
 
-Regis trusts it only when cosign verifies it for the signer you configure:
-`REGIS_DECLARATIONS_ISSUER` and either `REGIS_DECLARATIONS_IDENTITY` (exact) or
-`REGIS_DECLARATIONS_IDENTITY_REGEXP`. Without them, no attestation is read. The latest
-`attested_at` wins, and `"analyzers": {}` withdraws earlier declarations. A failed
-verification is listed in `declaration_gaps` and regis falls back on the image.
+Regis trusts it only when cosign verifies it for a signer you configure:
+
+- keyless: `REGIS_DECLARATIONS_ISSUER` and either `REGIS_DECLARATIONS_IDENTITY` (exact) or
+  `REGIS_DECLARATIONS_IDENTITY_REGEXP`;
+- a key, such as a Vault Transit key: its PEM public key in `REGIS_DECLARATIONS_PUBLIC_KEYS`,
+  separated like `PATH`. These keys are kept apart from `REGIS_COSIGN_PUBLIC_KEYS`, so a key
+  trusted to sign images cannot declare for the operator. The transparency log is checked
+  unless `REGIS_COSIGN_KEY_IGNORE_TLOG` is set, as for image signatures.
+
+Without a signer, no attestation is read. The latest `attested_at` wins, and
+`"analyzers": {}` withdraws earlier declarations. A signer that cannot be checked is listed in
+`declaration_gaps`, and the others are still tried.
 
 The image can declare the same fields under `io.regis.<analyzer>.<field>`, as a manifest
 annotation or a config label. Both are the producer's word: a producer can write annotations, and

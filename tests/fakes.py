@@ -89,12 +89,12 @@ class FakeToolRunner(ToolRunner):
 
     def verified_attestations(
         self, image: ImageReference, predicate_type: str
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[list[dict[str, Any]], list[str]]:
         # Canned as the statements that verify, or an exception to raise.
         canned = self._canned.get("verified_attestations", [])
         if isinstance(canned, Exception):
             raise canned
-        return list(canned)
+        return list(canned), list(self._canned.get("attestation_gaps", []))
 
     def run(
         self, tool: str, args: Sequence[str], *, timeout: int | None = None

@@ -102,7 +102,7 @@ class CachingToolRunner(ToolRunner):
 
     def verified_attestations(
         self, image: ImageReference, predicate_type: str
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[list[dict[str, Any]], list[str]]:
         return self._delegate.verified_attestations(image, predicate_type)
 
     def tool_version(self, tool: str) -> str | None:

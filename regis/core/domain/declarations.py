@@ -2,7 +2,8 @@
 
 An analyzer input counts as the operator's only when it comes from ``--meta`` or
 from an in-toto attestation of :data:`PREDICATE_TYPE`, attached to the analyzed
-digest, that cosign verified for the signer the operator configures. A manifest
+digest, that cosign verified for a signer the operator configures: an
+identity (keyless) or a public key (``REGIS_DECLARATIONS_PUBLIC_KEYS``). A manifest
 annotation or a config label is the producer's word, whatever its position.
 
 The predicate has the shape of the ``--meta`` analyzer inputs::
@@ -91,12 +92,13 @@ def operator_declarations(
         registry=image.registry, repository=image.repository, tag=subject
     )
     try:
-        statements = tools.verified_attestations(target, PREDICATE_TYPE)
+        statements, gaps = tools.verified_attestations(target, PREDICATE_TYPE)
     except ToolError as exc:
         return OperatorDeclarations(
             gaps=(f"declarations attestation verification failed: {exc}",)
         )
     analyzers = latest_predicate(statements).get("analyzers")
     return OperatorDeclarations(
-        analyzers=analyzers if isinstance(analyzers, Mapping) else {}
+        analyzers=analyzers if isinstance(analyzers, Mapping) else {},
+        gaps=tuple(f"declarations attestation verification failed: {g}" for g in gaps),
     )
