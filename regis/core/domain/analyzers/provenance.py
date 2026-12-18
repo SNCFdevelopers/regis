@@ -26,6 +26,8 @@ class ProvenanceAnalyzer(BaseAnalyzer):
 
     name = "provenance"
     schema_file = "analyzer/provenance.schema.json"
+    tool = "cosign"
+    depends_on = "time"
 
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]:
         repository = ctx.image.repository

@@ -503,6 +503,13 @@ def _explain(
     return observed, threshold
 
 
+def _incomplete_message(missing_keys: list[str]) -> str:
+    """The message of a rule that read missing data: it was not checked."""
+    if not missing_keys:
+        return "Not evaluated: the condition could not be computed."
+    return f"Not evaluated: missing {', '.join(missing_keys)}."
+
+
 def evaluate_rules(
     report: dict[str, Any], rules_def: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -548,15 +555,28 @@ def evaluate_rules(
             )
             passed = False
 
+        # A rule that read missing data never passes, whatever its condition
+        # returned: a negated condition (``not in blocklist``) is true on an
+        # absent value, so an analyzer that failed or did not run would let
+        # the rule through and ``--fail`` exit 0 (#980, generalises #903).
+        if tracker.missing_accessed:
+            passed = False
+
         status = (
             "incomplete"
             if tracker.missing_accessed
             else ("passed" if passed else "failed")
         )
 
-        messages = rule.get("messages", {})
-        message_tmpl = messages.get("pass" if passed else "fail", "")
-        message_resolved = _interpolate_string(message_tmpl, flat_context)
+        if status == "incomplete":
+            # Neither the pass nor the fail message holds: the rule was not
+            # checked. "Blocked license(s) detected" when the SBOM did not run
+            # would be false.
+            message_resolved = _incomplete_message(tracker.missing_keys)
+        else:
+            messages = rule.get("messages", {})
+            message_tmpl = messages.get("pass" if passed else "fail", "")
+            message_resolved = _interpolate_string(message_tmpl, flat_context)
 
         involved_analyzers = set()
         for key in tracker.accessed_keys:

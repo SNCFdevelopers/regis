@@ -25,6 +25,7 @@ mise run audit                       # zizmor on .github/workflows
 mise run hooks                       # Once per clone: gitleaks refuses a commit carrying a secret
 mise run image                       # Build and smoke-test both image variants (slim, full)
 mise run reference                   # Regenerate docs/reference (rules and schemas); commit the result
+mise run tools-manifest              # After `mise lock`: copy the tool versions and checksums into tools/manifest.yaml
 mise run diagrams                    # Validate the LikeC4 model, regenerate its Mermaid views (the extra-diagrams workflow commits them on pull requests)
 uv run python -m pytest --no-cov     # Fast loop — disables both the global and per-file coverage gates
 uv run ruff format .                 # Format
@@ -137,6 +138,16 @@ forge:
 ```
 
 - Pin an action to the commit its tag points to, read from the action's repository (`git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>`, the `^{}` line for an annotated tag), never from memory; when you cannot read it, write no SHA and say which pins are missing.
+
+### Operator declarations come from a signed attestation, not from manifest annotations (local/0023-operator-declarations-from-signed-attestations)
+
+```yaml
+operator_declarations:
+  channel: signed-attestation
+  unverified_annotations: producer
+```
+
+- Never treat a manifest annotation as the operator's word: an analyzer input counts as the operator's only when it comes from `--meta` or from a declarations attestation that cosign verified for the configured signer.
 
 ### Record architecture decisions (ontrack-engineering/ADR-0001-record-architecture-decisions)
 

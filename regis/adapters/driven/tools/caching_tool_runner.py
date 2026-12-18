@@ -11,7 +11,8 @@ AnalyzeImage) — a single image-reading analyzer gains nothing from the export.
 When sharing is off, or the export fails, calls pass through to the delegate's
 remote scan unchanged.
 
-THREAD-SAFETY: the delegate (SubprocessToolRunner) is stateless. The lock guards
+THREAD-SAFETY: the delegate (SubprocessToolRunner) holds no state a scan depends on
+(only the versions it read and the names of the tools it called). The lock guards
 the layout memo and is held across the regctl export, so a duplicate in-flight
 export for the same ref collapses to one (same idiom as CachingImageInspector).
 """
@@ -93,6 +94,12 @@ class CachingToolRunner(ToolRunner):
         self, image: ImageReference, *, identity: str, issuer: str
     ) -> bool:
         return self._delegate.verify_signature(image, identity=identity, issuer=issuer)
+
+    def tool_version(self, tool: str) -> str | None:
+        return self._delegate.tool_version(tool)
+
+    def tool_invoked(self, tool: str) -> bool:
+        return self._delegate.tool_invoked(tool)
 
     def run(
         self, tool: str, args: Sequence[str], *, timeout: int | None = None

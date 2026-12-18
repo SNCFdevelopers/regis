@@ -79,6 +79,7 @@ class MetadataAnalyzer(BaseAnalyzer):
 
     name = "metadata"
     schema_file = ""  # MetadataAnalyzer validates metadata inputs, not its own output.
+    depends_on = "call"
 
     def __init__(
         self,

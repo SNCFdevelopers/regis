@@ -95,6 +95,12 @@ def _classify(exc: BaseException) -> str:
     return "unexpected"
 
 
+#: Values an analyzer may declare as ``depends_on`` (see report.schema.json).
+_DEPENDS_ON = ("image", "database", "time", "call")
+#: What a ``producers`` entry keeps of the database an analyzer reports.
+_DATABASE_KEYS = ("built_at", "version", "checksum")
+
+
 class AnalyzeImage:
     """Run the selected analyzers against an image and collect their reports."""
 
@@ -132,6 +138,43 @@ class AnalyzeImage:
         report = analyzer.analyze(ctx)
         analyzer.validate(report)
         return report
+
+    def producer_of(self, analyzer_cls: type, report: dict[str, Any]) -> dict[str, Any]:
+        """Say what produced *report*: what it depends on, the tool and its version.
+
+        Read from what the analyzer class declares, so no analyzer writes it and
+        none can forget it. A class that declares nothing depends on ``time``.
+        """
+        # A plugin may declare anything: an unknown value falls back to ``time``,
+        # which allows no reuse, so the report always validates.
+        declared = getattr(analyzer_cls, "depends_on", None)
+        entry: dict[str, Any] = {
+            "depends_on": declared if declared in _DEPENDS_ON else "time"
+        }
+        tool = getattr(analyzer_cls, "tool", "")
+        # An analyzer may skip its tool; the entry names it only when it was called.
+        if isinstance(tool, str) and tool and self._tools.tool_invoked(tool):
+            entry["tool"] = tool
+            version = self._tools.tool_version(tool)
+            if isinstance(version, str) and version:
+                entry["tool_version"] = version
+        database = self._database_of(analyzer_cls, report)
+        if database:
+            entry["database"] = database
+        return entry
+
+    @staticmethod
+    def _database_of(analyzer_cls: type, report: dict[str, Any]) -> dict[str, str]:
+        """Return the database an analyzer reports, reduced to the recorded keys."""
+        database_of = getattr(analyzer_cls, "database_of", None)
+        try:
+            database = database_of(report) if callable(database_of) else None
+        # Recording an origin must never fail a run that succeeded.
+        except Exception:  # noqa: BLE001
+            return {}
+        if not isinstance(database, dict):
+            return {}
+        return {key: str(database[key]) for key in _DATABASE_KEYS if database.get(key)}
 
     def run_one(
         self,
@@ -259,6 +302,7 @@ class AnalyzeImage:
         max_workers: int = 4,
         on_progress: ProgressCallback | None = None,
         sources: dict[str, dict[str, Any]] | None = None,
+        playbooks: Mapping[str, dict[str, Any]] | None = None,
     ) -> AnalysisResult:
         """Run analyzers, assemble the envelope, evaluate playbooks, validate, emit.
 
@@ -279,6 +323,7 @@ class AnalyzeImage:
             show_rules: When ``True``, progress messages include per-rule icons.
             on_playbook_progress: Optional callback invoked with progress messages
                 during playbook evaluation.
+            playbooks: Playbooks already loaded, by path; they are not loaded again.
             fail_level: Severity threshold for breach detection
                 (``"critical"`` | ``"warning"`` | ``"info"`` | ``"none"``).
             max_workers: Maximum threads for the analyzer loop.
@@ -370,6 +415,11 @@ class AnalyzeImage:
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             },
             "results": reports,
+            "producers": {
+                name: self.producer_of(selected[name], reports[name])
+                for name in sorted(reports)
+                if name in selected
+            },
         }
         if metadata:
             envelope["metadata"] = metadata
@@ -379,6 +429,7 @@ class AnalyzeImage:
             envelope,
             show_rules=show_rules,
             on_progress=on_playbook_progress,
+            **({"preloaded": playbooks} if playbooks else {}),
         )
         if show_rules:
             promote_first_playbook(final_report)

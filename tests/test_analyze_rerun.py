@@ -120,6 +120,47 @@ class TestRerunMetadataUpdatesReport:
             )
             assert "metadata" in updated["results"]
             assert updated["metadata"]["PROJECT_ID"] == "PROJ-42"
+            # A report written before producers existed gets no partial object.
+            assert "producers" not in updated
+
+    @patch("regis.core.application.evaluate.validate_report")
+    @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
+    def test_rerun_refreshes_only_its_producer(self, mock_discover, mock_validate):
+        mock_discover.return_value = {"metadata": MetadataAnalyzer}
+        oci = {"depends_on": "time"}
+        existing_report = {
+            "version": "0.1.0",
+            "request": {
+                "registry": "r",
+                "repository": "repo",
+                "tag": "latest",
+                "timestamp": "2024-01-01T00:00:00+00:00",
+            },
+            "results": {"oci": {"analyzer": "oci"}},
+            "producers": {"oci": oci, "metadata": {"depends_on": "time"}},
+        }
+
+        runner = CliRunner()
+        with runner.isolated_filesystem():
+            report_dir = Path("my_report")
+            report_dir.mkdir()
+            (report_dir / "report.json").write_text(
+                json.dumps(existing_report), encoding="utf-8"
+            )
+
+            result = runner.invoke(
+                main,
+                ["analyze", "--rerun", "metadata", "--report", str(report_dir)],
+            )
+
+            assert result.exit_code == 0, result.output
+            updated = json.loads(
+                (report_dir / "report.json").read_text(encoding="utf-8")
+            )
+            assert updated["producers"] == {
+                "oci": oci,
+                "metadata": {"depends_on": "call"},
+            }
 
     @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")

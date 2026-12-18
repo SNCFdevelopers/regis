@@ -11,7 +11,7 @@ The CLI adapter loads the input file and translates ``PlaybookError`` into
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from regis.core.application.playbook_runner import (
@@ -40,6 +40,7 @@ class Evaluate:
         show_rules: bool = False,
         replay: bool = True,
         on_playbook_progress: Callable[[str], None] | None = None,
+        playbooks: Mapping[str, dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """Run playbooks against ``report``, validate, emit; return the final report.
 
@@ -54,6 +55,7 @@ class Evaluate:
                 validating it again (a cached report with no playbook asked).
             on_playbook_progress: Optional callback invoked with progress messages
                 during playbook evaluation.
+            playbooks: Playbooks already loaded, by path; they are not loaded again.
 
         Returns:
             The final report dict (with ``playbooks`` populated).
@@ -68,6 +70,7 @@ class Evaluate:
                 report,
                 show_rules=show_rules,
                 on_progress=on_playbook_progress,
+                **({"preloaded": playbooks} if playbooks else {}),
             )
             if show_rules:
                 promote_first_playbook(final_report)

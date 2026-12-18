@@ -56,6 +56,24 @@ class ToolRunner(ABC):
         False when no signature matches; ToolError when verification cannot run.
         """
 
+    def tool_version(self, tool: str) -> str | None:
+        """Return the version of the *tool* binary that runs, or None when unknown.
+
+        Never raises and never fetches a tool: a report records the version when
+        it can be read, and goes without it otherwise. Not abstract, so a runner
+        that cannot tell keeps working.
+        """
+        return None
+
+    def tool_invoked(self, tool: str) -> bool:
+        """Say whether *tool* was called during this run, even if the call failed.
+
+        An analyzer may skip its tool: no signature to check, no build history
+        to lint. Not abstract: a runner that cannot tell answers True, so the
+        tool an analyzer declares is named.
+        """
+        return True
+
     @abstractmethod
     def run(
         self, tool: str, args: Sequence[str], *, timeout: int | None = None

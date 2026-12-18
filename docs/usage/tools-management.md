@@ -90,16 +90,12 @@ docker run --rm -it --entrypoint /bin/sh ghcr.io/sncfdevelopers/regis:latest
 
 ### Updating tool pins
 
-Tool versions and sha256s live in `regis/adapters/driven/tools/manifest.yaml`. The `Dockerfile` reads the same file: its `tools-fetcher` stage downloads each binary from the manifest's URL and fails the build unless the binary's sha256 matches the pin (`sha256sum -c`), so bumping the manifest also bumps both image variants. Dependabot does not update this file (it has no ecosystem for per-arch sha256 pins). The bump workflow is manual:
+`mise.lock` is the single source of the tools regis runs (local ADR 0022). `mise.toml` names each one with the `github` backend, and `mise.lock` holds its version, URL and sha256 per platform. `mise run tools-manifest` copies the version and the linux-x64 and linux-arm64 checksums into `regis/adapters/driven/tools/manifest.yaml`, which the lazy fetcher and the `Dockerfile` read. A sha256 pins the downloaded asset, archive or binary, as mise does.
 
-1. Edit `regis/adapters/driven/tools/manifest.yaml`, bump the `version:` field for the tool.
-2. Recompute its sha256 for amd64 and arm64. Either re-run `scripts/compute_tool_hashes.sh` for the full set, or manually:
+Renovate moves the versions in `mise.toml` and refreshes `mise.lock`. To move one by hand:
 
-   ```bash
-   curl -sSfL "<URL with new version>" | sha256sum
-   ```
-
-3. Update the `sha256.amd64` and `sha256.arm64` fields with the new values.
-4. Open a PR. The `CI / Tools Manifest` workflow re-verifies every sha256 against the live URL — it will fail if you miscopied a digest, mistyped a version, or the release was retracted.
+1. Change the version in `mise.toml`, then run `mise lock`.
+2. Run `mise run tools-manifest`. It fails if the manifest's `url_template` no longer renders the URL `mise.lock` downloads: fix the template or `arch_alt`.
+3. Open a pull request. `mise run lint` fails while `manifest.yaml` is behind `mise.lock`, and the `CI / Tools Manifest` workflow downloads every asset again to check its sha256.
 
 The same workflow runs weekly on a cron to detect upstream drift (a release republished with different bytes, a 301 to a renamed asset, etc.).

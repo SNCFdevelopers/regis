@@ -84,6 +84,29 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _pin_path(target: Path) -> Path:
+    """The file next to an extracted binary: the asset's sha256, then the binary's."""
+    return target.with_name(target.name + ".sha256")
+
+
+def _is_cached(tool: Tool, target: Path, expected_sha: str) -> bool:
+    """True when *target* came from the asset whose sha256 is *expected_sha*.
+
+    The manifest pins the downloaded asset (local ADR 0022). A bare binary is
+    its own asset; an extracted one is checked against the pin file written
+    when it was installed, so that a changed binary is fetched again.
+    """
+    if not target.exists():
+        return False
+    if tool.archive == "none":
+        return _sha256_file(target) == expected_sha
+    try:
+        asset_sha, binary_sha = _pin_path(target).read_text(encoding="utf-8").split()
+    except (OSError, ValueError):
+        return False
+    return asset_sha == expected_sha and _sha256_file(target) == binary_sha
+
+
 @contextmanager
 def _file_lock(path: Path):
     """Cross-process advisory lock on *path* (creates the file if needed)."""
@@ -125,11 +148,19 @@ class ToolFetcher:
             self.cache_dir / tool.name / tool.version / f"linux-{self.arch}" / tool.name
         )
 
+    def cached_path(self, name: str) -> Path | None:
+        """Return the installed path of *name*, or None. Never downloads."""
+        tool = self._tools.get(name)
+        if tool is None:
+            return None
+        path = self._path_for(tool)
+        return path if path.exists() else None
+
     def ensure(self, name: str) -> Path:
         tool = self._tools[name]  # KeyError on unknown name (test expects this)
         target = self._path_for(tool)
         expected_sha = tool.sha_for(self.arch)
-        if target.exists() and _sha256_file(target) == expected_sha:
+        if _is_cached(tool, target, expected_sha):
             return target
         if self.offline:
             raise ToolFetchError(
@@ -140,7 +171,7 @@ class ToolFetcher:
         lock_path = target.with_suffix(target.suffix + ".lock")
         with _file_lock(lock_path):
             # Re-check inside the lock: another caller may have downloaded.
-            if target.exists() and _sha256_file(target) == expected_sha:
+            if _is_cached(tool, target, expected_sha):
                 return target
             self._download_and_install(tool, target, expected_sha)
         return target
@@ -194,15 +225,14 @@ class ToolFetcher:
                     ) from exc
                 downloaded = partial.stat().st_size
 
-                extracted = self._maybe_extract(tool, partial)
-                actual = _sha256_file(extracted)
+                actual = _sha256_file(partial)
                 if actual != expected_sha:
                     raise ToolFetchError(
                         f"{tool.name} sha256 mismatch: expected {expected_sha}, got {actual}"
                     )
                 if tool.cosign is not None:
                     try:
-                        verify_blob(extracted, url, tool.cosign)
+                        verify_blob(partial, url, tool.cosign)
                         logger.info("cosign: verified %s", tool.name)
                     except CosignUnavailable as exc:
                         if (
@@ -220,8 +250,14 @@ class ToolFetcher:
                         raise ToolFetchError(
                             f"{tool.name}: cosign verification failed: {exc}"
                         ) from exc
+                extracted = self._maybe_extract(tool, partial)
+                binary_sha = _sha256_file(extracted)
                 extracted.replace(target)
                 os.chmod(target, 0o755)  # nosec B103 — tool binaries must be executable
+                if tool.archive != "none":
+                    _pin_path(target).write_text(
+                        f"{expected_sha} {binary_sha}\n", encoding="utf-8"
+                    )
             except ToolFetchError as exc:
                 self._emit(
                     ToolEvent(
@@ -292,7 +328,7 @@ class ToolFetcher:
             cached = path.exists()
             sha_ok: bool | None = None
             if cached:
-                sha_ok = _sha256_file(path) == tool.sha_for(self.arch)
+                sha_ok = _is_cached(tool, path, tool.sha_for(self.arch))
             out.append(
                 ToolStatus(
                     name=name,
