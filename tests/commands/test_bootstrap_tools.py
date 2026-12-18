@@ -28,7 +28,7 @@ def test_bootstrap_tools_single_tool(monkeypatch, tmp_path):
 
 
 def test_bootstrap_tools_wires_click_reporter():
-    import regis.utils.tool_progress as tp
+    import regis.adapters.driven.tools.progress as tp
 
     captured = {}
 

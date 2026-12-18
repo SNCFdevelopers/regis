@@ -11,7 +11,7 @@ from typing import Any
 from regis.adapters.driven.registry.client import RegistryClient
 from regis.core.domain.errors import RegistryError
 from regis.core.ports.image_inspector import ImageInspector
-from regis.utils.regctl import image_ref, run_regctl
+from regis.adapters.driven.tools.regctl import image_ref, run_regctl
 
 
 @contextmanager

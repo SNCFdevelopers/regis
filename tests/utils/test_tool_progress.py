@@ -6,7 +6,7 @@ import threading
 import pytest
 
 from regis.adapters.driven.tools.fetcher import ToolEvent
-from regis.utils.tool_progress import click_reporter
+from regis.adapters.driven.tools.progress import click_reporter
 
 
 @pytest.fixture(autouse=True)
@@ -23,7 +23,7 @@ def _capture(monkeypatch) -> list[str]:
     def fake_echo(message="", err=False):  # noqa: ANN001
         lines.append(message)
 
-    monkeypatch.setattr("regis.utils.tool_progress.click.echo", fake_echo)
+    monkeypatch.setattr("regis.adapters.driven.tools.progress.click.echo", fake_echo)
     return lines
 
 
@@ -96,8 +96,8 @@ def test_quiet_level_silences_all_events(monkeypatch):
 
 
 def test_default_fetcher_is_wired_with_click_reporter(monkeypatch):
-    import regis.utils.process as process
-    import regis.utils.tool_progress as tp
+    import regis.adapters.driven.tools.resolver as process
+    import regis.adapters.driven.tools.progress as tp
 
     process._default_fetcher.cache_clear()  # drop any lru_cached instance
 

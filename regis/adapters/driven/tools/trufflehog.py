@@ -5,7 +5,7 @@ The exit code is not used to detect failure (trufflehog exits 0 even with
 findings unless ``--fail`` is passed); an unparseable line is the failure
 signal instead. Credentials, when present, are forwarded via a temporary
 ``DOCKER_CONFIG`` (trufflehog has no basic-auth env pair) -- same pattern as
-regis/utils/regctl.py.
+regctl.py.
 
 Known limitation: a failed remote-registry pull also yields exit 0 + empty
 stdout, which is indistinguishable from "no secrets found".
@@ -23,7 +23,7 @@ import tempfile
 from typing import Any
 
 from regis.core.domain.errors import ToolError
-from regis.utils.process import ensure_tool
+from regis.adapters.driven.tools.resolver import ensure_tool
 
 logger = logging.getLogger(__name__)
 

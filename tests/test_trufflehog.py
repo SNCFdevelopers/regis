@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from regis.core.domain.errors import ToolError
-from regis.utils.trufflehog import run_trufflehog
+from regis.adapters.driven.tools.trufflehog import run_trufflehog
 
 
 def _missing(_name):
@@ -27,12 +27,12 @@ _NDJSON = (
 
 class TestRunTrufflehog:
     def test_not_found(self):
-        with patch("regis.utils.trufflehog.ensure_tool", _missing):
+        with patch("regis.adapters.driven.tools.trufflehog.ensure_tool", _missing):
             with pytest.raises(ToolError, match="not found"):
                 run_trufflehog("alpine:3.20")
 
-    @patch("regis.utils.trufflehog.ensure_tool")
-    @patch("regis.utils.trufflehog.subprocess.run")
+    @patch("regis.adapters.driven.tools.trufflehog.ensure_tool")
+    @patch("regis.adapters.driven.tools.trufflehog.subprocess.run")
     def test_parses_ndjson_ignoring_blank_lines(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/trufflehog"
         mock_run.return_value = MagicMock(stdout=_NDJSON, returncode=0)
@@ -46,8 +46,8 @@ class TestRunTrufflehog:
         assert "docker" in args and "--json" in args
         assert "--image" in args
 
-    @patch("regis.utils.trufflehog.ensure_tool")
-    @patch("regis.utils.trufflehog.subprocess.run")
+    @patch("regis.adapters.driven.tools.trufflehog.ensure_tool")
+    @patch("regis.adapters.driven.tools.trufflehog.subprocess.run")
     def test_nonzero_exit_with_findings_is_not_an_error(self, mock_run, mock_ensure):
         # trufflehog exits non-zero (e.g. 183) when secrets are found with --fail.
         mock_ensure.return_value = "/usr/local/bin/trufflehog"
@@ -55,24 +55,24 @@ class TestRunTrufflehog:
         findings = run_trufflehog("alpine:3.20")
         assert len(findings) == 2
 
-    @patch("regis.utils.trufflehog.ensure_tool")
-    @patch("regis.utils.trufflehog.subprocess.run")
+    @patch("regis.adapters.driven.tools.trufflehog.ensure_tool")
+    @patch("regis.adapters.driven.tools.trufflehog.subprocess.run")
     def test_invalid_json_line_raises(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/trufflehog"
         mock_run.return_value = MagicMock(stdout="not-json\n", returncode=0)
         with pytest.raises(ToolError, match="trufflehog produced invalid"):
             run_trufflehog("alpine:3.20")
 
-    @patch("regis.utils.trufflehog.ensure_tool")
-    @patch("regis.utils.trufflehog.subprocess.run")
+    @patch("regis.adapters.driven.tools.trufflehog.ensure_tool")
+    @patch("regis.adapters.driven.tools.trufflehog.subprocess.run")
     def test_timeout_raises_tool_error(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/trufflehog"
         mock_run.side_effect = subprocess.TimeoutExpired(cmd="trufflehog", timeout=300)
         with pytest.raises(ToolError, match="trufflehog timed out after 300s"):
             run_trufflehog("alpine:3.20")
 
-    @patch("regis.utils.trufflehog.ensure_tool")
-    @patch("regis.utils.trufflehog.subprocess.run")
+    @patch("regis.adapters.driven.tools.trufflehog.ensure_tool")
+    @patch("regis.adapters.driven.tools.trufflehog.subprocess.run")
     def test_regis_env_not_forwarded_without_explicit_creds(
         self, mock_run, mock_ensure, monkeypatch
     ):
@@ -86,8 +86,8 @@ class TestRunTrufflehog:
 
         assert "DOCKER_CONFIG" not in mock_run.call_args[1]["env"]
 
-    @patch("regis.utils.trufflehog.ensure_tool")
-    @patch("regis.utils.trufflehog.subprocess.run")
+    @patch("regis.adapters.driven.tools.trufflehog.ensure_tool")
+    @patch("regis.adapters.driven.tools.trufflehog.subprocess.run")
     def test_credentials_written_to_temp_docker_config(self, mock_run, mock_ensure):
         mock_ensure.return_value = "/usr/local/bin/trufflehog"
         captured = {}

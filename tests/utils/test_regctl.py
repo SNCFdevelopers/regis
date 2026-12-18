@@ -12,14 +12,16 @@ import pytest
 
 from regis.adapters.driven.registry.client import RegistryClient
 from regis.core.domain.errors import RegistryError
-from regis.utils import regctl as mod
-from regis.utils.regctl import image_ref, run_regctl
+from regis.adapters.driven.tools import regctl as mod
+from regis.adapters.driven.tools.regctl import image_ref, run_regctl
 
 
 @pytest.fixture(autouse=True)
 def _stub_ensure_tool(monkeypatch):
     """Pin ensure_tool to the bare 'regctl' name so the cmd[0] assertions hold."""
-    monkeypatch.setattr("regis.utils.regctl.ensure_tool", lambda _name: "regctl")
+    monkeypatch.setattr(
+        "regis.adapters.driven.tools.regctl.ensure_tool", lambda _name: "regctl"
+    )
 
 
 def _client(username=None, password=None, registry="docker.io"):
@@ -49,7 +51,7 @@ def test_image_ref_normalizes_dockerhub():
     )
 
 
-@patch("regis.utils.regctl.subprocess.run")
+@patch("regis.adapters.driven.tools.regctl.subprocess.run")
 def test_run_regctl_no_creds(mock_run):
     mock_run.return_value = subprocess.CompletedProcess([], 0, stdout="OUT", stderr="")
     out = run_regctl(_client(), ["tag", "ls", "docker.io/library/alpine"])
@@ -59,7 +61,7 @@ def test_run_regctl_no_creds(mock_run):
     assert "--host" not in cmd
 
 
-@patch("regis.utils.regctl.subprocess.run")
+@patch("regis.adapters.driven.tools.regctl.subprocess.run")
 def test_run_regctl_creds_never_on_argv(mock_run):
     """Credentials travel through a per-call DOCKER_CONFIG, never the command line."""
     captured: dict = {}
@@ -80,7 +82,7 @@ def test_run_regctl_creds_never_on_argv(mock_run):
     assert not os.path.exists(mock_run.call_args.kwargs["env"]["DOCKER_CONFIG"])
 
 
-@patch("regis.utils.regctl.subprocess.run")
+@patch("regis.adapters.driven.tools.regctl.subprocess.run")
 def test_run_regctl_comma_password_uses_docker_config(mock_run):
     captured: dict = {}
 
@@ -104,14 +106,16 @@ def test_run_regctl_comma_password_uses_docker_config(mock_run):
     assert decoded == "alice:pa,ss"
 
 
-@patch("regis.utils.regctl.subprocess.run", side_effect=FileNotFoundError())
+@patch(
+    "regis.adapters.driven.tools.regctl.subprocess.run", side_effect=FileNotFoundError()
+)
 def test_run_regctl_missing_binary_raises(mock_run):
     with pytest.raises(RegistryError, match="regctl not found"):
         run_regctl(_client(), ["version"])
 
 
 @patch(
-    "regis.utils.regctl.subprocess.run",
+    "regis.adapters.driven.tools.regctl.subprocess.run",
     side_effect=subprocess.TimeoutExpired(cmd="regctl", timeout=60),
 )
 def test_run_regctl_timeout_raises_registry_error(mock_run):
@@ -119,7 +123,7 @@ def test_run_regctl_timeout_raises_registry_error(mock_run):
         run_regctl(_client(), ["version"])
 
 
-@patch("regis.utils.regctl.subprocess.run")
+@patch("regis.adapters.driven.tools.regctl.subprocess.run")
 def test_run_regctl_comma_password_temp_dir_cleaned_up(mock_run):
     """The temp DOCKER_CONFIG dir must be removed after run_regctl returns."""
     recorded_dir: list[str] = []
@@ -142,7 +146,7 @@ def test_run_regctl_ensure_tool_failure_raises_registry_error(monkeypatch):
     def _boom(_name):
         raise ToolError("regctl not found")
 
-    monkeypatch.setattr("regis.utils.regctl.ensure_tool", _boom)
+    monkeypatch.setattr("regis.adapters.driven.tools.regctl.ensure_tool", _boom)
     client = _client()
     with pytest.raises(RegistryError, match="regctl not found"):
         run_regctl(client, ["tag", "ls", "docker.io/library/nginx"])

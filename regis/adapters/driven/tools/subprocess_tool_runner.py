@@ -14,11 +14,11 @@ from regis.adapters.driven.tools.public_keys import ignore_tlog, trusted_public_
 from regis.core.domain.errors import RegistryError, ToolError
 from regis.core.model.image_reference import ImageReference
 from regis.core.ports.tool_runner import ToolResult, ToolRunner
-from regis.utils.grype import run_grype
-from regis.utils.process import ensure_tool, find_tool
-from regis.utils.regctl import _temp_docker_config, run_regctl_copy
-from regis.utils.syft import run_syft
-from regis.utils.trufflehog import run_trufflehog
+from regis.adapters.driven.tools.grype import run_grype
+from regis.adapters.driven.tools.resolver import ensure_tool, find_tool
+from regis.adapters.driven.tools.regctl import _temp_docker_config, run_regctl_copy
+from regis.adapters.driven.tools.syft import run_syft
+from regis.adapters.driven.tools.trufflehog import run_trufflehog
 
 #: Arguments that make a tool print its version; ``--version`` unless listed.
 _VERSION_ARGS: dict[str, tuple[str, ...]] = {"cosign": ("version",)}
