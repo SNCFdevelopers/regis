@@ -56,7 +56,7 @@ dev = [
   "types-requests",
   "types-jsonschema",
   "import-linter>=2.11",
-  "mypy==1.19.1",
+  "mypy==2.4.1",
 ]
 
 [tool.uv]
