@@ -1,0 +1,8 @@
+{
+  "name": "regis-esncf-foss",
+  "private": true,
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "esncf-foss": "npm:@sncfdevelopers/esncf-foss@0.4.0"
+  }
+}
