@@ -56,6 +56,18 @@ class ToolRunner(ABC):
         False when no signature matches; ToolError when verification cannot run.
         """
 
+    def verify_key_signatures(
+        self, image: ImageReference
+    ) -> tuple[list[str], list[str]]:
+        """Return the fingerprints of the trusted keys that signed *image*, and gaps.
+
+        Which keys are trusted is the runner's configuration, never the core's.
+        A key that could not be loaded or checked is a gap, and never hides the
+        keys that verified. Not abstract: a runner that knows no key verifies
+        none.
+        """
+        return [], []
+
     def verified_attestations(
         self, image: ImageReference, predicate_type: str
     ) -> list[dict[str, Any]]:

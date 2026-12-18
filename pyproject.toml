@@ -21,7 +21,7 @@ dependencies = [
   "cookiecutter>=2.5",
   "referencing>=0.28.4",
   "ruamel.yaml>=0.18",
-  "cryptography>=50.0.2",
+  "cryptography>=51.0.1",
 ]
 
 [project.scripts]
@@ -56,7 +56,7 @@ dev = [
   "types-requests",
   "types-jsonschema",
   "import-linter>=2.11",
-  "mypy==1.19.1",
+  "mypy==2.4.1",
 ]
 
 [tool.uv]

@@ -172,6 +172,7 @@ class ProvenanceAnalyzer(BaseAnalyzer):
             lambda identity, issuer: ctx.tools.verify_signature(
                 target, identity=identity, issuer=issuer
             ),
+            lambda: ctx.tools.verify_key_signatures(target),
         )
         return signatures, signers, gaps + verify_gaps
 

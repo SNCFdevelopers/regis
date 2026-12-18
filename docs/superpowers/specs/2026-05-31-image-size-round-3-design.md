@@ -157,6 +157,7 @@ Validated at module import against `regis/schemas/tools-manifest.schema.json`.
 ```python
 class ToolFetchError(RegisError): ...
 
+
 class ToolFetcher:
     def __init__(
         self,

@@ -197,7 +197,55 @@
                 }
               }
             },
-            "additionalProperties": false
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "provider": { "const": "provenance" },
+                    "criterion": { "const": "signed-by" }
+                  },
+                  "required": ["provider", "criterion"]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "properties": {
+                        "signers": {
+                          "type": "array",
+                          "description": "Accepted signers: a keyless identity and OIDC issuer pair, or the fingerprint of a trusted public key.",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "required": ["identity", "issuer"],
+                                "properties": {
+                                  "identity": { "type": "string" },
+                                  "issuer": { "type": "string" }
+                                },
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "required": ["key"],
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "pattern": "^sha256:[0-9a-f]{64}$",
+                                    "description": "`sha256:` and the lowercase hex SHA-256 of the public key's DER SubjectPublicKeyInfo."
+                                  }
+                                },
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
           }
         },
         "tiers": {

@@ -95,6 +95,11 @@ class CachingToolRunner(ToolRunner):
     ) -> bool:
         return self._delegate.verify_signature(image, identity=identity, issuer=issuer)
 
+    def verify_key_signatures(
+        self, image: ImageReference
+    ) -> tuple[list[str], list[str]]:
+        return self._delegate.verify_key_signatures(image)
+
     def verified_attestations(
         self, image: ImageReference, predicate_type: str
     ) -> list[dict[str, Any]]:

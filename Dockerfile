@@ -83,7 +83,7 @@ PY
 # ──────────────────────────────────────────────────────────────────────────────
 # Every asset is checked against the sha256 pinned in the manifest before it is
 # extracted: a tampered or republished release fails the build.
-FROM curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93 AS tools-fetcher
+FROM curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c AS tools-fetcher
 
 USER root
 WORKDIR /tools
