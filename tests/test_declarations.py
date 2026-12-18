@@ -25,7 +25,7 @@ class _Recorder(FakeToolRunner):
 
     def verified_attestations(self, image, predicate_type):
         self.seen.append((image, predicate_type))
-        return [_statement({"analyzers": {"endoflife": {"product": "go"}}})]
+        return [_statement({"analyzers": {"endoflife": {"product": "go"}}})], []
 
 
 def test_reads_the_digest_the_reference_resolves_to() -> None:
@@ -82,3 +82,17 @@ def test_latest_predicate_parses_attested_at() -> None:
     assert latest_predicate([]) == {}
     # On a tie the last listed wins.
     assert latest_predicate([_statement(undated), _statement(garbled)]) is garbled
+
+
+def test_signer_gaps_are_reported_next_to_what_verified() -> None:
+    tools = FakeToolRunner(
+        verified_attestations=[
+            _statement({"analyzers": {"endoflife": {"product": "go"}}})
+        ],
+        attestation_gaps=["signer sha256:aa: 503"],
+    )
+    found = operator_declarations(IMAGE, FakeImageInspector(), tools)
+    assert found.inputs("endoflife") == {"product": "go"}
+    assert found.gaps == (
+        "declarations attestation verification failed: signer sha256:aa: 503",
+    )

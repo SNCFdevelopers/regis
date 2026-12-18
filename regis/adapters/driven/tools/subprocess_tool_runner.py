@@ -12,6 +12,9 @@ import subprocess  # nosec B404
 from collections.abc import Sequence
 from typing import Any
 
+from regis.adapters.driven.tools.public_keys import (
+    DECLARATIONS_ENV_VAR as DECLARATIONS_KEYS,
+)
 from regis.adapters.driven.tools.public_keys import ignore_tlog, trusted_public_keys
 from regis.core.domain.errors import RegistryError, ToolError
 from regis.core.model.image_reference import ImageReference
@@ -309,30 +312,49 @@ class SubprocessToolRunner(ToolRunner):
 
     def verified_attestations(
         self, image: ImageReference, predicate_type: str
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        signers: list[tuple[str, list[str]]] = []
         issuer = os.environ.get(DECLARATIONS_ISSUER, "")
         identity = os.environ.get(DECLARATIONS_IDENTITY, "")
         identity_regexp = os.environ.get(DECLARATIONS_IDENTITY_REGEXP, "")
-        if not issuer or not (identity or identity_regexp):
-            return []
+        trusted_root = os.environ.get("REGIS_COSIGN_TRUSTED_ROOT")
+        root = ["--trusted-root", trusted_root] if trusted_root else []
+        if issuer and (identity or identity_regexp):
+            name = identity or identity_regexp
+            flag = (
+                "--certificate-identity"
+                if identity
+                else "--certificate-identity-regexp"
+            )
+            signers.append(
+                (name, ["--certificate-oidc-issuer", issuer, flag, name, *root])
+            )
+        keys, gaps = trusted_public_keys(DECLARATIONS_KEYS)
+        tlog = ["--insecure-ignore-tlog=true"] if ignore_tlog() else root
+        signers += [(key.fingerprint, ["--key", key.path, *tlog]) for key in keys]
+        statements: list[dict[str, Any]] = []
+        for name, args in signers:
+            # One signer failing to verify must not lose what the others signed.
+            try:
+                statements += self._cosign_attestations(image, predicate_type, args)
+            except ToolError as exc:
+                gaps.append(f"signer {name}: {exc}")
+        return statements, gaps
+
+    def _cosign_attestations(
+        self, image: ImageReference, predicate_type: str, args: list[str]
+    ) -> list[dict[str, Any]]:
+        """Run ``cosign verify-attestation`` on *image*; empty when none matches."""
         self._invoked.add("cosign")
         binary = ensure_tool("cosign")
-        args = [
+        argv = [
             binary,
             "verify-attestation",
             self._full_ref(image),
             "--type",
             predicate_type,
-            "--certificate-oidc-issuer",
-            issuer,
+            *args,
         ]
-        if identity:
-            args += ["--certificate-identity", identity]
-        else:
-            args += ["--certificate-identity-regexp", identity_regexp]
-        trusted_root = os.environ.get("REGIS_COSIGN_TRUSTED_ROOT")
-        if trusted_root:
-            args += ["--trusted-root", trusted_root]
         env = os.environ.copy()
         config_dir = None
         if self._username and self._password:
@@ -342,7 +364,7 @@ class SubprocessToolRunner(ToolRunner):
             env["DOCKER_CONFIG"] = config_dir
         try:
             proc = subprocess.run(  # nosec B603
-                args, capture_output=True, text=True, check=False, env=env
+                argv, capture_output=True, text=True, check=False, env=env
             )
         finally:
             if config_dir:
