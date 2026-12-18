@@ -421,3 +421,109 @@ def test_gap_with_a_match_still_passes() -> None:
     result = _analyze(inspector, {REGIS})
     assert result["signatures_complete"] is None
     assert _judge(result, [_pair(REGIS)])["status"] == "passed"
+
+
+# --- Key-based signatures (issue #993) ------------------------------------------
+
+KEY = "sha256:" + "a" * 64
+OTHER_KEY = "sha256:" + "c" * 64
+
+
+def _key_signed_inspector() -> FakeImageInspector:
+    """A cosign v2 `.sig` layer with no certificate: signed with a key."""
+    tag = sigs.legacy_tag(INDEX)
+    return FakeImageInspector(
+        digest=INDEX,
+        tags=[tag],
+        manifests={
+            "0.42.0": {"mediaType": "application/vnd.oci.image.index.v1+json"},
+            tag: {
+                "layers": [
+                    {
+                        "digest": "sha256:" + "d" * 64,
+                        "annotations": {"dev.cosignproject.cosign/signature": "MEUC"},
+                    }
+                ]
+            },
+        },
+    )
+
+
+class _KeyRunner(FakeToolRunner):
+    def __init__(self, keys: list[str] | Exception) -> None:
+        super().__init__()
+        self.keys = keys
+        self.calls: list[ImageReference] = []
+
+    def verify_key_signatures(self, image: ImageReference) -> list[str]:
+        self.calls.append(image)
+        if isinstance(self.keys, Exception):
+            raise self.keys
+        return list(self.keys)
+
+
+def _analyze_keys(inspector: FakeImageInspector, runner: _KeyRunner) -> dict[str, Any]:
+    ctx = make_ctx(
+        inspector=inspector,
+        tools=runner,
+        registry="ghcr.io",
+        repository="trivoallan/regis",
+        tag="0.42.0",
+    )
+    result = ProvenanceAnalyzer().analyze(ctx)
+    ProvenanceAnalyzer().validate(result)
+    return result
+
+
+def test_key_signature_is_credited_to_the_trusted_key() -> None:
+    runner = _KeyRunner([KEY])
+    result = _analyze_keys(_key_signed_inspector(), runner)
+    assert result["signatures"] == [
+        {
+            "format": "legacy-tag",
+            "location": sigs.legacy_tag(INDEX),
+            "verified": True,
+            "keys": [KEY],
+        }
+    ]
+    assert result["verified_signers"] == [{"key": KEY}]
+    assert runner.calls == [ImageReference("ghcr.io", "trivoallan/regis", INDEX)]
+    assert _judge(result, [{"key": KEY}])["status"] == "passed"
+
+
+def test_key_signature_by_an_unlisted_key_fails() -> None:
+    result = _analyze_keys(_key_signed_inspector(), _KeyRunner([OTHER_KEY]))
+    assert _judge(result, [{"key": KEY}])["status"] == "failed"
+
+
+def test_key_signature_no_trusted_key_verifies() -> None:
+    result = _analyze_keys(_key_signed_inspector(), _KeyRunner([]))
+    assert result["signatures"][0]["verified"] is False
+    assert "keys" not in result["signatures"][0]
+    assert result["verified_signers"] == []
+    assert _judge(result, [{"key": KEY}])["status"] == "failed"
+
+
+def test_rotation_lists_both_keys() -> None:
+    result = _analyze_keys(_key_signed_inspector(), _KeyRunner([OTHER_KEY]))
+    assert _judge(result, [{"key": KEY}, {"key": OTHER_KEY}])["status"] == "passed"
+
+
+def test_unusable_key_makes_signed_by_incomplete() -> None:
+    runner = _KeyRunner(ToolError("public key /k.pub unusable: No such file"))
+    result = _analyze_keys(_key_signed_inspector(), runner)
+    assert result["signatures_complete"] is None
+    assert "/k.pub" in result["signature_gaps"][0]
+    assert _judge(result, [{"key": KEY}])["status"] == "incomplete"
+
+
+def test_keys_are_not_tried_when_every_signature_names_its_signer() -> None:
+    runner = _KeyRunner([KEY])
+    ctx = make_ctx(inspector=_v3_inspector(), tools=runner, tag="0.42.0")
+    ProvenanceAnalyzer().analyze(ctx)
+    assert runner.calls == []
+
+
+def test_key_signer_does_not_match_a_keyless_pair() -> None:
+    result = _analyze_keys(_key_signed_inspector(), _KeyRunner([KEY]))
+    assert _judge(result, [_pair(REGIS)])["status"] == "failed"

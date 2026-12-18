@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from regis.adapters.driven.tools import subprocess_tool_runner as mod
+from regis.adapters.driven.tools.public_keys import PublicKey
 from regis.adapters.driven.tools.subprocess_tool_runner import SubprocessToolRunner
 from regis.core.domain.errors import RegistryError, ToolError
 from regis.core.model.image_reference import ImageReference
@@ -422,6 +423,53 @@ def test_verify_signature_passes_credentials_and_trusted_root(monkeypatch) -> No
     assert runner.verify_signature(SIGNED, identity="i", issuer="s")
     assert captured["args"][-2:] == ["--trusted-root", "/etc/root.json"]
     assert '"ghcr.io"' in captured["config"]
+
+
+def test_verify_key_signatures_tries_each_trusted_key(monkeypatch) -> None:
+    calls: list[list[str]] = []
+
+    def fake_run(args, **kwargs):
+        calls.append(args)
+        ok = "/k/good.pub" in args
+        return SimpleNamespace(
+            returncode=0 if ok else 1,
+            stdout="",
+            stderr="" if ok else "Error: no matching signatures: invalid signature",
+        )
+
+    keys = [
+        PublicKey("/k/good.pub", "sha256:" + "a" * 64),
+        PublicKey("/k/other.pub", "sha256:" + "c" * 64),
+    ]
+    monkeypatch.setattr(mod, "trusted_public_keys", lambda: keys)
+    monkeypatch.setattr(mod, "ensure_tool", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    runner = SubprocessToolRunner()
+    assert runner.verify_key_signatures(SIGNED) == ["sha256:" + "a" * 64]
+    assert calls[0] == [
+        "/bin/cosign",
+        "verify",
+        f"ghcr.io/o/r@sha256:{'b' * 64}",
+        "--key",
+        "/k/good.pub",
+        "--insecure-ignore-tlog=true",
+    ]
+    assert runner.tool_invoked("cosign")
+
+
+def test_verify_key_signatures_without_keys_runs_nothing(monkeypatch) -> None:
+    monkeypatch.setattr(mod, "trusted_public_keys", lambda: [])
+    monkeypatch.setattr(mod.subprocess, "run", lambda *a, **k: pytest.fail("ran"))
+    runner = SubprocessToolRunner()
+    assert runner.verify_key_signatures(SIGNED) == []
+    assert not runner.tool_invoked("cosign")
+
+
+def test_verify_key_signatures_other_failure_is_tool_error(monkeypatch) -> None:
+    monkeypatch.setattr(mod, "trusted_public_keys", lambda: [PublicKey("/k.pub", "x")])
+    _fake_cosign(monkeypatch, 1, "Error: GET https://ghcr.io: 503")
+    with pytest.raises(ToolError, match="503"):
+        SubprocessToolRunner().verify_key_signatures(SIGNED)
 
 
 def test_tool_timeout_reaches_every_scanner(monkeypatch) -> None:

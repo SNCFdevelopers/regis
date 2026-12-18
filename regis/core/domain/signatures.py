@@ -9,7 +9,8 @@ Two layouts exist in the field (see openspec change ``signature-referrers``):
 
 A signature only *claims* a signer until cosign confirms it for that exact
 identity and issuer, so a genuine bundle copied from another image is never
-credited.
+credited. A key-based signature claims no signer: it is credited to the
+operator's trusted public keys that verify it.
 """
 
 from __future__ import annotations
@@ -140,12 +141,18 @@ def discover(
 
 
 def verify(
-    candidates: list[Candidate], confirm: Callable[[str, str], bool]
+    candidates: list[Candidate],
+    confirm: Callable[[str, str], bool],
+    confirm_keys: Callable[[], list[str]] = list,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], list[str]]:
     """Confirm each claimed signer once; return signatures, verified signers, gaps.
 
     *confirm(identity, issuer)* asks the verification tool whether the image
-    carries a valid signature by exactly that signer.
+    carries a valid signature by exactly that signer. A signature that claims
+    no signer (a key-based one has no certificate) can only be checked against
+    the operator's trusted keys: *confirm_keys()* returns the fingerprints of
+    those that verify a signature on the image. It runs once, and only when
+    such a signature was discovered.
     """
     outcome: dict[Signer, bool] = {}
     gaps: list[str] = []
@@ -155,20 +162,33 @@ def verify(
         except ToolError as exc:
             gaps.append(f"signature verification failed: {exc}")
 
+    keys: list[str] = []
+    if any(c.claimed is None for c in candidates):
+        try:
+            keys = confirm_keys()
+        except ToolError as exc:
+            gaps.append(f"key signature verification failed: {exc}")
+
     signatures: list[dict[str, Any]] = []
     signers: list[dict[str, str]] = []
     for c in candidates:
-        verified = bool(c.claimed and outcome.get(c.claimed))
-        entry: dict[str, Any] = {
-            "format": c.format,
-            "location": c.location,
-            "verified": verified,
-        }
-        if verified and c.claimed:
-            identity, issuer = c.claimed
-            entry.update(identity=identity, issuer=issuer)
-            signer = {"identity": identity, "issuer": issuer}
-            if signer not in signers:
-                signers.append(signer)
+        entry: dict[str, Any] = {"format": c.format, "location": c.location}
+        if c.claimed:
+            verified = bool(outcome.get(c.claimed))
+            entry["verified"] = verified
+            if verified:
+                identity, issuer = c.claimed
+                entry.update(identity=identity, issuer=issuer)
+                signer = {"identity": identity, "issuer": issuer}
+                if signer not in signers:
+                    signers.append(signer)
+        else:
+            # cosign verifies the image against a key, not one signature: every
+            # unclaimed signature is credited with the keys that verified.
+            entry["verified"] = bool(keys)
+            if keys:
+                entry["keys"] = keys
         signatures.append(entry)
+    for key in keys:
+        signers.append({"key": key})
     return signatures, signers, gaps

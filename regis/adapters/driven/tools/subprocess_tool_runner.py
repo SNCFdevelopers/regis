@@ -13,6 +13,7 @@ from typing import Any
 from regis.core.domain.errors import RegistryError, ToolError
 from regis.core.model.image_reference import ImageReference
 from regis.core.ports.tool_runner import ToolResult, ToolRunner
+from regis.adapters.driven.tools.public_keys import trusted_public_keys
 from regis.utils.grype import run_grype
 from regis.utils.process import ensure_tool, find_tool
 from regis.utils.regctl import _temp_docker_config, run_regctl_copy
@@ -203,20 +204,27 @@ class SubprocessToolRunner(ToolRunner):
     def verify_signature(
         self, image: ImageReference, *, identity: str, issuer: str
     ) -> bool:
-        self._invoked.add("cosign")
-        binary = ensure_tool("cosign")
-        args = [
-            binary,
-            "verify",
-            self._full_ref(image),
-            "--certificate-identity",
-            identity,
-            "--certificate-oidc-issuer",
-            issuer,
-        ]
+        args = ["--certificate-identity", identity, "--certificate-oidc-issuer", issuer]
         trusted_root = os.environ.get("REGIS_COSIGN_TRUSTED_ROOT")
         if trusted_root:
             args += ["--trusted-root", trusted_root]
+        return self._cosign_verify(image, args)
+
+    def verify_key_signatures(self, image: ImageReference) -> list[str]:
+        keys = trusted_public_keys()
+        # A key signature has no log entry: cosign must not look for one.
+        return [
+            key.fingerprint
+            for key in keys
+            if self._cosign_verify(
+                image, ["--key", key.path, "--insecure-ignore-tlog=true"]
+            )
+        ]
+
+    def _cosign_verify(self, image: ImageReference, args: list[str]) -> bool:
+        """Run ``cosign verify`` on *image*; False when no signature matches."""
+        self._invoked.add("cosign")
+        binary = ensure_tool("cosign")
         env = os.environ.copy()
         config_dir = None
         if self._username and self._password:
@@ -226,7 +234,11 @@ class SubprocessToolRunner(ToolRunner):
             env["DOCKER_CONFIG"] = config_dir
         try:
             proc = subprocess.run(  # nosec B603
-                args, capture_output=True, text=True, check=False, env=env
+                [binary, "verify", self._full_ref(image), *args],
+                capture_output=True,
+                text=True,
+                check=False,
+                env=env,
             )
         finally:
             if config_dir:

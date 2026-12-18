@@ -203,6 +203,19 @@ spec:
 
 Verification needs `cosign` (baked into the `full` image, fetched on first use in `slim`). Without access to the Sigstore TUF repository, point `REGIS_COSIGN_TRUSTED_ROOT` at a Sigstore `trusted_root.json`.
 
+#### Signatures made with a key
+
+A signature made with a key (`cosign sign --key`, or a KMS such as `hashivault://`, `awskms://`, `gcpkms://`) has no certificate, so it names no signer. Regis checks it against the public keys you trust: list their PEM files in `REGIS_COSIGN_PUBLIC_KEYS`, separated by `:` (`;` on Windows), like `PATH`. Regis reads only these files and never calls the KMS that holds the private key. Such a signature has no transparency-log entry, so regis does not look for one.
+
+A verified key signer is reported as the fingerprint of its public key, `sha256:` followed by the hex SHA-256 of its DER SubjectPublicKeyInfo. List it in `signers` next to keyless pairs:
+
+```yaml
+        signers:
+          - key: sha256:3f0c…  # openssl pkey -pubin -in admission.pub -outform DER | sha256sum
+```
+
+To rotate a key, trust the old and the new public key and list both fingerprints until nothing that is still in use carries a signature by the old one. A listed key file that cannot be read makes the rule `incomplete`, not `failed`.
+
 ### Adding a fully custom rule
 
 You can define completely new rules with arbitrary JSON Logic conditions instead
