@@ -143,7 +143,7 @@ def discover(
 def verify(
     candidates: list[Candidate],
     confirm: Callable[[str, str], bool],
-    confirm_keys: Callable[[], list[str]] = list,
+    confirm_keys: Callable[[], tuple[list[str], list[str]]] = lambda: ([], []),
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], list[str]]:
     """Confirm each claimed signer once; return signatures, verified signers, gaps.
 
@@ -151,8 +151,12 @@ def verify(
     carries a valid signature by exactly that signer. A signature that claims
     no signer (a key-based one has no certificate) can only be checked against
     the operator's trusted keys: *confirm_keys()* returns the fingerprints of
-    those that verify a signature on the image. It runs once, and only when
-    such a signature was discovered.
+    those that verify a signature on the image, and its gaps. It runs once, and
+    only when such a signature was discovered.
+
+    cosign checks the image against a key, not one signature: when several
+    signatures claim no signer, none of them can be credited, and the keys
+    are reported in ``verified_signers`` only.
     """
     outcome: dict[Signer, bool] = {}
     gaps: list[str] = []
@@ -163,11 +167,13 @@ def verify(
             gaps.append(f"signature verification failed: {exc}")
 
     keys: list[str] = []
-    if any(c.claimed is None for c in candidates):
+    unclaimed = sum(1 for c in candidates if c.claimed is None)
+    if unclaimed:
         try:
-            keys = confirm_keys()
+            keys, key_gaps = confirm_keys()
         except ToolError as exc:
-            gaps.append(f"key signature verification failed: {exc}")
+            key_gaps = [str(exc)]
+        gaps.extend(f"key signature verification failed: {gap}" for gap in key_gaps)
 
     signatures: list[dict[str, Any]] = []
     signers: list[dict[str, str]] = []
@@ -183,10 +189,9 @@ def verify(
                 if signer not in signers:
                     signers.append(signer)
         else:
-            # cosign verifies the image against a key, not one signature: every
-            # unclaimed signature is credited with the keys that verified.
-            entry["verified"] = bool(keys)
-            if keys:
+            # Credited only when it is the one signature the keys can have verified.
+            entry["verified"] = bool(keys) and unclaimed == 1
+            if entry["verified"]:
                 entry["keys"] = keys
         signatures.append(entry)
     for key in keys:

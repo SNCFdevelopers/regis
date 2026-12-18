@@ -9,10 +9,11 @@ Issue served: SNCFdevelopers/regis#993
 ## What Changes
 
 - The operator lists the public keys they trust, as PEM files in `REGIS_COSIGN_PUBLIC_KEYS`, separated like `PATH`. regis reads these files only and never calls the KMS.
-- A discovered signature that claims no signer is checked against those keys with `cosign verify --key <pem> --insecure-ignore-tlog=true`, once per key and only when such a signature exists.
+- A discovered signature that claims no signer is checked against those keys with `cosign verify --key <pem>`, once per key and only when such a signature exists. The transparency log is checked, as `cosign sign --key` writes to it by default; `REGIS_COSIGN_KEY_IGNORE_TLOG=true` waives it for a signer that writes no entry.
 - A verified key signer is reported as `{key: "sha256:<hex>"}`, the SHA-256 of the key's DER SubjectPublicKeyInfo, so a report names the key without carrying it. The signature entry lists the keys that verified it.
 - `signed-by` lists key signers next to keyless pairs. Listing several keys covers a rotation.
-- A trusted key file that cannot be read is a verification gap: the rule is `incomplete`, not `failed`.
+- A key that cannot be read or checked is a verification gap, which never discards the keys that verified: the rule is `incomplete` only when no listed signer passes.
+- The playbook schema validates `signed-by` signers, so a fingerprint in the wrong form is rejected instead of never matching.
 
 Out of scope: verifying the declarations attestation of ADR local/0023 against the same signers, which lands with that attestation.
 

@@ -205,7 +205,9 @@ Verification needs `cosign` (baked into the `full` image, fetched on first use i
 
 #### Signatures made with a key
 
-A signature made with a key (`cosign sign --key`, or a KMS such as `hashivault://`, `awskms://`, `gcpkms://`) has no certificate, so it names no signer. Regis checks it against the public keys you trust: list their PEM files in `REGIS_COSIGN_PUBLIC_KEYS`, separated by `:` (`;` on Windows), like `PATH`. Regis reads only these files and never calls the KMS that holds the private key. Such a signature has no transparency-log entry, so regis does not look for one.
+A signature made with a key (`cosign sign --key`, or a KMS such as `hashivault://`, `awskms://`, `gcpkms://`) has no certificate, so it names no signer. Regis checks it against the public keys you trust: list their PEM files in `REGIS_COSIGN_PUBLIC_KEYS`, separated by `:` (`;` on Windows), like `PATH`. Regis reads only these files and never calls the KMS that holds the private key.
+
+`cosign sign --key` writes an entry to the transparency log by default, and regis checks it: the entry proves when the signature was made. A signer that writes no entry (`--tlog-upload=false`, or a KMS signer with no Rekor configured) needs `REGIS_COSIGN_KEY_IGNORE_TLOG=true`. Without a log, nothing tells a signature made before a key leaked from one made after: keep rotations short and re-sign rather than trust an old key for long. For a private Rekor, point `REGIS_COSIGN_TRUSTED_ROOT` at its trusted root.
 
 A verified key signer is reported as the fingerprint of its public key, `sha256:` followed by the hex SHA-256 of its DER SubjectPublicKeyInfo. List it in `signers` next to keyless pairs:
 
@@ -214,7 +216,7 @@ A verified key signer is reported as the fingerprint of its public key, `sha256:
           - key: sha256:3f0c…  # openssl pkey -pubin -in admission.pub -outform DER | sha256sum
 ```
 
-To rotate a key, trust the old and the new public key and list both fingerprints until nothing that is still in use carries a signature by the old one. A listed key file that cannot be read makes the rule `incomplete`, not `failed`.
+The fingerprint is lowercase hex: the playbook schema rejects any other form. To rotate a key, trust the old and the new public key and list both fingerprints until everything still in use is signed with the new one. A listed key that cannot be read or checked makes the rule `incomplete`, not `failed`, unless another listed signer already passes it; the other keys are still tried.
 
 ### Adding a fully custom rule
 

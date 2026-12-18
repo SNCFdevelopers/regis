@@ -94,14 +94,14 @@ Specific value: `"provenance"`
 | **Type**                  | `object`                                                       |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-| Property                                  | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                                 |
-| ----------------------------------------- | ------- | ---------------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [format](#signatures_items_format )     | No      | enum (of string) | No         | -          | cosign v2 \`.sig\` tag layer, or cosign v3 Sigstore bundle referrer.                                                                                              |
-| + [location](#signatures_items_location ) | No      | string           | No         | -          | The \`sha256-<hex>.sig\` tag, or the referrer manifest digest.                                                                                                    |
-| + [verified](#signatures_items_verified ) | No      | boolean          | No         | -          | True when cosign confirmed this signature: for the signer its certificate claims, or, for a signature without a certificate, with one of the trusted public keys. |
-| - [keys](#signatures_items_keys )         | No      | array of string  | No         | -          | Fingerprints of the trusted public keys that verified a signature without a certificate. Present only when verified.                                              |
-| - [identity](#signatures_items_identity ) | No      | string           | No         | -          | Certificate identity (SAN). Present only when verified.                                                                                                           |
-| - [issuer](#signatures_items_issuer )     | No      | string           | No         | -          | OIDC issuer of the certificate. Present only when verified.                                                                                                       |
+| Property                                  | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                                                 |
+| ----------------------------------------- | ------- | ---------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [format](#signatures_items_format )     | No      | enum (of string) | No         | -          | cosign v2 \`.sig\` tag layer, or cosign v3 Sigstore bundle referrer.                                                                                                                                                                                                              |
+| + [location](#signatures_items_location ) | No      | string           | No         | -          | The \`sha256-<hex>.sig\` tag, or the referrer manifest digest.                                                                                                                                                                                                                    |
+| + [verified](#signatures_items_verified ) | No      | boolean          | No         | -          | True when cosign confirmed this signature: for the signer its certificate claims, or, for the only signature without a certificate, with one of the trusted public keys.                                                                                                          |
+| - [keys](#signatures_items_keys )         | No      | array of string  | No         | -          | Fingerprints of the trusted public keys that verified the image, when this is its only signature without a certificate. cosign checks an image against a key, not one signature: with several such signatures, none is credited and the keys appear in \`verified_signers\` only. |
+| - [identity](#signatures_items_identity ) | No      | string           | No         | -          | Certificate identity (SAN). Present only when verified.                                                                                                                                                                                                                           |
+| - [issuer](#signatures_items_issuer )     | No      | string           | No         | -          | OIDC issuer of the certificate. Present only when verified.                                                                                                                                                                                                                       |
 
 #### <a name="signatures_items_format"></a>6.1.1. Property `format`
 
@@ -129,7 +129,7 @@ Must be one of:
 | -------- | --------- |
 | **Type** | `boolean` |
 
-**Description:** True when cosign confirmed this signature: for the signer its certificate claims, or, for a signature without a certificate, with one of the trusted public keys.
+**Description:** True when cosign confirmed this signature: for the signer its certificate claims, or, for the only signature without a certificate, with one of the trusted public keys.
 
 #### <a name="signatures_items_keys"></a>6.1.4. Property `keys`
 
@@ -137,7 +137,7 @@ Must be one of:
 | -------- | ----------------- |
 | **Type** | `array of string` |
 
-**Description:** Fingerprints of the trusted public keys that verified a signature without a certificate. Present only when verified.
+**Description:** Fingerprints of the trusted public keys that verified the image, when this is its only signature without a certificate. cosign checks an image against a key, not one signature: with several such signatures, none is credited and the keys appear in `verified_signers` only.
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |

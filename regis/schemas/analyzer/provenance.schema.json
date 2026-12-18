@@ -54,12 +54,12 @@
           },
           "verified": {
             "type": "boolean",
-            "description": "True when cosign confirmed this signature: for the signer its certificate claims, or, for a signature without a certificate, with one of the trusted public keys."
+            "description": "True when cosign confirmed this signature: for the signer its certificate claims, or, for the only signature without a certificate, with one of the trusted public keys."
           },
           "keys": {
             "type": "array",
             "items": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
-            "description": "Fingerprints of the trusted public keys that verified a signature without a certificate. Present only when verified."
+            "description": "Fingerprints of the trusted public keys that verified the image, when this is its only signature without a certificate. cosign checks an image against a key, not one signature: with several such signatures, none is credited and the keys appear in `verified_signers` only."
           },
           "identity": {
             "type": "string",

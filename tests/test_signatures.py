@@ -429,8 +429,8 @@ KEY = "sha256:" + "a" * 64
 OTHER_KEY = "sha256:" + "c" * 64
 
 
-def _key_signed_inspector() -> FakeImageInspector:
-    """A cosign v2 `.sig` layer with no certificate: signed with a key."""
+def _key_signed_inspector(layers: int = 1) -> FakeImageInspector:
+    """A cosign v2 `.sig` manifest whose layers carry no certificate: key signatures."""
     tag = sigs.legacy_tag(INDEX)
     return FakeImageInspector(
         digest=INDEX,
@@ -440,9 +440,10 @@ def _key_signed_inspector() -> FakeImageInspector:
             tag: {
                 "layers": [
                     {
-                        "digest": "sha256:" + "d" * 64,
+                        "digest": f"sha256:{n:064x}",
                         "annotations": {"dev.cosignproject.cosign/signature": "MEUC"},
                     }
+                    for n in range(layers)
                 ]
             },
         },
@@ -450,16 +451,21 @@ def _key_signed_inspector() -> FakeImageInspector:
 
 
 class _KeyRunner(FakeToolRunner):
-    def __init__(self, keys: list[str] | Exception) -> None:
+    def __init__(
+        self, keys: list[str] | Exception, gaps: list[str] | None = None
+    ) -> None:
         super().__init__()
         self.keys = keys
+        self.gaps = gaps or []
         self.calls: list[ImageReference] = []
 
-    def verify_key_signatures(self, image: ImageReference) -> list[str]:
+    def verify_key_signatures(
+        self, image: ImageReference
+    ) -> tuple[list[str], list[str]]:
         self.calls.append(image)
         if isinstance(self.keys, Exception):
             raise self.keys
-        return list(self.keys)
+        return list(self.keys), list(self.gaps)
 
 
 def _analyze_keys(inspector: FakeImageInspector, runner: _KeyRunner) -> dict[str, Any]:
@@ -510,7 +516,7 @@ def test_rotation_lists_both_keys() -> None:
 
 
 def test_unusable_key_makes_signed_by_incomplete() -> None:
-    runner = _KeyRunner(ToolError("public key /k.pub unusable: No such file"))
+    runner = _KeyRunner([], ["public key /k.pub unusable: No such file"])
     result = _analyze_keys(_key_signed_inspector(), runner)
     assert result["signatures_complete"] is None
     assert "/k.pub" in result["signature_gaps"][0]
@@ -527,3 +533,27 @@ def test_keys_are_not_tried_when_every_signature_names_its_signer() -> None:
 def test_key_signer_does_not_match_a_keyless_pair() -> None:
     result = _analyze_keys(_key_signed_inspector(), _KeyRunner([KEY]))
     assert _judge(result, [_pair(REGIS)])["status"] == "failed"
+
+
+def test_a_failing_key_keeps_the_keys_that_verified() -> None:
+    runner = _KeyRunner([KEY], [f"key {OTHER_KEY}: cosign verify failed: 503"])
+    result = _analyze_keys(_key_signed_inspector(), runner)
+    assert result["verified_signers"] == [{"key": KEY}]
+    assert result["signatures_complete"] is None
+    assert OTHER_KEY in result["signature_gaps"][0]
+    assert _judge(result, [{"key": KEY}])["status"] == "passed"
+
+
+def test_a_runner_that_cannot_run_at_all_is_a_gap() -> None:
+    runner = _KeyRunner(ToolError("cosign binary not found"))
+    result = _analyze_keys(_key_signed_inspector(), runner)
+    assert result["verified_signers"] == []
+    assert "cosign binary not found" in result["signature_gaps"][0]
+
+
+def test_several_key_signatures_are_not_each_credited() -> None:
+    result = _analyze_keys(_key_signed_inspector(layers=2), _KeyRunner([KEY]))
+    assert [s["verified"] for s in result["signatures"]] == [False, False]
+    assert all("keys" not in s for s in result["signatures"])
+    assert result["verified_signers"] == [{"key": KEY}]
+    assert _judge(result, [{"key": KEY}])["status"] == "passed"
