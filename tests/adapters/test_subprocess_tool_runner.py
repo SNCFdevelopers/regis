@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from regis.adapters.driven.tools import subprocess_tool_runner as mod
+from regis.adapters.driven.tools.public_keys import PublicKey
 from regis.adapters.driven.tools.subprocess_tool_runner import SubprocessToolRunner
 from regis.core.domain.errors import RegistryError, ToolError
 from regis.core.model.image_reference import ImageReference
@@ -422,6 +423,94 @@ def test_verify_signature_passes_credentials_and_trusted_root(monkeypatch) -> No
     assert runner.verify_signature(SIGNED, identity="i", issuer="s")
     assert captured["args"][-2:] == ["--trusted-root", "/etc/root.json"]
     assert '"ghcr.io"' in captured["config"]
+
+
+def _keys(monkeypatch, *paths: str, gaps: tuple[str, ...] = ()) -> None:
+    keys = [PublicKey(p, f"sha256:{n:064x}") for n, p in enumerate(paths)]
+    monkeypatch.setattr(mod, "trusted_public_keys", lambda: (keys, list(gaps)))
+
+
+def _scripted_cosign(monkeypatch, outcomes: dict[str, tuple[int, str]]) -> list:
+    """cosign whose exit code and stderr depend on the --key it is given."""
+    calls: list[list[str]] = []
+
+    def fake_run(args, **kwargs):
+        calls.append(args)
+        code, stderr = outcomes[args[args.index("--key") + 1]]
+        return SimpleNamespace(returncode=code, stdout="", stderr=stderr)
+
+    monkeypatch.setattr(mod, "ensure_tool", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    return calls
+
+
+def test_verify_key_signatures_checks_the_log_by_default(monkeypatch) -> None:
+    monkeypatch.delenv("REGIS_COSIGN_KEY_IGNORE_TLOG", raising=False)
+    monkeypatch.delenv("REGIS_COSIGN_TRUSTED_ROOT", raising=False)
+    _keys(monkeypatch, "/k/a.pub")
+    calls = _scripted_cosign(monkeypatch, {"/k/a.pub": (0, "")})
+    runner = SubprocessToolRunner()
+    assert runner.verify_key_signatures(SIGNED) == (["sha256:" + "0" * 64], [])
+    assert calls == [
+        ["/bin/cosign", "verify", f"ghcr.io/o/r@sha256:{'b' * 64}", "--key", "/k/a.pub"]
+    ]
+    assert runner.tool_invoked("cosign")
+
+
+def test_verify_key_signatures_uses_the_private_trust_root(monkeypatch) -> None:
+    monkeypatch.delenv("REGIS_COSIGN_KEY_IGNORE_TLOG", raising=False)
+    monkeypatch.setenv("REGIS_COSIGN_TRUSTED_ROOT", "/etc/root.json")
+    _keys(monkeypatch, "/k/a.pub")
+    calls = _scripted_cosign(monkeypatch, {"/k/a.pub": (0, "")})
+    SubprocessToolRunner().verify_key_signatures(SIGNED)
+    assert calls[0][-2:] == ["--trusted-root", "/etc/root.json"]
+
+
+def test_verify_key_signatures_can_waive_the_log(monkeypatch) -> None:
+    monkeypatch.setenv("REGIS_COSIGN_KEY_IGNORE_TLOG", "true")
+    monkeypatch.setenv("REGIS_COSIGN_TRUSTED_ROOT", "/etc/root.json")
+    _keys(monkeypatch, "/k/a.pub")
+    calls = _scripted_cosign(monkeypatch, {"/k/a.pub": (0, "")})
+    SubprocessToolRunner().verify_key_signatures(SIGNED)
+    assert calls[0][-1] == "--insecure-ignore-tlog=true"
+    assert "--trusted-root" not in calls[0]
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        "Error: no matching signatures: invalid signature when validating ASN.1",
+        "Error: no valid bundles exist in registry",
+    ],
+)
+def test_verify_key_signatures_rotation(monkeypatch, stderr) -> None:
+    _keys(monkeypatch, "/k/old.pub", "/k/new.pub")
+    _scripted_cosign(monkeypatch, {"/k/old.pub": (1, stderr), "/k/new.pub": (0, "")})
+    assert SubprocessToolRunner().verify_key_signatures(SIGNED) == (
+        ["sha256:" + "0" * 63 + "1"],
+        [],
+    )
+
+
+def test_a_failing_key_is_a_gap_and_keeps_the_others(monkeypatch) -> None:
+    _keys(monkeypatch, "/k/a.pub", "/k/b.pub", gaps=("public key /k/c.pub unusable",))
+    _scripted_cosign(
+        monkeypatch,
+        {"/k/a.pub": (1, "Error: GET https://ghcr.io: 503"), "/k/b.pub": (0, "")},
+    )
+    verified, gaps = SubprocessToolRunner().verify_key_signatures(SIGNED)
+    assert verified == ["sha256:" + "0" * 63 + "1"]
+    assert gaps[0] == "public key /k/c.pub unusable"
+    assert gaps[1].startswith("key sha256:" + "0" * 64)
+    assert "503" in gaps[1]
+
+
+def test_verify_key_signatures_without_keys_runs_nothing(monkeypatch) -> None:
+    _keys(monkeypatch)
+    monkeypatch.setattr(mod.subprocess, "run", lambda *a, **k: pytest.fail("ran"))
+    runner = SubprocessToolRunner()
+    assert runner.verify_key_signatures(SIGNED) == ([], [])
+    assert not runner.tool_invoked("cosign")
 
 
 def test_tool_timeout_reaches_every_scanner(monkeypatch) -> None:

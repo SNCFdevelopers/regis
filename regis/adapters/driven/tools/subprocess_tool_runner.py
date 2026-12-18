@@ -10,6 +10,7 @@ import subprocess  # nosec B404
 from collections.abc import Sequence
 from typing import Any
 
+from regis.adapters.driven.tools.public_keys import ignore_tlog, trusted_public_keys
 from regis.core.domain.errors import RegistryError, ToolError
 from regis.core.model.image_reference import ImageReference
 from regis.core.ports.tool_runner import ToolResult, ToolRunner
@@ -26,7 +27,7 @@ _VERSION_TIMEOUT = 10
 _VERSION_RE = re.compile(r"\d+\.\d+\.\d+[0-9A-Za-z.+-]*")
 
 #: cosign errors that mean "no acceptable signature", not "could not verify".
-_COSIGN_NO_MATCH = ("no matching", "no signatures found")
+_COSIGN_NO_MATCH = ("no matching", "no signatures found", "no valid bundles exist")
 
 
 class SubprocessToolRunner(ToolRunner):
@@ -203,20 +204,34 @@ class SubprocessToolRunner(ToolRunner):
     def verify_signature(
         self, image: ImageReference, *, identity: str, issuer: str
     ) -> bool:
-        self._invoked.add("cosign")
-        binary = ensure_tool("cosign")
-        args = [
-            binary,
-            "verify",
-            self._full_ref(image),
-            "--certificate-identity",
-            identity,
-            "--certificate-oidc-issuer",
-            issuer,
-        ]
+        args = ["--certificate-identity", identity, "--certificate-oidc-issuer", issuer]
         trusted_root = os.environ.get("REGIS_COSIGN_TRUSTED_ROOT")
         if trusted_root:
             args += ["--trusted-root", trusted_root]
+        return self._cosign_verify(image, args)
+
+    def verify_key_signatures(
+        self, image: ImageReference
+    ) -> tuple[list[str], list[str]]:
+        keys, gaps = trusted_public_keys()
+        flags = ["--insecure-ignore-tlog=true"] if ignore_tlog() else []
+        trusted_root = os.environ.get("REGIS_COSIGN_TRUSTED_ROOT")
+        if trusted_root and not flags:
+            flags = ["--trusted-root", trusted_root]
+        verified: list[str] = []
+        for key in keys:
+            # One key failing to verify must not lose the keys that did.
+            try:
+                if self._cosign_verify(image, ["--key", key.path, *flags]):
+                    verified.append(key.fingerprint)
+            except ToolError as exc:
+                gaps.append(f"key {key.fingerprint}: {exc}")
+        return verified, gaps
+
+    def _cosign_verify(self, image: ImageReference, args: list[str]) -> bool:
+        """Run ``cosign verify`` on *image*; False when no signature matches."""
+        self._invoked.add("cosign")
+        binary = ensure_tool("cosign")
         env = os.environ.copy()
         config_dir = None
         if self._username and self._password:
@@ -226,7 +241,11 @@ class SubprocessToolRunner(ToolRunner):
             env["DOCKER_CONFIG"] = config_dir
         try:
             proc = subprocess.run(  # nosec B603
-                args, capture_output=True, text=True, check=False, env=env
+                [binary, "verify", self._full_ref(image), *args],
+                capture_output=True,
+                text=True,
+                check=False,
+                env=env,
             )
         finally:
             if config_dir:
