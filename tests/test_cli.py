@@ -9,6 +9,7 @@ from click.testing import CliRunner
 
 from regis.core.model.report import REPORT_SCHEMA_VERSION
 from regis.adapters.driving.cli.cli import main
+from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.context import AnalysisContext
 
 
@@ -479,12 +480,20 @@ class TestAnalyzeCacheAndFail:
             cache_dir.mkdir(parents=True)
             (cache_dir / "report.json").write_text(json.dumps(cached_report))
 
-            result = runner.invoke(
-                main, ["analyze", "nginx:latest", "--cache", "--evaluate", "--fail"]
-            )
+            # No installed analyzer is read by the default playbook here, so the
+            # cached report covers what it judges and counts as a hit.
+            with patch(
+                "regis.adapters.driving.cli.commands.analyze._discover_analyzers",
+                return_value={"dummy": BaseAnalyzer},
+            ):
+                result = runner.invoke(
+                    main,
+                    ["analyze", "nginx:latest", "--cache", "--evaluate", "--fail"],
+                )
 
         assert result.exit_code == 1
         assert "rule breaches" in result.output
+        assert "Using cached report" in result.output
 
     @patch("regis.adapters.driving.cli.commands.analyze.RegistryClient")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
@@ -739,7 +748,8 @@ class TestQuietFlag:
     @patch("regis.adapters.driving.cli.commands.analyze.RegistryClient")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
     def test_quiet_suppresses_progress_lines(self, mock_discover, mock_client):
-        mock_discover.return_value = {"dummy": self._make_dummy_analyzer("dummy")}
+        # The default playbook reads `oci`; an analyzer no playbook reads is left out.
+        mock_discover.return_value = {"oci": self._make_dummy_analyzer("oci")}
         mock_client.return_value.get_digest.return_value = None
 
         runner = CliRunner()
@@ -1082,7 +1092,8 @@ class TestAnalyzeSummary:
     ):
         import importlib.resources
 
-        mock_discover.return_value = {"dummy": self._make_dummy_analyzer("dummy")}
+        # The default playbook reads `oci`; an analyzer no playbook reads is left out.
+        mock_discover.return_value = {"oci": self._make_dummy_analyzer("oci")}
         mock_client.return_value.get_digest.return_value = None
 
         pb = importlib.resources.files("regis") / "playbooks" / "default"

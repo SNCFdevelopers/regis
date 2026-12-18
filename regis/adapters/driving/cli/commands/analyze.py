@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,9 @@ from regis.adapters.driven.registry.client import RegistryClient
 from regis.adapters.driven.registry.parser import parse_image_url
 from regis.adapters.driving.cli.composition import build_analyze_image, build_evaluate
 from regis.core.application.analyze_image import AnalyzerOutcome
+from regis.core.application.playbook_runner import (
+    load_playbooks as _load_playbooks,
+)
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.errors import AnalyzerError, PlaybookError
 from regis.core.domain.rules.breach import breached_slugs
@@ -162,6 +166,112 @@ def _resolve_meta_schemas(
     return resolved
 
 
+def _read_by_playbooks(
+    all_analyzers: Mapping[str, type[BaseAnalyzer]],
+    playbooks: Mapping[str, dict[str, Any]],
+    *,
+    quiet: bool,
+) -> dict[str, type[BaseAnalyzer]]:
+    """Keep the analyzers that the loaded playbooks read, and say which are left out.
+
+    ``metadata`` always stays: it validates ``--meta``, and a malformed call must
+    exit 3 whatever the playbook reads.
+    """
+    from regis.core.domain.analyzers.metadata import MetadataAnalyzer
+    from regis.core.domain.playbook.selection import analyzers_read_by
+
+    criteria = {name: cls.default_criteria() for name, cls in all_analyzers.items()}
+    read = analyzers_read_by(playbooks.values(), criteria)
+    read.add(MetadataAnalyzer.name)
+
+    left_out = sorted(set(all_analyzers) - read)
+    if left_out:
+        _info(
+            f"  Leaving out {len(left_out)} analyzer(s) that no playbook reads: "
+            f"{', '.join(left_out)}. List one in the playbook's spec.analyzers, "
+            f"or pass --analyzer, to run it.",
+            quiet=quiet,
+        )
+    return {name: cls for name, cls in all_analyzers.items() if name in read}
+
+
+def _read_by_default_playbook(
+    analyzers: Mapping[str, type[BaseAnalyzer]],
+) -> dict[str, type[BaseAnalyzer]]:
+    """Keep the analyzers the built-in playbook reads, for a run that names none."""
+    from regis.core.application.playbook_runner import default_playbook_paths
+    from regis.core.domain.playbook.selection import analyzers_read_by
+
+    try:
+        default = _load_playbooks(default_playbook_paths())
+    except PlaybookError as exc:
+        raise click.ClickException(str(exc)) from exc
+    criteria = {name: cls.default_criteria() for name, cls in analyzers.items()}
+    read = analyzers_read_by(default.values(), criteria)
+    return {name: cls for name, cls in analyzers.items() if name in read}
+
+
+def _select_analyzers(
+    analyzer_names: tuple[str, ...],
+    skip_analyzers: tuple[str, ...],
+    playbooks: Mapping[str, dict[str, Any]],
+    *,
+    quiet: bool,
+) -> dict[str, type[BaseAnalyzer]]:
+    """Return the analyzers to run: named ones, else those the playbooks read, else all."""
+    all_analyzers = _discover_analyzers()
+    if not all_analyzers:
+        raise click.ClickException("No analyzers found. Is regis installed correctly?")
+
+    if analyzer_names:
+        selected: dict[str, type[BaseAnalyzer]] = {}
+        for name in analyzer_names:
+            if name not in all_analyzers:
+                available = ", ".join(sorted(all_analyzers))
+                raise click.ClickException(
+                    f"Unknown analyzer '{name}'. Available: {available}"
+                )
+            selected[name] = all_analyzers[name]
+    elif playbooks:
+        selected = _read_by_playbooks(all_analyzers, playbooks, quiet=quiet)
+        if not selected:
+            raise click.ClickException(
+                "The playbooks read no installed analyzer — nothing to run. "
+                "Name one in a rule or in spec.analyzers, or pass --analyzer."
+            )
+    else:
+        selected = dict(all_analyzers)
+
+    for skip_name in skip_analyzers:
+        if skip_name not in all_analyzers:
+            click.echo(
+                f"  Warning: --skip references unknown analyzer '{skip_name}'",
+                err=True,
+            )
+            continue
+        selected.pop(skip_name, None)
+
+    if not selected:
+        raise click.ClickException("All analyzers were skipped — nothing to run.")
+    return selected
+
+
+def _missing_from_cache(
+    report: dict[str, Any], selected: Mapping[str, type[BaseAnalyzer]]
+) -> list[str]:
+    """Name the selected analyzers a cached report holds no result for.
+
+    ``metadata`` and ``document`` are left aside: they read the call, not the
+    image, and ``document`` only runs when sources are given.
+    """
+    from regis.core.domain.analyzers.document import DocumentAnalyzer
+    from regis.core.domain.analyzers.metadata import MetadataAnalyzer
+
+    held = set(report.get("results") or {})
+    aside = {MetadataAnalyzer.name, DocumentAnalyzer.name}
+    return sorted(set(selected) - held - aside)
+
+
 def _evaluate_and_emit(
     report: dict[str, Any],
     *,
@@ -175,6 +285,7 @@ def _evaluate_and_emit(
     pretty: bool = True,
     sections: str = "all",
     allow_remote_templates: bool = False,
+    playbooks: Mapping[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Evaluate an existing report and emit it through the Evaluate use-case.
 
@@ -193,12 +304,33 @@ def _evaluate_and_emit(
             report,
             formats=formats,
             playbook_paths=playbook_paths,
+            playbooks=playbooks,
             show_rules=show_rules,
             replay=replay,
             on_playbook_progress=_echo_progress,
         )
     except PlaybookError as exc:
         raise click.ClickException(str(exc)) from exc
+
+
+def _load_sources(paths: tuple[Path, ...]) -> dict[str, dict[str, Any]]:
+    """Read and validate the ``--source`` files; a name declared twice is refused."""
+    import yaml
+
+    from regis.core.domain.analyzers.document import validate_sources
+
+    sources: dict[str, dict[str, Any]] = {}
+    for path in paths:
+        try:
+            declared = validate_sources(
+                yaml.safe_load(path.read_text(encoding="utf-8"))
+            )
+        except (AnalyzerError, yaml.YAMLError) as exc:
+            raise click.ClickException(f"{path}: {exc}") from exc
+        for name in declared.keys() & sources.keys():
+            raise click.ClickException(f"{path}: source '{name}' is declared twice")
+        sources.update(declared)
+    return sources
 
 
 def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
@@ -277,7 +409,10 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     "--analyzer",
     "analyzer_names",
     multiple=True,
-    help="Run only the specified analyzer(s). Can be repeated. Default: all.",
+    help=(
+        "Run only the specified analyzer(s). Can be repeated. "
+        "Default: the analyzers the --playbook files read, or all without --playbook."
+    ),
 )
 @click.option(
     "--skip",
@@ -334,6 +469,18 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     help=(
         "Path to a JSON Schema constraining --meta values. Can be repeated. "
         "Stacks with any playbook bundle meta.schema.json; a violation exits 3."
+    ),
+)
+@click.option(
+    "--source",
+    "source_paths",
+    multiple=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    envvar="REGIS_SOURCES",
+    show_envvar=True,
+    help=(
+        "YAML file declaring external JSON documents for the document analyzer. "
+        "Can be repeated. Tokens come from the environment variables it names."
     ),
 )
 @click.option(
@@ -475,6 +622,7 @@ def analyze(
     theme: str,
     meta: tuple[str, ...],
     meta_schema_paths: tuple[Path, ...],
+    source_paths: tuple[Path, ...],
     meta_advisory: bool,
     auth: tuple[str, ...],
     cache: bool,
@@ -541,6 +689,8 @@ def analyze(
                 result = meta_analyzer.analyze()
             except AnalyzerError as exc:
                 raise click.ClickException(str(exc)) from exc
+            # Metadata runs no tool: its entry is only what it declares.
+            producer: dict[str, Any] = {"depends_on": MetadataAnalyzer.depends_on}
         else:
             from regis.adapters.driven.registry.auth import resolve_credentials
 
@@ -562,8 +712,14 @@ def analyze(
                 username, password, tool_timeout=tool_timeout
             )
             result = use_case.run_one(image, all_analyzers[rerun])
+            producer = use_case.producer_of(all_analyzers[rerun], result)
 
         existing_report.setdefault("results", {})[rerun] = result
+        # The rerun result has a producer of its own; the others keep theirs. A
+        # report written before producers existed gets none: one entry alone
+        # would read as if the other results had no producer to name.
+        if isinstance(existing_report.get("producers"), dict):
+            existing_report["producers"][rerun] = producer
         if metadata_dict:
             if merge_meta and existing_report.get("metadata"):
                 metadata_dict = {**existing_report["metadata"], **metadata_dict}
@@ -633,6 +789,22 @@ def analyze(
     dir_tmpl = output_dir_template or "reports/{registry}/{repository}/{digest}"
     file_tmpl = output_template or "report.{format}"
 
+    # Loaded once: the copy that selects the analyzers is the copy that judges.
+    try:
+        playbooks = _load_playbooks(playbook_paths)
+    except PlaybookError as exc:
+        raise click.ClickException(str(exc)) from exc
+    selected = _select_analyzers(analyzer_names, skip_analyzers, playbooks, quiet=quiet)
+    # The cache is keyed by digest alone. A report cached under another playbook, or
+    # with fewer analyzers, may lack what the playbooks about to judge it read. It
+    # only counts as a hit when it covers them.
+    to_cover: Mapping[str, type[BaseAnalyzer]] = {}
+    if cache and not analyzer_names:
+        if playbook_paths:
+            to_cover = selected
+        elif evaluate:
+            to_cover = _read_by_default_playbook(selected)
+
     final_report: dict[str, Any] | None = None
     if cache:
         try:
@@ -649,9 +821,18 @@ def analyze(
             cache_path = cache_dir / cache_file
 
             if cache_path.exists():
-                _info(f"  Using cached report from {cache_path}", quiet=quiet)
-                final_report = json.loads(cache_path.read_text(encoding="utf-8"))
-                ensure_schema_version(final_report)
+                cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                missing = _missing_from_cache(cached, to_cover)
+                if missing:
+                    _info(
+                        f"  Cached report at {cache_path} lacks "
+                        f"{', '.join(missing)}: analyzing again.",
+                        quiet=quiet,
+                    )
+                else:
+                    _info(f"  Using cached report from {cache_path}", quiet=quiet)
+                    final_report = cached
+                    ensure_schema_version(final_report)
         except Exception as exc:
             logger.debug("Cache lookup failed: %s", exc)
 
@@ -662,6 +843,7 @@ def analyze(
             output_template=output_template,
             formats=formats,
             playbook_paths=playbook_paths,
+            playbooks=playbooks,
             show_rules=evaluate,
             replay=bool(evaluate or playbook_paths),
             theme=theme,
@@ -680,34 +862,6 @@ def analyze(
                 )
                 sys.exit(1)
         return
-
-    all_analyzers = _discover_analyzers()
-    if not all_analyzers:
-        raise click.ClickException("No analyzers found. Is regis installed correctly?")
-
-    if analyzer_names:
-        selected: dict[str, type[BaseAnalyzer]] = {}
-        for name in analyzer_names:
-            if name not in all_analyzers:
-                available = ", ".join(sorted(all_analyzers))
-                raise click.ClickException(
-                    f"Unknown analyzer '{name}'. Available: {available}"
-                )
-            selected[name] = all_analyzers[name]
-    else:
-        selected = dict(all_analyzers)
-
-    for skip_name in skip_analyzers:
-        if skip_name not in all_analyzers:
-            click.echo(
-                f"  Warning: --skip references unknown analyzer '{skip_name}'",
-                err=True,
-            )
-            continue
-        selected.pop(skip_name, None)
-
-    if not selected:
-        raise click.ClickException("All analyzers were skipped — nothing to run.")
 
     effective_workers = min(max_workers, len(selected))
     _info(
@@ -770,7 +924,9 @@ def analyze(
                 quiet=quiet,
             ),
             meta_advisory=meta_advisory,
+            sources=_load_sources(source_paths),
             playbook_paths=playbook_paths,
+            playbooks=playbooks,
             show_rules=evaluate,
             on_playbook_progress=_on_playbook_progress,
             fail_level=fail_level,

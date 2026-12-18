@@ -1,0 +1,8 @@
+extends: existence
+message: "Name what '%s' refers to: its subject next to its number, as in '[ADR-0002, localization]' or '#269 (sentence length)'."
+level: warning
+scope: raw
+nonword: true
+tokens:
+  - '\[(?:ADR-\d{4}|#\d+)\]\('
+  - '(?<![\w/&\[`-])#\d+\b(?!\]| \(|\w)'

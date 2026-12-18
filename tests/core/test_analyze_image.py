@@ -781,3 +781,22 @@ def test_run_and_evaluate_forwards_advisory(monkeypatch, tmp_path):
     meta = result.report["results"]["metadata"]
     assert meta["enforcement"] == "advisory"
     assert meta["valid"] is False
+
+
+def test_run_and_evaluate_document_runs_only_with_sources(monkeypatch):
+    """Without --source the document analyzer is left out; a failing source is a stub."""
+    from regis.core.domain.analyzers.document import DocumentAnalyzer
+
+    _no_playbooks(monkeypatch)
+    selected = {"a": _SimpleCtxAnalyzer, "document": DocumentAnalyzer}
+    kwargs = dict(url="nginx:latest", digest="sha256:d", formats=["json"])
+    report = _make_use_case().run_and_evaluate(IMAGE, selected, **kwargs).report
+    assert "document" not in report["results"]
+
+    sources = {"s": {"url": "https://${metadata.host}/x", "facts": {"f": "f"}}}
+    report = (
+        _make_use_case()
+        .run_and_evaluate(IMAGE, selected, sources=sources, **kwargs)
+        .report
+    )
+    assert report["results"]["document"]["error"]["type"] == "analysis"

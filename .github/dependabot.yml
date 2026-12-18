@@ -1,5 +1,6 @@
 # Baseline file: identical in regis, knock and uske (ADR-0018).
-# Every ecosystem Renovate covered. Patch updates auto-merge through dependabot-automerge.yml.
+# Renovate only keeps mise.toml and mise.lock, which Dependabot cannot read (local ADR 0022).
+# Patch updates auto-merge through dependabot-automerge.yml.
 version: 2
 
 updates:

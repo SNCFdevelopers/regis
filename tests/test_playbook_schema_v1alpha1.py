@@ -102,3 +102,41 @@ def test_criterion_key_allowed_on_rule_entry() -> None:
         },
     }
     _validator().validate(doc)
+
+
+def _signed_by(signers: list) -> dict:
+    doc = json.loads(json.dumps(VALID))
+    doc["spec"]["rules"] = [
+        {
+            "provider": "provenance",
+            "criterion": "signed-by",
+            "options": {"signers": signers},
+        }
+    ]
+    return doc
+
+
+@pytest.mark.parametrize(
+    "signer",
+    [
+        {"identity": "https://example/wf.yml@refs/heads/main", "issuer": "https://i"},
+        {"key": "sha256:" + "0a" * 32},
+    ],
+)
+def test_signed_by_accepts_pairs_and_key_fingerprints(signer) -> None:
+    _validator().validate(_signed_by([signer]))
+
+
+@pytest.mark.parametrize(
+    "signer",
+    [
+        {"key": "sha256:" + "0A" * 32},
+        {"key": "0a" * 32},
+        {"key": "sha256:abc"},
+        {"identity": "https://example/wf.yml"},
+        {"key": "sha256:" + "0a" * 32, "identity": "x"},
+    ],
+)
+def test_signed_by_rejects_malformed_signers(signer) -> None:
+    with pytest.raises(jsonschema.ValidationError):
+        _validator().validate(_signed_by([signer]))

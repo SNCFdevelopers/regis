@@ -22,6 +22,7 @@ jobs:
   release-please:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       version: ${{ steps.release.outputs.version }}
@@ -40,7 +41,7 @@ jobs:
           permission-issues: write
           permission-workflows: write # la branche de release suit main, dont les workflows changent
       - id: release
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:
           token: ${{ steps.app.outputs.token }}
       - name: Récupérer la branche de la PR de release
@@ -51,6 +52,8 @@ jobs:
           persist-credentials: false
       - if: steps.release.outputs.pr
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false # the job reads a secret: no cache (ADR-0030)
       - name: Resynchroniser uv.lock sur la version montée
         if: steps.release.outputs.pr
         env:
@@ -68,6 +71,7 @@ jobs:
     if: github.event_name == 'push'
     needs: release-please
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       list: ${{ steps.read.outputs.list }}
     steps:
@@ -82,6 +86,7 @@ jobs:
     if: github.event_name == 'push'
     needs: [release-please, images]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write # joindre les SBOM à la release (étape « Joindre les SBOM »)
       packages: write
@@ -129,8 +134,6 @@ jobs:
           build-args: ${{ matrix.image.build_args }}
           provenance: mode=max
           sbom: false # CycloneDX SBOMs are made by syft below (ADR-0019); BuildKit only writes SPDX
-          cache-from: type=gha,scope=img${{ matrix.image.suffix }}
-          cache-to: type=gha,mode=max,scope=img${{ matrix.image.suffix }}
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Signer l'image (keyless)
         env:
@@ -198,6 +201,7 @@ jobs:
   resign:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write

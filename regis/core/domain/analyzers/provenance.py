@@ -26,6 +26,8 @@ class ProvenanceAnalyzer(BaseAnalyzer):
 
     name = "provenance"
     schema_file = "analyzer/provenance.schema.json"
+    tool = "cosign"
+    depends_on = "time"
 
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]:
         repository = ctx.image.repository
@@ -170,6 +172,7 @@ class ProvenanceAnalyzer(BaseAnalyzer):
             lambda identity, issuer: ctx.tools.verify_signature(
                 target, identity=identity, issuer=issuer
             ),
+            lambda: ctx.tools.verify_key_signatures(target),
         )
         return signatures, signers, gaps + verify_gaps
 

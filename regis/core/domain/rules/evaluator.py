@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import warnings
+from datetime import datetime, timezone
 from typing import Any
 
 import json_logic
@@ -354,6 +355,19 @@ def cve_count(targets: Any, params: Any) -> int | None:
     return count
 
 
+def days_until(value: Any) -> int | None:
+    """Days from today (UTC) to an ISO date or date-time; ``None`` for anything else."""
+    if not isinstance(value, str):
+        return None
+    try:
+        when = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return (when.date() - datetime.now(timezone.utc).date()).days
+
+
 def _add_custom_operations():
     """Add custom regis-specific operations to jsonLogic."""
     # intersects: any element of a is in b
@@ -416,6 +430,9 @@ def _add_custom_operations():
     # Meta/string helpers — meta values arrive as strings, so these make rule
     # conditions over `metadata.*` ergonomic. All are defensive (falsy on
     # unexpected input). See regis/utils/predicates.py.
+    # days_until: days from today to an ISO date (document:fact-not-before)
+    json_logic.add_operation("days_until", days_until)
+
     json_logic.add_operation("is_true", is_truthy)
     json_logic.add_operation("is_false", is_falsy)
     json_logic.add_operation("is_url", is_url)
@@ -486,6 +503,13 @@ def _explain(
     return observed, threshold
 
 
+def _incomplete_message(missing_keys: list[str]) -> str:
+    """The message of a rule that read missing data: it was not checked."""
+    if not missing_keys:
+        return "Not evaluated: the condition could not be computed."
+    return f"Not evaluated: missing {', '.join(missing_keys)}."
+
+
 def evaluate_rules(
     report: dict[str, Any], rules_def: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -531,15 +555,28 @@ def evaluate_rules(
             )
             passed = False
 
+        # A rule that read missing data never passes, whatever its condition
+        # returned: a negated condition (``not in blocklist``) is true on an
+        # absent value, so an analyzer that failed or did not run would let
+        # the rule through and ``--fail`` exit 0 (#980, generalises #903).
+        if tracker.missing_accessed:
+            passed = False
+
         status = (
             "incomplete"
             if tracker.missing_accessed
             else ("passed" if passed else "failed")
         )
 
-        messages = rule.get("messages", {})
-        message_tmpl = messages.get("pass" if passed else "fail", "")
-        message_resolved = _interpolate_string(message_tmpl, flat_context)
+        if status == "incomplete":
+            # Neither the pass nor the fail message holds: the rule was not
+            # checked. "Blocked license(s) detected" when the SBOM did not run
+            # would be false.
+            message_resolved = _incomplete_message(tracker.missing_keys)
+        else:
+            messages = rule.get("messages", {})
+            message_tmpl = messages.get("pass" if passed else "fail", "")
+            message_resolved = _interpolate_string(message_tmpl, flat_context)
 
         involved_analyzers = set()
         for key in tracker.accessed_keys:

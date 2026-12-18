@@ -24,7 +24,7 @@ regis analyze [OPTIONS] URL
 
 _Selection options:_
 
-- `-a, --analyzer NAME`: Run only the specified analyzer(s). Repeatable. Default: all.
+- `-a, --analyzer NAME`: Run only the specified analyzer(s). Repeatable. Default: the analyzers the `--playbook` files read (see [Playbook customisation](../usage/custom-playbook.md#only-the-analyzers-your-playbook-reads-are-run)), or all without `--playbook`.
 - `--skip NAME`: Exclude the specified analyzer(s) from the run. Repeatable. Run `regis list` to see available names.
 - `-p, --playbook PATH`: Path or https:// URL to custom playbook YAML/JSON file(s). Repeatable. Falls back to the built-in default playbook when omitted.
 - `--auth REGISTRY=USER:PASS`: Provide registry credentials. Repeatable.
@@ -56,6 +56,7 @@ _Metadata:_
 
 - `-m, --meta KEY=VALUE`: Arbitrary metadata. Supports dot notation (`ci.job_id=123`). Repeatable.
 - `--meta-schema PATH`: Path to a JSON Schema constraining `--meta` values. Repeatable, local paths only. Stacks by `allOf` with the well-known schema and each `--playbook` bundle's `meta.schema.json`; a source can only add constraints. A violation exits `3`. See [Metadata](../concepts/playbooks.md#metadata).
+- `--source PATH` (`REGIS_SOURCES`): YAML file declaring external JSON documents for the `document` analyzer. Repeatable. Without it, the analyzer does not run. See [Reading facts from an external document](../usage/external-documents.md).
 - `--meta-advisory`: Report metadata violations without failing — keeps the findings in the report, returns `0`, and records `results.metadata.enforcement: "advisory"` so a downstream consumer sees the derogation and can refuse it. Env: `REGIS_META_ADVISORY`. Never masks a rule breach. See [Derogation](../concepts/playbooks.md#derogation---meta-advisory).
 - `--merge-meta`: Merge `--meta` into existing metadata instead of replacing (only with `--rerun`).
 

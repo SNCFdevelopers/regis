@@ -15,7 +15,9 @@ are in the ontrack block below, generated from `docs/adr/` by
 ## Commands
 
 ```bash
-uv sync                              # Install all dependencies (incl. dev group)
+mise run setup                       # Fresh checkout: pinned tools, then uv sync and npm ci
+mise run check                       # Before pushing: lint, test, audit, security, then ontrack check
+mise run build                       # The release artifact: both image variants (same as image)
 mise run lint                        # ruff, mypy, import-linter, docs/reference up to date
 mise run test                        # Full run with coverage (fails if total < 90% OR any file < 90%)
 mise run security                    # syft + Grype, fails on a fixable critical vulnerability
@@ -23,13 +25,14 @@ mise run audit                       # zizmor on .github/workflows
 mise run hooks                       # Once per clone: gitleaks refuses a commit carrying a secret
 mise run image                       # Build and smoke-test both image variants (slim, full)
 mise run reference                   # Regenerate docs/reference (rules and schemas); commit the result
+mise run tools-manifest              # After `mise lock`: copy the tool versions and checksums into tools/manifest.yaml
 mise run diagrams                    # Validate the LikeC4 model, regenerate its Mermaid views (the extra-diagrams workflow commits them on pull requests)
 uv run python -m pytest --no-cov     # Fast loop — disables both the global and per-file coverage gates
 uv run ruff format .                 # Format
 uv run regis --help                  # Run CLI locally
 ```
 
-CI's build steps only call these `make` targets. Documentation is plain Markdown in `docs/` (entry point `docs/README.md`), read on GitHub.
+CI's build steps only call these mise tasks; `mise tasks` lists them. Documentation is plain Markdown in `docs/` (entry point `docs/README.md`), read on GitHub.
 
 Required external binaries (must be on `PATH`): `grype`, `syft`, `trufflehog`, `regctl`, `hadolint`, `dockle`, `cosign`.
 
@@ -135,6 +138,16 @@ forge:
 ```
 
 - Pin an action to the commit its tag points to, read from the action's repository (`git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>`, the `^{}` line for an annotated tag), never from memory; when you cannot read it, write no SHA and say which pins are missing.
+
+### Operator declarations come from a signed attestation, not from manifest annotations (local/0023-operator-declarations-from-signed-attestations)
+
+```yaml
+operator_declarations:
+  channel: signed-attestation
+  unverified_annotations: producer
+```
+
+- Never treat a manifest annotation as the operator's word: an analyzer input counts as the operator's only when it comes from `--meta` or from a declarations attestation that cosign verified for the configured signer.
 
 ### Record architecture decisions (ontrack-engineering/ADR-0001-record-architecture-decisions)
 
@@ -368,8 +381,44 @@ writing:
 - For a technical term the glossary lacks, follow `writing.loanwords`, and propose an entry in a pull request, which a person accepts.
 - Keep each document within its `writing.reading_time` budget, at 200 words a minute; move what does not fit to the layer it belongs to instead of compressing it.
 
-### Not yet decided
+### Reading load (ontrack-engineering/ADR-0029-reading-load)
 
-- mise tasks as the task runner (local/0019-mise-as-task-runner)
+```yaml
+reading:
+  budget:
+    adr: 2
+    change: 2
+    docs: 2
+    pull_request: 1
+    track:
+    issue: 2
+    comment: 1
+  code_spans: 5
+```
+
+- Keep each text within its `reading.budget`, at 200 words a minute. In a file, move what does not fit to its layer. In an issue, pull request or comment, fold it in a `<details>` block whose summary says what it holds.
+- Name what you refer to: an ADR, an issue or a pull request gets its subject next to its number. Above `reading.code_spans` per 100 words, put keys and paths in a table or a code block.
+
+### Pipeline optimization (ontrack-engineering/ADR-0030-pipeline-optimization)
+
+```yaml
+pipeline:
+  timeout: 30
+  cache: untrusted-only
+```
+
+- Never filter on changed paths the pipeline a merge waits for, nor a scan. Skip jobs instead, and read the forge's required checks before narrowing anything.
+- Before adding a cache, read the job's permissions and secrets. Never cache in a job that publishes, deploys, signs, reads a secret or holds a write permission.
+- Give every job a timeout within `pipeline.timeout`. Let a new push cancel the superseded run of a change, never a run on the default branch or a release.
+
+### Task runner (ontrack-engineering/ADR-0031-task-runner)
+
+```yaml
+tasks:
+  runner: mise
+```
+
+- Run a repository's commands through the `tasks.runner` tasks `setup`, `test`, `lint` and `build`, and run `check` before pushing. Call a tool directly only where no task covers it.
+- A new command that people, the CI or an agent run more than once becomes a task that calls the package script or the tool. A workflow step calls that task and never copies its command.
 
 <!-- ontrack:end -->

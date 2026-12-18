@@ -9,21 +9,21 @@
 
 **Description:** Build provenance and supply-chain attestation information.
 
-| Property                                         | Pattern | Type            | Deprecated | Definition | Title/Description                                                                                                                                                                            |
-| ------------------------------------------------ | ------- | --------------- | ---------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [analyzer](#analyzer )                         | No      | const           | No         | -          | Unique identifier for the Provenance analyzer.                                                                                                                                               |
-| + [repository](#repository )                     | No      | string          | No         | -          | The image repository that was analyzed.                                                                                                                                                      |
-| + [tag](#tag )                                   | No      | string          | No         | -          | The image tag that was analyzed.                                                                                                                                                             |
-| + [has_provenance](#has_provenance )             | No      | boolean         | No         | -          | True if SLSA provenance or build attestations were found.                                                                                                                                    |
-| + [has_cosign_signature](#has_cosign_signature ) | No      | boolean         | No         | -          | True if at least one cosign signature (legacy tag or Sigstore bundle referrer) was discovered on the digest the reference resolves to. Discovery alone, not proof: see \`verified_signers\`. |
-| - [signatures](#signatures )                     | No      | array of object | No         | -          | Signatures discovered on the subject digest.                                                                                                                                                 |
-| - [verified_signers](#verified_signers )         | No      | array of object | No         | -          | Distinct signers of verified signatures, matched by the \`signed-by\` criterion.                                                                                                             |
-| - [signatures_complete](#signatures_complete )   | No      | boolean or null | No         | -          | True when every lookup and verification ran; null when one could not (see \`signature_gaps\`).                                                                                               |
-| - [signature_gaps](#signature_gaps )             | No      | array of string | No         | -          | Lookups or verifications that could not run (registry error, cosign missing, trust root unreachable).                                                                                        |
-| + [source_tracked](#source_tracked )             | No      | boolean         | No         | -          | True if the source repository URL is tracked in metadata.                                                                                                                                    |
-| + [indicators_count](#indicators_count )         | No      | integer         | No         | -          | Total number of supply-chain indicators found.                                                                                                                                               |
-| + [indicators](#indicators )                     | No      | array of object | No         | -          | List of specific supply-chain evidence found (e.g., OCI labels, signatures).                                                                                                                 |
-| - [source](#source )                             | No      | object          | No         | -          | -                                                                                                                                                                                            |
+| Property                                         | Pattern | Type            | Deprecated | Definition | Title/Description                                                                                                                                                                                 |
+| ------------------------------------------------ | ------- | --------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [analyzer](#analyzer )                         | No      | const           | No         | -          | Unique identifier for the Provenance analyzer.                                                                                                                                                    |
+| + [repository](#repository )                     | No      | string          | No         | -          | The image repository that was analyzed.                                                                                                                                                           |
+| + [tag](#tag )                                   | No      | string          | No         | -          | The image tag that was analyzed.                                                                                                                                                                  |
+| + [has_provenance](#has_provenance )             | No      | boolean         | No         | -          | True if SLSA provenance or build attestations were found.                                                                                                                                         |
+| + [has_cosign_signature](#has_cosign_signature ) | No      | boolean         | No         | -          | True if at least one cosign signature (legacy tag or Sigstore bundle referrer) was discovered on the digest the reference resolves to. Discovery alone, not proof: see \`verified_signers\`.      |
+| - [signatures](#signatures )                     | No      | array of object | No         | -          | Signatures discovered on the subject digest.                                                                                                                                                      |
+| - [verified_signers](#verified_signers )         | No      | array           | No         | -          | Distinct signers of verified signatures, matched by the \`signed-by\` criterion: a keyless signer as its certificate identity and OIDC issuer, a key signer as the fingerprint of its public key. |
+| - [signatures_complete](#signatures_complete )   | No      | boolean or null | No         | -          | True when every lookup and verification ran; null when one could not (see \`signature_gaps\`).                                                                                                    |
+| - [signature_gaps](#signature_gaps )             | No      | array of string | No         | -          | Lookups or verifications that could not run (registry error, cosign missing, trust root unreachable).                                                                                             |
+| + [source_tracked](#source_tracked )             | No      | boolean         | No         | -          | True if the source repository URL is tracked in metadata.                                                                                                                                         |
+| + [indicators_count](#indicators_count )         | No      | integer         | No         | -          | Total number of supply-chain indicators found.                                                                                                                                                    |
+| + [indicators](#indicators )                     | No      | array of object | No         | -          | List of specific supply-chain evidence found (e.g., OCI labels, signatures).                                                                                                                      |
+| - [source](#source )                             | No      | object          | No         | -          | -                                                                                                                                                                                                 |
 
 ## <a name="analyzer"></a>1. ![Required](https://img.shields.io/badge/Required-blue) Property `analyzer`
 
@@ -94,13 +94,14 @@ Specific value: `"provenance"`
 | **Type**                  | `object`                                                       |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-| Property                                  | Pattern | Type             | Deprecated | Definition | Title/Description                                                                |
-| ----------------------------------------- | ------- | ---------------- | ---------- | ---------- | -------------------------------------------------------------------------------- |
-| + [format](#signatures_items_format )     | No      | enum (of string) | No         | -          | cosign v2 \`.sig\` tag layer, or cosign v3 Sigstore bundle referrer.             |
-| + [location](#signatures_items_location ) | No      | string           | No         | -          | The \`sha256-<hex>.sig\` tag, or the referrer manifest digest.                   |
-| + [verified](#signatures_items_verified ) | No      | boolean          | No         | -          | True when cosign confirmed this signature for the signer its certificate claims. |
-| - [identity](#signatures_items_identity ) | No      | string           | No         | -          | Certificate identity (SAN). Present only when verified.                          |
-| - [issuer](#signatures_items_issuer )     | No      | string           | No         | -          | OIDC issuer of the certificate. Present only when verified.                      |
+| Property                                  | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                                                 |
+| ----------------------------------------- | ------- | ---------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [format](#signatures_items_format )     | No      | enum (of string) | No         | -          | cosign v2 \`.sig\` tag layer, or cosign v3 Sigstore bundle referrer.                                                                                                                                                                                                              |
+| + [location](#signatures_items_location ) | No      | string           | No         | -          | The \`sha256-<hex>.sig\` tag, or the referrer manifest digest.                                                                                                                                                                                                                    |
+| + [verified](#signatures_items_verified ) | No      | boolean          | No         | -          | True when cosign confirmed this signature: for the signer its certificate claims, or, for the only signature without a certificate, with one of the trusted public keys.                                                                                                          |
+| - [keys](#signatures_items_keys )         | No      | array of string  | No         | -          | Fingerprints of the trusted public keys that verified the image, when this is its only signature without a certificate. cosign checks an image against a key, not one signature: with several such signatures, none is credited and the keys appear in \`verified_signers\` only. |
+| - [identity](#signatures_items_identity ) | No      | string           | No         | -          | Certificate identity (SAN). Present only when verified.                                                                                                                                                                                                                           |
+| - [issuer](#signatures_items_issuer )     | No      | string           | No         | -          | OIDC issuer of the certificate. Present only when verified.                                                                                                                                                                                                                       |
 
 #### <a name="signatures_items_format"></a>6.1.1. Property `format`
 
@@ -128,9 +129,39 @@ Must be one of:
 | -------- | --------- |
 | **Type** | `boolean` |
 
-**Description:** True when cosign confirmed this signature for the signer its certificate claims.
+**Description:** True when cosign confirmed this signature: for the signer its certificate claims, or, for the only signature without a certificate, with one of the trusted public keys.
 
-#### <a name="signatures_items_identity"></a>6.1.4. Property `identity`
+#### <a name="signatures_items_keys"></a>6.1.4. Property `keys`
+
+|          |                   |
+| -------- | ----------------- |
+| **Type** | `array of string` |
+
+**Description:** Fingerprints of the trusted public keys that verified the image, when this is its only signature without a certificate. cosign checks an image against a key, not one signature: with several such signatures, none is credited and the keys appear in `verified_signers` only.
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | N/A                |
+| **Max items**        | N/A                |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be            | Description |
+| ------------------------------------------ | ----------- |
+| [keys items](#signatures_items_keys_items) | -           |
+
+##### <a name="signatures_items_keys_items"></a>6.1.4.1. keys items
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+| Restrictions                      |                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^sha256:[0-9a-f]{64}$``` [Test](https://regex101.com/?regex=%5Esha256%3A%5B0-9a-f%5D%7B64%7D%24) |
+
+#### <a name="signatures_items_identity"></a>6.1.5. Property `identity`
 
 |          |          |
 | -------- | -------- |
@@ -138,7 +169,7 @@ Must be one of:
 
 **Description:** Certificate identity (SAN). Present only when verified.
 
-#### <a name="signatures_items_issuer"></a>6.1.5. Property `issuer`
+#### <a name="signatures_items_issuer"></a>6.1.6. Property `issuer`
 
 |          |          |
 | -------- | -------- |
@@ -148,11 +179,11 @@ Must be one of:
 
 ## <a name="verified_signers"></a>7. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `verified_signers`
 
-|          |                   |
-| -------- | ----------------- |
-| **Type** | `array of object` |
+|          |         |
+| -------- | ------- |
+| **Type** | `array` |
 
-**Description:** Distinct signers of verified signatures, matched by the `signed-by` criterion.
+**Description:** Distinct signers of verified signatures, matched by the `signed-by` criterion: a keyless signer as its certificate identity and OIDC issuer, a key signer as the fingerprint of its public key.
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |
@@ -168,27 +199,62 @@ Must be one of:
 
 ### <a name="verified_signers_items"></a>7.1. verified_signers items
 
+|                           |                                                                             |
+| ------------------------- | --------------------------------------------------------------------------- |
+| **Type**                  | `combining`                                                                 |
+| **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
+
+| One of(Option)                             |
+| ------------------------------------------ |
+| [item 0](#verified_signers_items_oneOf_i0) |
+| [item 1](#verified_signers_items_oneOf_i1) |
+
+#### <a name="verified_signers_items_oneOf_i0"></a>7.1.1. Property `item 0`
+
 |                           |                                                                |
 | ------------------------- | -------------------------------------------------------------- |
 | **Type**                  | `object`                                                       |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-| Property                                        | Pattern | Type   | Deprecated | Definition | Title/Description |
-| ----------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
-| + [identity](#verified_signers_items_identity ) | No      | string | No         | -          | -                 |
-| + [issuer](#verified_signers_items_issuer )     | No      | string | No         | -          | -                 |
+| Property                                                 | Pattern | Type   | Deprecated | Definition | Title/Description |
+| -------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
+| + [identity](#verified_signers_items_oneOf_i0_identity ) | No      | string | No         | -          | -                 |
+| + [issuer](#verified_signers_items_oneOf_i0_issuer )     | No      | string | No         | -          | -                 |
 
-#### <a name="verified_signers_items_identity"></a>7.1.1. Property `identity`
+##### <a name="verified_signers_items_oneOf_i0_identity"></a>7.1.1.1. Property `identity`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+##### <a name="verified_signers_items_oneOf_i0_issuer"></a>7.1.1.2. Property `issuer`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-#### <a name="verified_signers_items_issuer"></a>7.1.2. Property `issuer`
+#### <a name="verified_signers_items_oneOf_i1"></a>7.1.2. Property `item 1`
+
+|                           |                                                                |
+| ------------------------- | -------------------------------------------------------------- |
+| **Type**                  | `object`                                                       |
+| **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
+
+| Property                                       | Pattern | Type   | Deprecated | Definition | Title/Description                                                             |
+| ---------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------------------------------------------------------------------- |
+| + [key](#verified_signers_items_oneOf_i1_key ) | No      | string | No         | -          | \`sha256:\` and the hex SHA-256 of the public key's DER SubjectPublicKeyInfo. |
+
+##### <a name="verified_signers_items_oneOf_i1_key"></a>7.1.2.1. Property `key`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
+
+**Description:** `sha256:` and the hex SHA-256 of the public key's DER SubjectPublicKeyInfo.
+
+| Restrictions                      |                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^sha256:[0-9a-f]{64}$``` [Test](https://regex101.com/?regex=%5Esha256%3A%5B0-9a-f%5D%7B64%7D%24) |
 
 ## <a name="signatures_complete"></a>8. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `signatures_complete`
 

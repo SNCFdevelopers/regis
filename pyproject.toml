@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "regis"
-version = "0.44.0"
+version = "0.45.0"
 description = "Container Security & Policy-as-Code Orchestration. Unified analysis, custom playbooks, and highly customizable interactive reports for production-ready CI/CD."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,7 +21,7 @@ dependencies = [
   "cookiecutter>=2.5",
   "referencing>=0.28.4",
   "ruamel.yaml>=0.18",
-  "cryptography>=50.0.2",
+  "cryptography>=51.0.1",
 ]
 
 [project.scripts]
@@ -38,6 +38,7 @@ size = "regis.core.domain.analyzers.size:SizeAnalyzer"
 freshness = "regis.core.domain.analyzers.freshness:FreshnessAnalyzer"
 provenance = "regis.core.domain.analyzers.provenance:ProvenanceAnalyzer"
 sbom = "regis.core.domain.analyzers.sbom:SbomAnalyzer"
+document = "regis.core.domain.analyzers.document:DocumentAnalyzer"
 hadolint = "regis.core.domain.analyzers.hadolint:HadolintAnalyzer"
 dockle = "regis.core.domain.analyzers.dockle:DockleAnalyzer"
 metadata = "regis.core.domain.analyzers.metadata:MetadataAnalyzer"
@@ -55,7 +56,7 @@ dev = [
   "types-requests",
   "types-jsonschema",
   "import-linter>=2.11",
-  "mypy==1.19.1",
+  "mypy==2.4.1",
 ]
 
 [tool.uv]

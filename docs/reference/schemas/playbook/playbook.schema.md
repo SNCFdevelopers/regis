@@ -9,12 +9,12 @@
 
 **Description:** Schema for regis Playbook resources (Kubernetes-style envelope).
 
-| Property                     | Pattern | Type   | Deprecated | Definition | Title/Description                                         |
-| ---------------------------- | ------- | ------ | ---------- | ---------- | --------------------------------------------------------- |
-| + [apiVersion](#apiVersion ) | No      | const  | No         | -          | API group and version. Must equal 'regis.io/v1alpha1'.    |
-| + [kind](#kind )             | No      | const  | No         | -          | Resource kind. Must equal 'Playbook'.                     |
-| + [metadata](#metadata )     | No      | object | No         | -          | -                                                         |
-| + [spec](#spec )             | No      | object | No         | -          | Playbook body: rules, tiers, badges, presentation, links. |
+| Property                     | Pattern | Type   | Deprecated | Definition | Title/Description                                                    |
+| ---------------------------- | ------- | ------ | ---------- | ---------- | -------------------------------------------------------------------- |
+| + [apiVersion](#apiVersion ) | No      | const  | No         | -          | API group and version. Must equal 'regis.io/v1alpha1'.               |
+| + [kind](#kind )             | No      | const  | No         | -          | Resource kind. Must equal 'Playbook'.                                |
+| + [metadata](#metadata )     | No      | object | No         | -          | -                                                                    |
+| + [spec](#spec )             | No      | object | No         | -          | Playbook body: rules, tiers, badges, presentation, links, analyzers. |
 
 ## <a name="apiVersion"></a>1. ![Required](https://img.shields.io/badge/Required-blue) Property `apiVersion`
 
@@ -136,17 +136,46 @@ Specific value: `"Playbook"`
 | **Type**                  | `object`                                                       |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-**Description:** Playbook body: rules, tiers, badges, presentation, links.
+**Description:** Playbook body: rules, tiers, badges, presentation, links, analyzers.
 
-| Property                              | Pattern | Type            | Deprecated | Definition | Title/Description                                                                                                           |
-| ------------------------------------- | ------- | --------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| - [links](#spec_links )               | No      | array of object | No         | -          | Optional custom links to display as actions for this playbook.                                                              |
-| - [presentation](#spec_presentation ) | No      | object          | No         | -          | Platform-neutral presentation directives surfaced to downstream integrations (labels, checklists, templates).               |
-| - [rules](#spec_rules )               | No      | array of object | No         | -          | Custom rule overrides or template instantiations.                                                                           |
-| - [tiers](#spec_tiers )               | No      | array of object | No         | -          | Compliance tier thresholds. Each tier is awarded when its JsonLogic condition evaluates to true, evaluated in order.        |
-| - [badges](#spec_badges )             | No      | array of object | No         | -          | Dynamic status badges displayed in the report header. Each badge is conditionally rendered based on a JsonLogic expression. |
+| Property                              | Pattern | Type            | Deprecated | Definition | Title/Description                                                                                                                                                                 |
+| ------------------------------------- | ------- | --------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| - [analyzers](#spec_analyzers )       | No      | array of string | No         | -          | Analyzers to run although no rule reads them, for results that only a template shows. \`regis analyze --playbook\` runs the analyzers its rules and expressions read, plus these. |
+| - [links](#spec_links )               | No      | array of object | No         | -          | Optional custom links to display as actions for this playbook.                                                                                                                    |
+| - [presentation](#spec_presentation ) | No      | object          | No         | -          | Platform-neutral presentation directives surfaced to downstream integrations (labels, checklists, templates).                                                                     |
+| - [rules](#spec_rules )               | No      | array of object | No         | -          | Custom rule overrides or template instantiations.                                                                                                                                 |
+| - [tiers](#spec_tiers )               | No      | array of object | No         | -          | Compliance tier thresholds. Each tier is awarded when its JsonLogic condition evaluates to true, evaluated in order.                                                              |
+| - [badges](#spec_badges )             | No      | array of object | No         | -          | Dynamic status badges displayed in the report header. Each badge is conditionally rendered based on a JsonLogic expression.                                                       |
 
-### <a name="spec_links"></a>4.1. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `links`
+### <a name="spec_analyzers"></a>4.1. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `analyzers`
+
+|          |                   |
+| -------- | ----------------- |
+| **Type** | `array of string` |
+
+**Description:** Analyzers to run although no rule reads them, for results that only a template shows. `regis analyze --playbook` runs the analyzers its rules and expressions read, plus these.
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | N/A                |
+| **Max items**        | N/A                |
+| **Items unicity**    | True               |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be          | Description                                             |
+| ---------------------------------------- | ------------------------------------------------------- |
+| [analyzers items](#spec_analyzers_items) | Analyzer name, as 'regis list' prints it (e.g. 'size'). |
+
+#### <a name="spec_analyzers_items"></a>4.1.1. analyzers items
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+**Description:** Analyzer name, as `regis list` prints it (e.g. 'size').
+
+### <a name="spec_links"></a>4.2. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `links`
 
 |          |                   |
 | -------- | ----------------- |
@@ -166,7 +195,7 @@ Specific value: `"Playbook"`
 | -------------------------------- | ----------- |
 | [links items](#spec_links_items) | -           |
 
-#### <a name="spec_links_items"></a>4.1.1. links items
+#### <a name="spec_links_items"></a>4.2.1. links items
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -179,7 +208,7 @@ Specific value: `"Playbook"`
 | + [url](#spec_links_items_url )             | No      | string                                         | No         | -                           | URL template which can use {metadata[key]} placeholders or Jinja2 syntax. |
 | - [condition](#spec_links_items_condition ) | No      | object, array, string, number, boolean or null | No         | In ../jsonlogic.schema.json | jsonlogic                                                                 |
 
-##### <a name="spec_links_items_label"></a>4.1.1.1. Property `label`
+##### <a name="spec_links_items_label"></a>4.2.1.1. Property `label`
 
 |          |          |
 | -------- | -------- |
@@ -187,7 +216,7 @@ Specific value: `"Playbook"`
 
 **Description:** Display label for the link.
 
-##### <a name="spec_links_items_url"></a>4.1.1.2. Property `url`
+##### <a name="spec_links_items_url"></a>4.2.1.2. Property `url`
 
 |          |          |
 | -------- | -------- |
@@ -195,7 +224,7 @@ Specific value: `"Playbook"`
 
 **Description:** URL template which can use {metadata[key]} placeholders or Jinja2 syntax.
 
-##### <a name="spec_links_items_condition"></a>4.1.1.3. Property `condition`
+##### <a name="spec_links_items_condition"></a>4.2.1.3. Property `condition`
 
 **Title:** jsonlogic
 
@@ -206,7 +235,7 @@ Specific value: `"Playbook"`
 
 **Description:** Optional JsonLogic expression to determine if the link should be displayed.
 
-### <a name="spec_presentation"></a>4.2. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `presentation`
+### <a name="spec_presentation"></a>4.3. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `presentation`
 
 |                           |                                                                |
 | ------------------------- | -------------------------------------------------------------- |
@@ -221,7 +250,7 @@ Specific value: `"Playbook"`
 | - [checklists](#spec_presentation_checklists ) | No      | array of object | No         | -          | Conditional checklists surfaced by integrations (e.g. in an MR/PR description). |
 | - [templates](#spec_presentation_templates )   | No      | array of object | No         | -          | Conditional Cookiecutter templates surfaced to integrations.                    |
 
-#### <a name="spec_presentation_badges"></a>4.2.1. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `badges`
+#### <a name="spec_presentation_badges"></a>4.3.1. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `badges`
 
 |          |                   |
 | -------- | ----------------- |
@@ -241,13 +270,13 @@ Specific value: `"Playbook"`
 | ----------------------------------------------- | ----------- |
 | [badges items](#spec_presentation_badges_items) | -           |
 
-##### <a name="spec_presentation_badges_items"></a>4.2.1.1. badges items
+##### <a name="spec_presentation_badges_items"></a>4.3.1.1. badges items
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-#### <a name="spec_presentation_checklists"></a>4.2.2. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `checklists`
+#### <a name="spec_presentation_checklists"></a>4.3.2. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `checklists`
 
 |          |                   |
 | -------- | ----------------- |
@@ -267,7 +296,7 @@ Specific value: `"Playbook"`
 | ------------------------------------------------------- | ----------- |
 | [checklists items](#spec_presentation_checklists_items) | -           |
 
-##### <a name="spec_presentation_checklists_items"></a>4.2.2.1. checklists items
+##### <a name="spec_presentation_checklists_items"></a>4.3.2.1. checklists items
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -279,7 +308,7 @@ Specific value: `"Playbook"`
 | - [title](#spec_presentation_checklists_items_title ) | No      | string | No         | -          | Display title for the checklist. |
 | + [items](#spec_presentation_checklists_items_items ) | No      | array  | No         | -          | Items in this checklist.         |
 
-###### <a name="spec_presentation_checklists_items_title"></a>4.2.2.1.1. Property `title`
+###### <a name="spec_presentation_checklists_items_title"></a>4.3.2.1.1. Property `title`
 
 |          |          |
 | -------- | -------- |
@@ -287,7 +316,7 @@ Specific value: `"Playbook"`
 
 **Description:** Display title for the checklist.
 
-###### <a name="spec_presentation_checklists_items_items"></a>4.2.2.1.2. Property `items`
+###### <a name="spec_presentation_checklists_items_items"></a>4.3.2.1.2. Property `items`
 
 |          |         |
 | -------- | ------- |
@@ -307,7 +336,7 @@ Specific value: `"Playbook"`
 | ----------------------------------------------------------------- | ----------- |
 | [checklist_item](#spec_presentation_checklists_items_items_items) | -           |
 
-###### <a name="spec_presentation_checklists_items_items_items"></a>4.2.2.1.2.1. checklist_item
+###### <a name="spec_presentation_checklists_items_items_items"></a>4.3.2.1.2.1. checklist_item
 
 |                           |                                                                |
 | ------------------------- | -------------------------------------------------------------- |
@@ -321,7 +350,7 @@ Specific value: `"Playbook"`
 | - [show_if](#spec_presentation_checklists_items_items_items_show_if )   | No      | object | No         | -          | Optional JsonLogic expression. If provided, the item is only included when the expression evaluates to truthy.                                        |
 | - [check_if](#spec_presentation_checklists_items_items_items_check_if ) | No      | object | No         | -          | Optional JsonLogic expression. If provided and evaluates to truthy, the checkbox renders pre-checked (- [x]). Otherwise it renders unchecked (- [ ]). |
 
-###### <a name="spec_presentation_checklists_items_items_items_label"></a>4.2.2.1.2.1.1. Property `label`
+###### <a name="spec_presentation_checklists_items_items_items_label"></a>4.3.2.1.2.1.1. Property `label`
 
 |          |          |
 | -------- | -------- |
@@ -329,7 +358,7 @@ Specific value: `"Playbook"`
 
 **Description:** Text of the checkbox item.
 
-###### <a name="spec_presentation_checklists_items_items_items_show_if"></a>4.2.2.1.2.1.2. Property `show_if`
+###### <a name="spec_presentation_checklists_items_items_items_show_if"></a>4.3.2.1.2.1.2. Property `show_if`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -338,7 +367,7 @@ Specific value: `"Playbook"`
 
 **Description:** Optional JsonLogic expression. If provided, the item is only included when the expression evaluates to truthy.
 
-###### <a name="spec_presentation_checklists_items_items_items_check_if"></a>4.2.2.1.2.1.3. Property `check_if`
+###### <a name="spec_presentation_checklists_items_items_items_check_if"></a>4.3.2.1.2.1.3. Property `check_if`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -347,7 +376,7 @@ Specific value: `"Playbook"`
 
 **Description:** Optional JsonLogic expression. If provided and evaluates to truthy, the checkbox renders pre-checked (- [x]). Otherwise it renders unchecked (- [ ]).
 
-#### <a name="spec_presentation_templates"></a>4.2.3. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `templates`
+#### <a name="spec_presentation_templates"></a>4.3.3. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `templates`
 
 |          |                   |
 | -------- | ----------------- |
@@ -367,7 +396,7 @@ Specific value: `"Playbook"`
 | ----------------------------------------------------- | ----------- |
 | [templates items](#spec_presentation_templates_items) | -           |
 
-##### <a name="spec_presentation_templates_items"></a>4.2.3.1. templates items
+##### <a name="spec_presentation_templates_items"></a>4.3.3.1. templates items
 
 |                           |                                                                |
 | ------------------------- | -------------------------------------------------------------- |
@@ -386,27 +415,27 @@ Specific value: `"Playbook"`
 | [item 0](#spec_presentation_templates_items_anyOf_i0) |
 | [item 1](#spec_presentation_templates_items_anyOf_i1) |
 
-###### <a name="spec_presentation_templates_items_anyOf_i0"></a>4.2.3.1.1. Property `item 0`
+###### <a name="spec_presentation_templates_items_anyOf_i0"></a>4.3.3.1.1. Property `item 0`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
 | **Type**                  | `object`                                                                    |
 | **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
 
-###### <a name="autogenerated_heading_2"></a>4.2.3.1.1.1. The following properties are required
+###### <a name="autogenerated_heading_2"></a>4.3.3.1.1.1. The following properties are required
 * url
 
-###### <a name="spec_presentation_templates_items_anyOf_i1"></a>4.2.3.1.2. Property `item 1`
+###### <a name="spec_presentation_templates_items_anyOf_i1"></a>4.3.3.1.2. Property `item 1`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
 | **Type**                  | `object`                                                                    |
 | **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
 
-###### <a name="autogenerated_heading_3"></a>4.2.3.1.2.1. The following properties are required
+###### <a name="autogenerated_heading_3"></a>4.3.3.1.2.1. The following properties are required
 * package
 
-###### <a name="spec_presentation_templates_items_url"></a>4.2.3.1.3. Property `url`
+###### <a name="spec_presentation_templates_items_url"></a>4.3.3.1.3. Property `url`
 
 |          |          |
 | -------- | -------- |
@@ -414,7 +443,7 @@ Specific value: `"Playbook"`
 
 **Description:** Cookiecutter template URL or local path (a git URL is cloned).
 
-###### <a name="spec_presentation_templates_items_package"></a>4.2.3.1.4. Property `package`
+###### <a name="spec_presentation_templates_items_package"></a>4.3.3.1.4. Property `package`
 
 |          |          |
 | -------- | -------- |
@@ -422,7 +451,7 @@ Specific value: `"Playbook"`
 
 **Description:** Installed Python package shipping the template (e.g. 'regis'); resolved to a local path with 'directory', so no clone is performed.
 
-###### <a name="spec_presentation_templates_items_directory"></a>4.2.3.1.5. Property `directory`
+###### <a name="spec_presentation_templates_items_directory"></a>4.3.3.1.5. Property `directory`
 
 |          |          |
 | -------- | -------- |
@@ -430,7 +459,7 @@ Specific value: `"Playbook"`
 
 **Description:** Subdirectory containing the template (relative to the repo for 'url', or to the package root for 'package').
 
-###### <a name="spec_presentation_templates_items_condition"></a>4.2.3.1.6. Property `condition`
+###### <a name="spec_presentation_templates_items_condition"></a>4.3.3.1.6. Property `condition`
 
 **Title:** jsonlogic
 
@@ -441,7 +470,7 @@ Specific value: `"Playbook"`
 
 **Description:** JSON Logic expression to conditionally surface the template.
 
-### <a name="spec_rules"></a>4.3. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `rules`
+### <a name="spec_rules"></a>4.4. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `rules`
 
 |          |                   |
 | -------- | ----------------- |
@@ -461,7 +490,7 @@ Specific value: `"Playbook"`
 | -------------------------------- | ----------- |
 | [rules items](#spec_rules_items) | -           |
 
-#### <a name="spec_rules_items"></a>4.3.1. rules items
+#### <a name="spec_rules_items"></a>4.4.1. rules items
 
 |                           |                                                                |
 | ------------------------- | -------------------------------------------------------------- |
@@ -480,7 +509,108 @@ Specific value: `"Playbook"`
 | - [tags](#spec_rules_items_tags )           | No      | array of string  | No         | -          | Arbitrary tags.                                                                        |
 | - [messages](#spec_rules_items_messages )   | No      | object           | No         | -          | -                                                                                      |
 
-##### <a name="spec_rules_items_slug"></a>4.3.1.1. Property `slug`
+##### <a name="autogenerated_heading_4"></a>4.4.1.1. If (provider = "provenance")
+
+|                           |                                                                             |
+| ------------------------- | --------------------------------------------------------------------------- |
+| **Type**                  | `object`                                                                    |
+| **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
+
+| Property                                     | Pattern | Type   | Deprecated | Definition | Title/Description |
+| -------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
+| - [options](#spec_rules_items_then_options ) | No      | object | No         | -          | -                 |
+
+###### <a name="spec_rules_items_then_options"></a>4.4.1.1.1. Property `options`
+
+|                           |                                                                             |
+| ------------------------- | --------------------------------------------------------------------------- |
+| **Type**                  | `object`                                                                    |
+| **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
+
+| Property                                             | Pattern | Type  | Deprecated | Definition | Title/Description                                                                                      |
+| ---------------------------------------------------- | ------- | ----- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| - [signers](#spec_rules_items_then_options_signers ) | No      | array | No         | -          | Accepted signers: a keyless identity and OIDC issuer pair, or the fingerprint of a trusted public key. |
+
+###### <a name="spec_rules_items_then_options_signers"></a>4.4.1.1.1.1. Property `signers`
+
+|          |         |
+| -------- | ------- |
+| **Type** | `array` |
+
+**Description:** Accepted signers: a keyless identity and OIDC issuer pair, or the fingerprint of a trusted public key.
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | N/A                |
+| **Max items**        | N/A                |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                               | Description |
+| ------------------------------------------------------------- | ----------- |
+| [signers items](#spec_rules_items_then_options_signers_items) | -           |
+
+###### <a name="spec_rules_items_then_options_signers_items"></a>4.4.1.1.1.1.1. signers items
+
+|                           |                                                                             |
+| ------------------------- | --------------------------------------------------------------------------- |
+| **Type**                  | `combining`                                                                 |
+| **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
+
+| One of(Option)                                                  |
+| --------------------------------------------------------------- |
+| [item 0](#spec_rules_items_then_options_signers_items_oneOf_i0) |
+| [item 1](#spec_rules_items_then_options_signers_items_oneOf_i1) |
+
+###### <a name="spec_rules_items_then_options_signers_items_oneOf_i0"></a>4.4.1.1.1.1.1.1. Property `item 0`
+
+|                           |                                                                |
+| ------------------------- | -------------------------------------------------------------- |
+| **Type**                  | `object`                                                       |
+| **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
+
+| Property                                                                      | Pattern | Type   | Deprecated | Definition | Title/Description |
+| ----------------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
+| + [identity](#spec_rules_items_then_options_signers_items_oneOf_i0_identity ) | No      | string | No         | -          | -                 |
+| + [issuer](#spec_rules_items_then_options_signers_items_oneOf_i0_issuer )     | No      | string | No         | -          | -                 |
+
+###### <a name="spec_rules_items_then_options_signers_items_oneOf_i0_identity"></a>4.4.1.1.1.1.1.1.1. Property `identity`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+###### <a name="spec_rules_items_then_options_signers_items_oneOf_i0_issuer"></a>4.4.1.1.1.1.1.1.2. Property `issuer`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+###### <a name="spec_rules_items_then_options_signers_items_oneOf_i1"></a>4.4.1.1.1.1.1.2. Property `item 1`
+
+|                           |                                                                |
+| ------------------------- | -------------------------------------------------------------- |
+| **Type**                  | `object`                                                       |
+| **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
+
+| Property                                                            | Pattern | Type   | Deprecated | Definition | Title/Description                                                                       |
+| ------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | --------------------------------------------------------------------------------------- |
+| + [key](#spec_rules_items_then_options_signers_items_oneOf_i1_key ) | No      | string | No         | -          | \`sha256:\` and the lowercase hex SHA-256 of the public key's DER SubjectPublicKeyInfo. |
+
+###### <a name="spec_rules_items_then_options_signers_items_oneOf_i1_key"></a>4.4.1.1.1.1.1.2.1. Property `key`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+**Description:** `sha256:` and the lowercase hex SHA-256 of the public key's DER SubjectPublicKeyInfo.
+
+| Restrictions                      |                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^sha256:[0-9a-f]{64}$``` [Test](https://regex101.com/?regex=%5Esha256%3A%5B0-9a-f%5D%7B64%7D%24) |
+
+##### <a name="spec_rules_items_slug"></a>4.4.1.2. Property `slug`
 
 |          |          |
 | -------- | -------- |
@@ -488,7 +618,7 @@ Specific value: `"Playbook"`
 
 **Description:** Unique identifier for the rule instance.
 
-##### <a name="spec_rules_items_provider"></a>4.3.1.2. Property `provider`
+##### <a name="spec_rules_items_provider"></a>4.4.1.3. Property `provider`
 
 |          |          |
 | -------- | -------- |
@@ -496,7 +626,7 @@ Specific value: `"Playbook"`
 
 **Description:** Analyzer name (e.g. 'cve').
 
-##### <a name="spec_rules_items_criterion"></a>4.3.1.3. Property `criterion`
+##### <a name="spec_rules_items_criterion"></a>4.4.1.4. Property `criterion`
 
 |          |          |
 | -------- | -------- |
@@ -504,7 +634,7 @@ Specific value: `"Playbook"`
 
 **Description:** Criterion template name within the provider (e.g. 'cve-max').
 
-##### <a name="spec_rules_items_rule"></a>4.3.1.4. Property `rule`
+##### <a name="spec_rules_items_rule"></a>4.4.1.5. Property `rule`
 
 |          |          |
 | -------- | -------- |
@@ -512,7 +642,7 @@ Specific value: `"Playbook"`
 
 **Description:** (Deprecated) Alias of 'criterion'. Template name within the provider (e.g. 'cve-max').
 
-##### <a name="spec_rules_items_options"></a>4.3.1.5. Property `options`
+##### <a name="spec_rules_items_options"></a>4.4.1.6. Property `options`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -525,7 +655,7 @@ Specific value: `"Playbook"`
 | ----------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
 | - [](#spec_rules_items_options_additionalProperties ) | No      | object | No         | -          | -                 |
 
-##### <a name="spec_rules_items_enable"></a>4.3.1.6. Property `enable`
+##### <a name="spec_rules_items_enable"></a>4.4.1.7. Property `enable`
 
 |             |           |
 | ----------- | --------- |
@@ -534,7 +664,7 @@ Specific value: `"Playbook"`
 
 **Description:** Whether to enable this rule.
 
-##### <a name="spec_rules_items_level"></a>4.3.1.7. Property `level`
+##### <a name="spec_rules_items_level"></a>4.4.1.8. Property `level`
 
 |          |                    |
 | -------- | ------------------ |
@@ -548,7 +678,7 @@ Must be one of:
 * "critical"
 * "none"
 
-##### <a name="spec_rules_items_tags"></a>4.3.1.8. Property `tags`
+##### <a name="spec_rules_items_tags"></a>4.4.1.9. Property `tags`
 
 |          |                   |
 | -------- | ----------------- |
@@ -568,13 +698,13 @@ Must be one of:
 | ------------------------------------------ | ----------- |
 | [tags items](#spec_rules_items_tags_items) | -           |
 
-###### <a name="spec_rules_items_tags_items"></a>4.3.1.8.1. tags items
+###### <a name="spec_rules_items_tags_items"></a>4.4.1.9.1. tags items
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-##### <a name="spec_rules_items_messages"></a>4.3.1.9. Property `messages`
+##### <a name="spec_rules_items_messages"></a>4.4.1.10. Property `messages`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -586,19 +716,19 @@ Must be one of:
 | - [pass](#spec_rules_items_messages_pass ) | No      | string | No         | -          | -                 |
 | - [fail](#spec_rules_items_messages_fail ) | No      | string | No         | -          | -                 |
 
-###### <a name="spec_rules_items_messages_pass"></a>4.3.1.9.1. Property `pass`
+###### <a name="spec_rules_items_messages_pass"></a>4.4.1.10.1. Property `pass`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="spec_rules_items_messages_fail"></a>4.3.1.9.2. Property `fail`
+###### <a name="spec_rules_items_messages_fail"></a>4.4.1.10.2. Property `fail`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-### <a name="spec_tiers"></a>4.4. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `tiers`
+### <a name="spec_tiers"></a>4.5. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `tiers`
 
 |          |                   |
 | -------- | ----------------- |
@@ -618,7 +748,7 @@ Must be one of:
 | -------------------------------- | ----------- |
 | [tiers items](#spec_tiers_items) | -           |
 
-#### <a name="spec_tiers_items"></a>4.4.1. tiers items
+#### <a name="spec_tiers_items"></a>4.5.1. tiers items
 
 |                           |                                                                |
 | ------------------------- | -------------------------------------------------------------- |
@@ -632,7 +762,7 @@ Must be one of:
 | - [icon](#spec_tiers_items_icon )           | No      | string                                         | No         | -                                                 | Optional display icon (emoji) for the tier.                                                                                  |
 | + [condition](#spec_tiers_items_condition ) | No      | object, array, string, number, boolean or null | No         | Same as [condition](#spec_links_items_condition ) | jsonlogic                                                                                                                    |
 
-##### <a name="spec_tiers_items_name"></a>4.4.1.1. Property `name`
+##### <a name="spec_tiers_items_name"></a>4.5.1.1. Property `name`
 
 |          |          |
 | -------- | -------- |
@@ -640,7 +770,7 @@ Must be one of:
 
 **Description:** Tier name (e.g. Gold, Silver, Bronze).
 
-##### <a name="spec_tiers_items_id"></a>4.4.1.2. Property `id`
+##### <a name="spec_tiers_items_id"></a>4.5.1.2. Property `id`
 
 |          |          |
 | -------- | -------- |
@@ -652,7 +782,7 @@ Must be one of:
 | --------------------------------- | ------------------------------------------------------------------------------------------------- |
 | **Must match regular expression** | ```^[a-z0-9][a-z0-9-]*$``` [Test](https://regex101.com/?regex=%5E%5Ba-z0-9%5D%5Ba-z0-9-%5D%2A%24) |
 
-##### <a name="spec_tiers_items_icon"></a>4.4.1.3. Property `icon`
+##### <a name="spec_tiers_items_icon"></a>4.5.1.3. Property `icon`
 
 |          |          |
 | -------- | -------- |
@@ -660,7 +790,7 @@ Must be one of:
 
 **Description:** Optional display icon (emoji) for the tier.
 
-##### <a name="spec_tiers_items_condition"></a>4.4.1.4. Property `condition`
+##### <a name="spec_tiers_items_condition"></a>4.5.1.4. Property `condition`
 
 **Title:** jsonlogic
 
@@ -671,7 +801,7 @@ Must be one of:
 
 **Description:** JsonLogic expression evaluated against the report context.
 
-### <a name="spec_badges"></a>4.5. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `badges`
+### <a name="spec_badges"></a>4.6. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `badges`
 
 |          |                   |
 | -------- | ----------------- |
@@ -691,7 +821,7 @@ Must be one of:
 | ---------------------------------- | ----------- |
 | [badges items](#spec_badges_items) | -           |
 
-#### <a name="spec_badges_items"></a>4.5.1. badges items
+#### <a name="spec_badges_items"></a>4.6.1. badges items
 
 |                           |                                                                |
 | ------------------------- | -------------------------------------------------------------- |
@@ -706,7 +836,7 @@ Must be one of:
 | + [condition](#spec_badges_items_condition ) | No      | object, array, string, number, boolean or null | No         | Same as [condition](#spec_links_items_condition ) | jsonlogic                                                                     |
 | + [class](#spec_badges_items_class )         | No      | enum (of string)                               | No         | -                                                 | Visual style class for the badge.                                             |
 
-##### <a name="spec_badges_items_slug"></a>4.5.1.1. Property `slug`
+##### <a name="spec_badges_items_slug"></a>4.6.1.1. Property `slug`
 
 |          |          |
 | -------- | -------- |
@@ -714,7 +844,7 @@ Must be one of:
 
 **Description:** Unique identifier for the badge.
 
-##### <a name="spec_badges_items_scope"></a>4.5.1.2. Property `scope`
+##### <a name="spec_badges_items_scope"></a>4.6.1.2. Property `scope`
 
 |          |          |
 | -------- | -------- |
@@ -722,7 +852,7 @@ Must be one of:
 
 **Description:** Category label displayed on the left part of the badge (e.g. CVE, Freshness).
 
-##### <a name="spec_badges_items_value"></a>4.5.1.3. Property `value`
+##### <a name="spec_badges_items_value"></a>4.6.1.3. Property `value`
 
 |          |          |
 | -------- | -------- |
@@ -730,7 +860,7 @@ Must be one of:
 
 **Description:** Value displayed on the right part of the badge.
 
-##### <a name="spec_badges_items_condition"></a>4.5.1.4. Property `condition`
+##### <a name="spec_badges_items_condition"></a>4.6.1.4. Property `condition`
 
 **Title:** jsonlogic
 
@@ -741,7 +871,7 @@ Must be one of:
 
 **Description:** JsonLogic expression. The badge is shown when this evaluates to truthy.
 
-##### <a name="spec_badges_items_class"></a>4.5.1.5. Property `class`
+##### <a name="spec_badges_items_class"></a>4.6.1.5. Property `class`
 
 |          |                    |
 | -------- | ------------------ |

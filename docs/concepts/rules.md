@@ -203,6 +203,21 @@ spec:
 
 Verification needs `cosign` (baked into the `full` image, fetched on first use in `slim`). Without access to the Sigstore TUF repository, point `REGIS_COSIGN_TRUSTED_ROOT` at a Sigstore `trusted_root.json`.
 
+#### Signatures made with a key
+
+A signature made with a key (`cosign sign --key`, or a KMS such as `hashivault://`, `awskms://`, `gcpkms://`) has no certificate, so it names no signer. Regis checks it against the public keys you trust: list their PEM files in `REGIS_COSIGN_PUBLIC_KEYS`, separated by `:` (`;` on Windows), like `PATH`. Regis reads only these files and never calls the KMS that holds the private key.
+
+`cosign sign --key` writes an entry to the transparency log by default, and regis checks it: the entry proves when the signature was made. A signer that writes no entry (`--tlog-upload=false`, or a KMS signer with no Rekor configured) needs `REGIS_COSIGN_KEY_IGNORE_TLOG=true`. Without a log, nothing tells a signature made before a key leaked from one made after: keep rotations short and re-sign rather than trust an old key for long. For a private Rekor, point `REGIS_COSIGN_TRUSTED_ROOT` at its trusted root.
+
+A verified key signer is reported as the fingerprint of its public key, `sha256:` followed by the hex SHA-256 of its DER SubjectPublicKeyInfo. List it in `signers` next to keyless pairs:
+
+```yaml
+        signers:
+          - key: sha256:3f0c…  # openssl pkey -pubin -in admission.pub -outform DER | sha256sum
+```
+
+The fingerprint is lowercase hex: the playbook schema rejects any other form. To rotate a key, trust the old and the new public key and list both fingerprints until everything still in use is signed with the new one. A listed key that cannot be read or checked makes the rule `incomplete`, not `failed`, unless another listed signer already passes it; the other keys are still tried.
+
 ### Adding a fully custom rule
 
 You can define completely new rules with arbitrary JSON Logic conditions instead
@@ -330,9 +345,17 @@ messages:
 ### Incomplete rules
 
 If the evaluation context is missing data that a condition accesses (for example,
-an analyzer did not run), the rule is marked **`incomplete`** rather than
-`failed`. This prevents false negatives when an analyzer is simply not part of the
-current run.
+an analyzer did not run, failed or timed out), the rule is marked
+**`incomplete`** rather than `failed`, so the report tells "regis could not
+check" apart from "the image breaks the rule".
+
+An incomplete rule never passes: it is `passed: false`, whatever its condition
+returned. A negated condition such as `license-blocklist` ("no license from the
+blocklist") is true on an absent value, so without this an analyzer that failed
+would let the rule through. An incomplete rule therefore lowers the score and
+trips `--fail` at its level, like a failed one. Its message is neither the
+`pass` nor the `fail` message, which would claim a result: it reads
+`Not evaluated: missing <keys>.`, naming the data the condition could not read.
 
 ## Evaluating rules from the CLI
 

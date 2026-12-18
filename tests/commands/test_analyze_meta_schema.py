@@ -24,7 +24,8 @@ metadata:
   name: p
   labels:
     app.kubernetes.io/version: "1.0.0"
-spec: {}
+spec:
+  analyzers: [dummy]
 """
 
 

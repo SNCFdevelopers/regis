@@ -20,6 +20,7 @@ jobs:
     # Secrets are not given to forks or Dependabot: their pull requests cannot be pushed to.
     if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -29,6 +30,7 @@ jobs:
         with:
           version: 2026.12.6
           install_args: --locked
+          cache: false # the job reads a secret: no cache (ADR-0030)
       - run: npm ci --ignore-scripts
       - run: mise run diagrams
       - name: Commit the regenerated views
@@ -38,7 +40,7 @@ jobs:
           git diff --cached --quiet && echo "changed=false" >> "$GITHUB_OUTPUT" || echo "changed=true" >> "$GITHUB_OUTPUT"
       - id: app
         if: steps.diff.outputs.changed == 'true'
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.CI_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
