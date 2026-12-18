@@ -139,6 +139,16 @@ forge:
 
 - Pin an action to the commit its tag points to, read from the action's repository (`git ls-remote https://github.com/<owner>/<repo> refs/tags/<tag>`, the `^{}` line for an annotated tag), never from memory; when you cannot read it, write no SHA and say which pins are missing.
 
+### Operator declarations come from a signed attestation, not from manifest annotations (local/0023-operator-declarations-from-signed-attestations)
+
+```yaml
+operator_declarations:
+  channel: signed-attestation
+  unverified_annotations: producer
+```
+
+- Never treat a manifest annotation as the operator's word: an analyzer input counts as the operator's only when it comes from `--meta` or from a declarations attestation that cosign verified for the configured signer.
+
 ### Record architecture decisions (ontrack-engineering/ADR-0001-record-architecture-decisions)
 
 ```yaml
