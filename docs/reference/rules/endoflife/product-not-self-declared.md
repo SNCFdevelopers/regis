@@ -1,6 +1,6 @@
 # product-not-self-declared
 
-The end-of-life product is not named by the image's own label.
+The end-of-life product is not named by the image itself.
 
 | Provider | Level | Tags |
 | :--- | :--- | :--- |
@@ -11,7 +11,7 @@ The end-of-life product is not named by the image's own label.
 | Type | Message |
 | :--- | :--- |
 | **Pass** | The product checked is named by the operator or guessed from the image name. |
-| **Fail** | The product checked (${results.endoflife.product}) is named by the image's own label io.regis.endoflife.product. |
+| **Fail** | The product checked (${results.endoflife.product}) is named by the image itself (${results.endoflife.product_source} io.regis.endoflife.product). |
 
 ## Playbook Example
 
@@ -25,11 +25,16 @@ rules:
 
 ```json
 {
-  "!=": [
-    {
-      "var": "results.endoflife.product_source"
-    },
-    "label"
-  ]
+  "!": {
+    "in": [
+      {
+        "var": "results.endoflife.product_source"
+      },
+      [
+        "annotation",
+        "label"
+      ]
+    ]
+  }
 }
 ```

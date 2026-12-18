@@ -95,6 +95,11 @@ class CachingToolRunner(ToolRunner):
     ) -> bool:
         return self._delegate.verify_signature(image, identity=identity, issuer=issuer)
 
+    def verified_attestations(
+        self, image: ImageReference, predicate_type: str
+    ) -> list[dict[str, Any]]:
+        return self._delegate.verified_attestations(image, predicate_type)
+
     def tool_version(self, tool: str) -> str | None:
         return self._delegate.tool_version(tool)
 

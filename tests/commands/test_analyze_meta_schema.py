@@ -567,3 +567,80 @@ class TestRerunAdvisory:
         assert meta["enforcement"] == "advisory"
         assert meta["valid"] is False
         assert meta["metadata_validation"]["SAISINE_URL"]["valid"] is False
+
+
+class TestRerunOtherAnalyzerWithMeta:
+    """--rerun <analyzer> --meta validates the new metadata, as a full run would."""
+
+    def _run(self, runner, tmp_path, metadata, args):
+        report_dir = tmp_path / "rpt"
+        report_dir.mkdir()
+        existing = {
+            **TestRerunMetadata._EXISTING,
+            "metadata": metadata,
+            "results": {"metadata": {"analyzer": "metadata", "valid": True}},
+        }
+        (report_dir / "report.json").write_text(json.dumps(existing), encoding="utf-8")
+        use_case = MagicMock()
+        use_case.run_one.return_value = {"analyzer": "dummy"}
+        use_case.producer_of.return_value = {"depends_on": "time"}
+        with (
+            patch("regis.core.application.evaluate.validate_report"),
+            patch(
+                "regis.adapters.driving.cli.commands.analyze._discover_analyzers",
+                return_value={"dummy": _DummyAnalyzer},
+            ),
+            patch(
+                "regis.adapters.driving.cli.commands.analyze.build_analyze_image",
+                return_value=use_case,
+            ),
+            patch(
+                "regis.adapters.driven.registry.auth.resolve_credentials",
+                return_value=(None, None),
+            ),
+        ):
+            result = runner.invoke(
+                analyze,
+                [
+                    "r/repo:latest",
+                    "--rerun",
+                    "dummy",
+                    "--report",
+                    str(report_dir),
+                    *args,
+                ],
+            )
+        report = json.loads((report_dir / "report.json").read_text())
+        return result, report, use_case
+
+    def test_invalid_meta_exits_three_instead_of_reading_the_old_result(
+        self, runner, tmp_path
+    ):
+        schema = _schema(tmp_path / "s.json", "SAISINE_URL")
+        result, report, _ = self._run(
+            runner, tmp_path, {}, ["--meta-schema", str(schema), "-m", "PROJECT_ID=P-1"]
+        )
+
+        assert result.exit_code == 3, result.output
+        assert report["results"]["metadata"]["valid"] is False
+
+    def test_merge_meta_merges_analyzer_inputs_field_by_field(self, runner, tmp_path):
+        existing = {"analyzers": {"endoflife": {"product": "nodejs"}}}
+        result, report, use_case = self._run(
+            runner,
+            tmp_path,
+            existing,
+            ["--merge-meta", "-m", "analyzers.endoflife.version=22"],
+        )
+
+        assert result.exit_code == 0, result.output
+        merged = {"analyzers": {"endoflife": {"product": "nodejs", "version": "22"}}}
+        assert report["metadata"] == merged
+        assert use_case.run_one.call_args.args[2] == merged
+
+    def test_without_meta_the_metadata_result_is_kept(self, runner, tmp_path):
+        result, report, use_case = self._run(runner, tmp_path, {"A": "b"}, [])
+
+        assert result.exit_code == 0, result.output
+        assert report["results"]["metadata"] == {"analyzer": "metadata", "valid": True}
+        assert use_case.run_one.call_args.args[2] == {"A": "b"}

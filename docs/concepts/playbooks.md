@@ -315,13 +315,27 @@ validates them like the well-known fields, always:
 | `analyzers.endoflife.product` | `string` | endoflife.date product slug, e.g. `nodejs`                         |
 | `analyzers.endoflife.version` | `string` | Release cycle matched against the product's cycles, e.g. `22`      |
 
-The image can declare the same fields under `io.regis.<analyzer>.<field>`, from two hands. A
-manifest annotation is stamped by the operator when the image is copied in (knock), without a
-rebuild. A config label is written by the producer, often a third party. `--meta` wins, then the
-annotation, the label, and last the guess. The analyzer reports where each value comes from
-(`product_source`: `meta`, `annotation`, `label` or `guess`). A label can lie: the
-[`product-not-self-declared`](../reference/rules/endoflife/product-not-self-declared.md)
-criterion flags a product named by the image's own label.
+The operator can also declare them in an in-toto attestation attached to the image digest, of
+predicate type `https://regis.dev/predicate/declarations/v1` (knock emits it at admission):
+
+```json
+{"analyzers": {"endoflife": {"product": "nodejs"}}, "attested_at": "2026-12-18T13:05:25+00:00"}
+```
+
+Regis trusts it only when cosign verifies it for the signer you configure:
+`REGIS_DECLARATIONS_ISSUER` and either `REGIS_DECLARATIONS_IDENTITY` (exact) or
+`REGIS_DECLARATIONS_IDENTITY_REGEXP`. Without them, no attestation is read. The latest
+`attested_at` wins, and `"analyzers": {}` withdraws earlier declarations. A failed
+verification is listed in `declaration_gaps` and regis falls back on the image.
+
+The image can declare the same fields under `io.regis.<analyzer>.<field>`, as a manifest
+annotation or a config label. Both are the producer's word: a producer can write annotations, and
+a copy by digest keeps them (ADR local/0023). `--meta` wins, then the attestation, the annotation,
+the label, and last the guess. The analyzer reports where each value comes from
+(`product_source`: `meta`, `attestation`, `annotation`, `label` or `guess`). The image can lie:
+[`product-not-self-declared`](../reference/rules/endoflife/product-not-self-declared.md) and
+[`version-not-self-declared`](../reference/rules/endoflife/version-not-self-declared.md)
+flag a value the image named itself.
 
 ```bash
 regis analyze ghcr.io/acme/api:2.4.1 \

@@ -1,9 +1,9 @@
 """Read what an image declares for analyzers: manifest annotations and config labels.
 
-The two do not come from the same hands. A config label is written by whoever built
-the image, often a third party. A manifest annotation can be stamped by whoever copies
-the image in (the operator, through knock) without rebuilding it. An analyzer keeps
-them apart and reports which one it used.
+Both are the producer's word (ADR local/0023): a producer can write manifest
+annotations, and a copy by digest keeps them. The operator declares through
+``--meta`` or a signed attestation (:mod:`regis.core.domain.declarations`). An
+analyzer still keeps annotations and labels apart and reports which one it used.
 """
 
 from __future__ import annotations

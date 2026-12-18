@@ -4,6 +4,7 @@ from datetime import date
 
 from unittest.mock import MagicMock, patch
 
+import pytest
 import requests
 
 from regis.core.domain.analyzers.endoflife import (
@@ -15,8 +16,20 @@ from regis.core.domain.analyzers.endoflife import (
     _match_cycle,
 )
 from regis.core.domain.context import AnalysisContext
+from regis.core.domain.declarations import PREDICATE_TYPE
+from regis.core.domain.errors import ToolError
 from regis.core.model.image_reference import ImageReference
 from tests.fakes import FakeImageInspector, FakeToolRunner
+
+
+def _statement(endoflife, attested_at="2026-12-18T10:00:00+00:00"):
+    analyzers = {"endoflife": endoflife} if endoflife else {}
+    return {
+        "_type": "https://in-toto.io/Statement/v1",
+        "predicateType": PREDICATE_TYPE,
+        "subject": [{"name": "r", "digest": {"sha256": "fake"}}],
+        "predicate": {"analyzers": analyzers, "attested_at": attested_at},
+    }
 
 
 def _eol_ctx(
@@ -26,6 +39,7 @@ def _eol_ctx(
     metadata=None,
     labels=None,
     annotations=None,
+    attestations=None,
 ):
     manifest = {"config": {"digest": "sha256:cfg"}}
     if annotations:
@@ -37,7 +51,7 @@ def _eol_ctx(
     return AnalysisContext(
         image=ImageReference(registry="docker.io", repository=repository, tag=tag),
         inspector=inspector,
-        tools=FakeToolRunner(),
+        tools=FakeToolRunner(verified_attestations=attestations or []),
         metadata=metadata or {},
     )
 
@@ -472,16 +486,110 @@ class TestDeclaredInputs:
         ]
         assert set(fields) == {"product", "version"}
 
-    def test_default_criterion_flags_a_self_declared_product(self):
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_attestation_wins_over_annotation_and_label(self, mock_fetch):
+        report = self._run(
+            mock_fetch,
+            repository="myorg/api",
+            annotations={"io.regis.endoflife.product": "python"},
+            labels={"io.regis.endoflife.version": "18"},
+            attestations=[_statement({"product": "nodejs", "version": "22"})],
+        )
+        assert (report["product"], report["product_source"]) == (
+            "nodejs",
+            "attestation",
+        )
+        assert (report["version"], report["version_source"]) == ("22", "attestation")
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_meta_wins_over_attestation(self, mock_fetch):
+        meta = {"analyzers": {"endoflife": {"product": "nodejs"}}}
+        report = self._run(
+            mock_fetch,
+            repository="myorg/api",
+            metadata=meta,
+            attestations=[_statement({"product": "python", "version": "22"})],
+        )
+        assert report["product_source"] == "meta"
+        assert report["version_source"] == "attestation"
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_attestation_not_read_when_meta_declares_everything(self, mock_fetch):
+        meta = {"analyzers": {"endoflife": {"product": "nodejs", "version": "22"}}}
+        report = self._run(
+            mock_fetch,
+            repository="myorg/api",
+            metadata=meta,
+            attestations=RuntimeError("attestation read"),
+        )
+        assert report["product_source"] == "meta"
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_latest_attestation_wins_even_when_it_retracts(self, mock_fetch):
+        report = self._run(
+            mock_fetch,
+            repository="library/node",
+            tag="18",
+            attestations=[
+                _statement({}, attested_at="2026-12-18T13:05:25.123456+00:00"),
+                _statement(
+                    {"product": "python"}, attested_at="2026-12-18T09:00:00+00:00"
+                ),
+            ],
+        )
+        assert (report["product"], report["product_source"]) == ("nodejs", "guess")
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_unverifiable_attestation_is_a_gap_not_an_error(self, mock_fetch):
+        report = self._run(
+            mock_fetch,
+            repository="myorg/api",
+            labels={"io.regis.endoflife.product": "nodejs"},
+            attestations=ToolError("rekor unreachable"),
+        )
+        assert report["product_source"] == "label"
+        assert report["declaration_gaps"] == [
+            "declarations attestation verification failed: rekor unreachable"
+        ]
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_invalid_values_are_rejected_and_reported(self, mock_fetch):
+        # A --meta value ends up in the endoflife.date URL: never used unchecked.
+        meta = {"analyzers": {"endoflife": {"product": "../nodejs?x"}}}
+        report = self._run(
+            mock_fetch,
+            repository="library/node",
+            tag="22",
+            metadata=meta,
+            attestations=[_statement({"version": "22 LTS"})],
+        )
+        mock_fetch.assert_called_once_with("nodejs")
+        assert report["product_source"] == "guess"
+        assert report["version_source"] == "guess"
+        assert [(r["source"], r["field"]) for r in report["rejected_inputs"]] == [
+            ("meta", "product"),
+            ("attestation", "version"),
+        ]
+
+    @pytest.mark.parametrize(
+        ("slug", "key"),
+        [
+            ("product-not-self-declared", "product_source"),
+            ("version-not-self-declared", "version_source"),
+        ],
+    )
+    def test_default_criteria_flag_what_the_image_declares(self, slug, key):
         from json_logic import jsonLogic
 
-        (criterion,) = EndOfLifeAnalyzer.default_criteria()
-        assert criterion["slug"] == "product-not-self-declared"
+        criteria = {c["slug"]: c for c in EndOfLifeAnalyzer.default_criteria()}
+        criterion = criteria[slug]
 
         def holds(source):
-            data = {"results": {"endoflife": {"product_source": source}}}
+            data = {"results": {"endoflife": {key: source}}}
             return jsonLogic(criterion["condition"], data)
 
-        assert holds("meta") and holds("annotation") and holds("guess")
+        assert holds("meta") and holds("attestation") and holds("guess")
         assert holds(None)
+        # ADR local/0023: an annotation is the producer's word, like a label.
         assert not holds("label")
+        assert not holds("annotation")

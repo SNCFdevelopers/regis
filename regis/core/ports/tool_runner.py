@@ -56,6 +56,18 @@ class ToolRunner(ABC):
         False when no signature matches; ToolError when verification cannot run.
         """
 
+    def verified_attestations(
+        self, image: ImageReference, predicate_type: str
+    ) -> list[dict[str, Any]]:
+        """Return the in-toto statements of *predicate_type* on *image* that cosign verified.
+
+        Which signer is trusted is the runner's configuration, never the core's.
+        Empty when no signer is configured or no attestation verifies; ToolError
+        when verification cannot run. Not abstract: a runner that trusts no
+        signer verifies nothing.
+        """
+        return []
+
     def tool_version(self, tool: str) -> str | None:
         """Return the version of the *tool* binary that runs, or None when unknown.
 

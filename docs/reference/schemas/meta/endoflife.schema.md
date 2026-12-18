@@ -7,7 +7,7 @@
 | **Type**                  | `object`                                                       |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-**Description:** What the endoflife analyzer cannot read from the image: --meta analyzers.endoflife.<field>. The image gives the same field as io.regis.endoflife.<field>, a manifest annotation (operator) or a config label (producer): --meta wins, then the annotation, the label, the guess.
+**Description:** What the endoflife analyzer cannot read from the image: --meta analyzers.endoflife.<field>, or the same field in a verified declarations attestation (predicate https://regis.dev/predicate/declarations/v1). The image may give it as io.regis.endoflife.<field>, a manifest annotation or config label, both the producer's word. Precedence: --meta, the attestation, the annotation, the label, the guess.
 
 | Property               | Pattern | Type   | Deprecated | Definition | Title/Description                                                                                            |
 | ---------------------- | ------- | ------ | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------ |

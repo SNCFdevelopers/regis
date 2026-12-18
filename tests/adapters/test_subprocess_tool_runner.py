@@ -1,5 +1,7 @@
 """SubprocessToolRunner delegates to scanner wrappers and raises ToolError."""
 
+import base64
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -451,3 +453,116 @@ def test_tool_timeout_reaches_every_scanner(monkeypatch) -> None:
         ("syft", 900),
         ("grype", 900),
     ]
+
+
+def _envelope(statement: dict) -> str:
+    payload = base64.b64encode(json.dumps(statement).encode()).decode()
+    return json.dumps(
+        {"payloadType": "application/vnd.in-toto+json", "payload": payload}
+    )
+
+
+_PTYPE = "https://regis.dev/predicate/declarations/v1"
+
+
+def _declarations(sha: str = "b" * 64, ptype: str = _PTYPE) -> dict:
+    return {
+        "predicateType": ptype,
+        "subject": [{"name": "o/r", "digest": {"sha256": sha}}],
+        "predicate": {"analyzers": {"endoflife": {"product": "nodejs"}}},
+    }
+
+
+def _signer_env(monkeypatch, **extra: str) -> None:
+    monkeypatch.setenv(mod.DECLARATIONS_ISSUER, "https://issuer")
+    monkeypatch.delenv(mod.DECLARATIONS_IDENTITY, raising=False)
+    monkeypatch.delenv(mod.DECLARATIONS_IDENTITY_REGEXP, raising=False)
+    monkeypatch.delenv("REGIS_COSIGN_TRUSTED_ROOT", raising=False)
+    for key, value in extra.items():
+        monkeypatch.setenv(key, value)
+
+
+def test_verified_attestations_without_signer_runs_nothing(monkeypatch) -> None:
+    monkeypatch.delenv(mod.DECLARATIONS_ISSUER, raising=False)
+    monkeypatch.setattr(mod.subprocess, "run", lambda *a, **k: pytest.fail("ran"))
+    runner = SubprocessToolRunner()
+    assert runner.verified_attestations(SIGNED, _PTYPE) == []
+    assert not runner.tool_invoked("cosign")
+
+
+def test_verified_attestations_keeps_statements_for_the_digest(monkeypatch) -> None:
+    _signer_env(
+        monkeypatch,
+        REGIS_DECLARATIONS_IDENTITY_REGEXP="^https://github.com/o/",
+        REGIS_COSIGN_TRUSTED_ROOT="/root.json",
+    )
+    good = _declarations()
+    stdout = "\n".join(
+        [
+            "Verification for ghcr.io/o/r --",
+            _envelope(good),
+            _envelope(_declarations(sha="c" * 64)),  # another digest
+            _envelope(_declarations(ptype="https://other/v1")),
+            '{"payload": "not base64!"}',
+        ]
+    )
+    captured: dict = {}
+
+    def fake_run(args, **kwargs):
+        captured["args"] = args
+        return SimpleNamespace(returncode=0, stdout=stdout, stderr="")
+
+    monkeypatch.setattr(mod, "ensure_tool", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    runner = SubprocessToolRunner()
+    assert runner.verified_attestations(SIGNED, _PTYPE) == [good]
+    assert captured["args"] == [
+        "/bin/cosign",
+        "verify-attestation",
+        f"ghcr.io/o/r@sha256:{'b' * 64}",
+        "--type",
+        _PTYPE,
+        "--certificate-oidc-issuer",
+        "https://issuer",
+        "--certificate-identity-regexp",
+        "^https://github.com/o/",
+        "--trusted-root",
+        "/root.json",
+    ]
+    assert runner.tool_invoked("cosign")
+
+
+def test_verified_attestations_exact_identity_and_credentials(monkeypatch) -> None:
+    _signer_env(monkeypatch, REGIS_DECLARATIONS_IDENTITY="ops@example.org")
+    captured = _fake_cosign(monkeypatch, 0)
+    runner = SubprocessToolRunner(username="u", password="p")
+    assert runner.verified_attestations(SIGNED, _PTYPE) == []
+    assert captured["args"][-2:] == ["--certificate-identity", "ops@example.org"]
+    assert '"ghcr.io"' in captured["config"]
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        "Error: no matching attestations: none verified",
+        "Error: none of the attestations matched the predicate type",
+        "Error: no valid bundles exist in registry",
+    ],
+)
+def test_verified_attestations_none_found_is_empty(monkeypatch, stderr) -> None:
+    _signer_env(monkeypatch, REGIS_DECLARATIONS_IDENTITY="ops@example.org")
+    _fake_cosign(monkeypatch, 1, stderr)
+    assert SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE) == []
+
+
+def test_verified_attestations_other_failure_is_tool_error(monkeypatch) -> None:
+    _signer_env(monkeypatch, REGIS_DECLARATIONS_IDENTITY="ops@example.org")
+    _fake_cosign(monkeypatch, 1, "Error: GET https://ghcr.io: 503")
+    with pytest.raises(ToolError, match="503"):
+        SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE)
+
+
+def test_statements_on_a_tag_keep_every_subject() -> None:
+    line = _envelope(_declarations(sha="c" * 64))
+    assert mod._statements(line, _PTYPE, None) == [_declarations(sha="c" * 64)]
+    assert mod._statements(_envelope(["not", "a", "dict"]), _PTYPE, None) == []
