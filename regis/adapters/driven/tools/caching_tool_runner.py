@@ -100,6 +100,11 @@ class CachingToolRunner(ToolRunner):
     ) -> tuple[list[str], list[str]]:
         return self._delegate.verify_key_signatures(image)
 
+    def verified_attestations(
+        self, image: ImageReference, predicate_type: str
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        return self._delegate.verified_attestations(image, predicate_type)
+
     def tool_version(self, tool: str) -> str | None:
         return self._delegate.tool_version(tool)
 

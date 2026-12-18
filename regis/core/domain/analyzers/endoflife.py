@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
+import functools
+import json
 import logging
 import re
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timezone
+from importlib import resources
 from typing import Any
 
+import jsonschema
 import requests
 
 from regis.core.domain.analyzers.base import BaseAnalyzer
+from regis.core.domain.analyzers.labels import analyzer_labels, image_declarations
 from regis.core.domain.context import AnalysisContext
+from regis.core.domain.declarations import operator_declarations
 
 logger = logging.getLogger(__name__)
 
@@ -127,6 +134,51 @@ def _match_cycle(
     return None
 
 
+@functools.cache
+def _field_schemas() -> dict[str, Any]:
+    """Return the schema of each input field, from ``meta/analyzers/endoflife.schema.json``."""
+    ref = resources.files("regis.schemas").joinpath(EndOfLifeAnalyzer.meta_schema_file)
+    fragment = json.loads(ref.read_text(encoding="utf-8"))
+    return dict(fragment.get("properties", {}))
+
+
+#: Sources that are the image's own word, the producer's: a rule that trusts only
+#: the operator refuses them.
+_IMAGE_SOURCES = ("annotation", "label")
+
+#: The fields this analyzer reads, in the order it resolves them.
+_FIELDS = ("product", "version")
+
+
+def _declared(
+    field: str,
+    sources: Sequence[tuple[str, Mapping[str, Any]]],
+    rejected: list[dict[str, str]],
+) -> tuple[str | None, str | None]:
+    """Return *field* and the first of *sources* that gives a valid value for it.
+
+    *sources* pairs a source name with the fields it gives, in precedence order:
+    ``meta``, ``attestation`` (both the operator's), then ``annotation`` and
+    ``label`` (both the producer's, ADR local/0023). Every source is checked
+    against the field's input schema, ``--meta`` included: a value that fails is
+    never used, and is appended to *rejected*. ``(None, None)`` when no source
+    gives a valid value.
+    """
+    schema = _field_schemas().get(field, {})
+    for source, fields in sources:
+        candidate = fields.get(field)
+        if candidate is None or candidate == "":
+            continue
+        error = next(
+            iter(jsonschema.Draft202012Validator(schema).iter_errors(candidate)), None
+        )
+        if error is None:
+            return str(candidate), source
+        logger.info("Ignoring %s endoflife.%s: %s", source, field, error.message)
+        rejected.append({"source": source, "field": field, "error": error.message})
+    return None, None
+
+
 def _is_eol(eol_value: Any, today: date) -> bool | None:
     """Whether a cycle's ``eol`` field means end-of-life on *today*.
 
@@ -149,12 +201,95 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
 
     name = "endoflife"
     schema_file = "analyzer/endoflife.schema.json"
+    meta_schema_file = "meta/analyzers/endoflife.schema.json"
+
+    @classmethod
+    def default_criteria(cls) -> list[dict[str, Any]]:
+        return [
+            {
+                "slug": "product-not-self-declared",
+                "description": "The end-of-life product is not named by the image itself.",
+                "level": "warning",
+                "tags": ["endoflife"],
+                "params": {},
+                # A producer can name, through a label or a manifest annotation, a
+                # product endoflife.date does not know, and so dodge the check
+                # (ADR local/0023: an annotation is the producer's word too). A
+                # playbook that trusts only the operator raises this level.
+                "condition": {
+                    "!": {
+                        "in": [
+                            {"var": "results.endoflife.product_source"},
+                            list(_IMAGE_SOURCES),
+                        ]
+                    }
+                },
+                "messages": {
+                    "pass": "The product checked is named by the operator or guessed from the image name.",  # nosec B105
+                    "fail": "The product checked (${results.endoflife.product}) is named by the image itself (${results.endoflife.product_source} io.regis.endoflife.product).",
+                },
+            },
+            {
+                "slug": "version-not-self-declared",
+                "description": "The end-of-life version is not named by the image itself.",
+                "level": "warning",
+                "tags": ["endoflife"],
+                "params": {},
+                # A label io.regis.endoflife.version=22 on a Node 14 image matches a
+                # supported cycle: the simplest way around the check.
+                "condition": {
+                    "!": {
+                        "in": [
+                            {"var": "results.endoflife.version_source"},
+                            list(_IMAGE_SOURCES),
+                        ]
+                    }
+                },
+                "messages": {
+                    "pass": "The version checked is named by the operator or guessed from the tag.",  # nosec B105
+                    "fail": "The version checked (${results.endoflife.version}) is named by the image itself (${results.endoflife.version_source} io.regis.endoflife.version).",
+                },
+            },
+        ]
 
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]:
         """Fetch lifecycle data and match against the image tag."""
         repository = ctx.image.repository
         tag = ctx.image.tag
-        product = _image_to_product(repository)
+        inputs = ctx.inputs(self.name)
+        sources: list[tuple[str, Mapping[str, Any]]] = [("meta", inputs)]
+        rejected: list[dict[str, str]] = []
+        gaps: list[str] = []
+
+        def missing() -> bool:
+            return any(_declared(f, sources, [])[0] is None for f in _FIELDS)
+
+        # Each source is read only when the ones before it leave a field to declare.
+        if missing():
+            declarations = operator_declarations(ctx.image, ctx.inspector, ctx.tools)
+            gaps.extend(declarations.gaps)
+            sources.append(("attestation", declarations.inputs(self.name)))
+        if missing():
+            image = image_declarations(ctx.inspector, tag)
+            sources += [
+                ("annotation", analyzer_labels(image.annotations, self.name)),
+                ("label", analyzer_labels(image.labels, self.name)),
+            ]
+
+        product, product_source = _declared("product", sources, rejected)
+        if product is None:
+            product, product_source = _image_to_product(repository), "guess"
+        version, version_source = _declared("version", sources, rejected)
+        if version is None:
+            version = _extract_version(tag)
+            version_source = "guess" if version else None
+        provenance = {
+            "product_source": product_source,
+            "version": version,
+            "version_source": version_source,
+            "rejected_inputs": rejected,
+            "declaration_gaps": gaps,
+        }
         cycles = _fetch_cycles(product)
 
         if cycles is None:
@@ -162,6 +297,7 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
                 "analyzer": self.name,
                 "repository": repository,
                 "product": product,
+                **provenance,
                 "product_found": False,
                 "tag": tag,
                 "matched_cycle": None,
@@ -175,8 +311,7 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
         active = [c for c in cycles if _is_eol(c.get("eol"), today) is False]
         eol = [c for c in cycles if _is_eol(c.get("eol"), today)]
 
-        # Try to match the tag to a specific cycle.
-        version = _extract_version(tag)
+        # Match the declared or guessed version to a cycle.
         matched = _match_cycle(version, cycles) if version else None
 
         matched_info: dict[str, Any] | None = None
@@ -199,6 +334,7 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
             "analyzer": self.name,
             "repository": repository,
             "product": product,
+            **provenance,
             "product_found": True,
             "tag": tag,
             "matched_cycle": matched_info,

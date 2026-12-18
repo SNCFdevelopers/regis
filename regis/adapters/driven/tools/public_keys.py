@@ -26,6 +26,10 @@ from pathlib import Path
 from cryptography.hazmat.primitives import serialization
 
 ENV_VAR = "REGIS_COSIGN_PUBLIC_KEYS"
+#: The keys trusted to sign the operator's declarations attestation (ADR local/0023).
+#: Kept apart from ENV_VAR: a key trusted to sign images, a producer's included,
+#: must not be able to declare for the operator.
+DECLARATIONS_ENV_VAR = "REGIS_DECLARATIONS_PUBLIC_KEYS"
 #: Set to ``1`` or ``true`` only when the signer writes no transparency-log entry.
 IGNORE_TLOG_ENV_VAR = "REGIS_COSIGN_KEY_IGNORE_TLOG"
 
@@ -51,8 +55,10 @@ def fingerprint(pem: bytes) -> str:
     return "sha256:" + hashlib.sha256(der).hexdigest()
 
 
-def trusted_public_keys() -> tuple[list[PublicKey], list[str]]:
-    """Load the keys listed in ``REGIS_COSIGN_PUBLIC_KEYS``; none when unset.
+def trusted_public_keys(
+    env_var: str = ENV_VAR,
+) -> tuple[list[PublicKey], list[str]]:
+    """Load the keys listed in *env_var* (``REGIS_COSIGN_PUBLIC_KEYS``); none when unset.
 
     Return the usable keys and one gap per listed file that cannot be read or
     holds no public key: the operator asked for that key, so a check without it
@@ -60,7 +66,7 @@ def trusted_public_keys() -> tuple[list[PublicKey], list[str]]:
     """
     keys: list[PublicKey] = []
     gaps: list[str] = []
-    for path in filter(None, os.environ.get(ENV_VAR, "").split(os.pathsep)):
+    for path in filter(None, os.environ.get(env_var, "").split(os.pathsep)):
         try:
             keys.append(PublicKey(path, fingerprint(Path(path).read_bytes())))
         except (OSError, ValueError) as exc:

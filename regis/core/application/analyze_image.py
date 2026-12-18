@@ -131,9 +131,10 @@ class AnalyzeImage:
         image: ImageReference,
         inspector: ImageInspector,
         tools: ToolRunner,
+        metadata: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Run one analyzer instance against a shared inspector + tools; validate."""
-        ctx = AnalysisContext(image, inspector, tools)
+        ctx = AnalysisContext(image, inspector, tools, metadata or {})
         report = analyzer.analyze(ctx)
         analyzer.validate(report)
         return report
@@ -175,7 +176,12 @@ class AnalyzeImage:
             return {}
         return {key: str(database[key]) for key in _DATABASE_KEYS if database.get(key)}
 
-    def run_one(self, image: ImageReference, analyzer_cls: type) -> dict[str, Any]:
+    def run_one(
+        self,
+        image: ImageReference,
+        analyzer_cls: type,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Run a single analyzer class and return its report (re-raises on error).
 
         The ``tools_decorator`` is intentionally NOT applied here: a single
@@ -186,7 +192,7 @@ class AnalyzeImage:
         inspector = self._inspector_factory(image)
         start = time.monotonic()
         try:
-            return self._dispatch(analyzer, image, inspector, self._tools)
+            return self._dispatch(analyzer, image, inspector, self._tools, metadata)
         finally:
             logger.debug(
                 "analyzer %s finished in %.2fs",
@@ -205,6 +211,7 @@ class AnalyzeImage:
         *,
         max_workers: int = 4,
         on_progress: ProgressCallback | None = None,
+        metadata: Mapping[str, Any] | None = None,
     ) -> dict[str, dict[str, Any]]:
         """Run ``selected`` analyzers in parallel; return {name: report-or-stub}.
 
@@ -230,7 +237,7 @@ class AnalyzeImage:
             # raises is still timed and the draining thread reads a real elapsed.
             start_times[name] = time.monotonic()
             try:
-                return name, self._dispatch(cls(), image, inspector, tools)
+                return name, self._dispatch(cls(), image, inspector, tools, metadata)
             finally:
                 logger.debug(
                     "analyzer %s finished in %.2fs",
@@ -350,7 +357,11 @@ class AnalyzeImage:
 
         reports = (
             self.run(
-                image, loop_selected, max_workers=max_workers, on_progress=on_progress
+                image,
+                loop_selected,
+                max_workers=max_workers,
+                on_progress=on_progress,
+                metadata=metadata,
             )
             if loop_selected
             else {}

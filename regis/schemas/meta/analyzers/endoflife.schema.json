@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/meta/analyzers/endoflife.schema.json",
+  "title": "endoflife.inputs",
+  "description": "What the endoflife analyzer cannot read from the image: --meta analyzers.endoflife.<field>, or the same field in a verified declarations attestation (predicate https://regis.dev/predicate/declarations/v1). The image may give it as io.regis.endoflife.<field>, a manifest annotation or config label, both the producer's word. Precedence: --meta, the attestation, the annotation, the label, the guess.",
+  "type": "object",
+  "properties": {
+    "product": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.+-]*$",
+      "description": "endoflife.date product slug, e.g. nodejs (https://endoflife.date/api/v1/products)."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]*$",
+      "description": "Version or release cycle of the product in the image, e.g. 22 or 3.19, matched against the product's cycles."
+    }
+  },
+  "additionalProperties": false
+}

@@ -29,6 +29,38 @@
       "type": "string",
       "description": "Product slug used to query endoflife.date."
     },
+    "product_source": {
+      "type": "string",
+      "enum": ["meta", "attestation", "annotation", "label", "guess"],
+      "description": "Where the product comes from: --meta analyzers.endoflife.product or the verified declarations attestation (the operator), the manifest annotation or config label io.regis.endoflife.product (the producer), or the guess from the repository name."
+    },
+    "version": {
+      "type": ["string", "null"],
+      "description": "Version matched against the product's cycles. Null when none is declared and the tag holds none."
+    },
+    "version_source": {
+      "enum": ["meta", "attestation", "annotation", "label", "guess", null],
+      "description": "Where the version comes from, as product_source; null when there is no version."
+    },
+    "rejected_inputs": {
+      "type": "array",
+      "description": "Declared values that fail the field's input schema and were not used, --meta included.",
+      "items": {
+        "type": "object",
+        "required": ["source", "field", "error"],
+        "properties": {
+          "source": { "enum": ["meta", "attestation", "annotation", "label"] },
+          "field": { "type": "string" },
+          "error": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "declaration_gaps": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Why the declarations attestation could not be read (lookup or verification failure). Empty when it was read, or when there is none."
+    },
     "product_found": {
       "type": "boolean",
       "description": "Whether the product was found on endoflife.date."

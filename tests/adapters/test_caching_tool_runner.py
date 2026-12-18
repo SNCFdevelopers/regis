@@ -165,3 +165,12 @@ def test_verify_key_signatures_passes_through() -> None:
 
     runner = CachingToolRunner(_Verifier(), share=True)
     assert runner.verify_key_signatures(IMAGE) == ([IMAGE.tag], [])
+
+
+def test_verified_attestations_passes_through() -> None:
+    class _Attester(_FakeDelegate):
+        def verified_attestations(self, image, predicate_type):
+            return [{"image": image, "type": predicate_type}]
+
+    runner = CachingToolRunner(_Attester(), share=True)
+    assert runner.verified_attestations(IMAGE, "t") == [{"image": IMAGE, "type": "t"}]

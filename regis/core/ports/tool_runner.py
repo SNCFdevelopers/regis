@@ -68,6 +68,19 @@ class ToolRunner(ABC):
         """
         return [], []
 
+    def verified_attestations(
+        self, image: ImageReference, predicate_type: str
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        """Return the in-toto statements of *predicate_type* on *image* that cosign verified.
+
+        Which signers are trusted (an identity, public keys) is the runner's
+        configuration, never the core's. Also return one gap per signer that
+        could not be checked: the others are still tried. Empty when no signer
+        is configured or no attestation verifies. Not abstract: a runner that
+        trusts no signer verifies nothing.
+        """
+        return [], []
+
     def tool_version(self, tool: str) -> str | None:
         """Return the version of the *tool* binary that runs, or None when unknown.
 

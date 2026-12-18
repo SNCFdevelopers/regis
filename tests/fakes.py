@@ -87,6 +87,15 @@ class FakeToolRunner(ToolRunner):
         # Canned as the set of (identity, issuer) pairs that verify.
         return (identity, issuer) in self._canned.get("verify_signature", set())
 
+    def verified_attestations(
+        self, image: ImageReference, predicate_type: str
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        # Canned as the statements that verify, or an exception to raise.
+        canned = self._canned.get("verified_attestations", [])
+        if isinstance(canned, Exception):
+            raise canned
+        return list(canned), list(self._canned.get("attestation_gaps", []))
+
     def run(
         self, tool: str, args: Sequence[str], *, timeout: int | None = None
     ) -> ToolResult:

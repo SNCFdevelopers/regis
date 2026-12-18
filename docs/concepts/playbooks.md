@@ -304,6 +304,51 @@ Regis ships with a base schema defining standard CI metadata fields:
 
 These fields are always recognized — no schema required to use them.
 
+### Analyzer inputs
+
+Some analyzers guess what the image does not say. An analyzer that accepts a correction declares
+its fields under `analyzers.<analyzer>`, in a schema it ships (`meta_schema_file`). Regis
+validates them like the well-known fields, always:
+
+| Field                         | Type     | Description                                                        |
+| ----------------------------- | -------- | ------------------------------------------------------------------ |
+| `analyzers.endoflife.product` | `string` | endoflife.date product slug, e.g. `nodejs`                         |
+| `analyzers.endoflife.version` | `string` | Release cycle matched against the product's cycles, e.g. `22`      |
+
+The operator can also declare them in an in-toto attestation attached to the image digest, of
+predicate type `https://regis.dev/predicate/declarations/v1` (knock emits it at admission):
+
+```json
+{"analyzers": {"endoflife": {"product": "nodejs"}}, "attested_at": "2026-12-18T13:05:25+00:00"}
+```
+
+Regis trusts it only when cosign verifies it for a signer you configure:
+
+- keyless: `REGIS_DECLARATIONS_ISSUER` and either `REGIS_DECLARATIONS_IDENTITY` (exact) or
+  `REGIS_DECLARATIONS_IDENTITY_REGEXP`;
+- a key, such as a Vault Transit key: its PEM public key in `REGIS_DECLARATIONS_PUBLIC_KEYS`,
+  separated like `PATH`. These keys are kept apart from `REGIS_COSIGN_PUBLIC_KEYS`, so a key
+  trusted to sign images cannot declare for the operator. The transparency log is checked
+  unless `REGIS_COSIGN_KEY_IGNORE_TLOG` is set, as for image signatures.
+
+Without a signer, no attestation is read. The latest `attested_at` wins, and
+`"analyzers": {}` withdraws earlier declarations. A signer that cannot be checked is listed in
+`declaration_gaps`, and the others are still tried.
+
+The image can declare the same fields under `io.regis.<analyzer>.<field>`, as a manifest
+annotation or a config label. Both are the producer's word: a producer can write annotations, and
+a copy by digest keeps them (ADR local/0023). `--meta` wins, then the attestation, the annotation,
+the label, and last the guess. The analyzer reports where each value comes from
+(`product_source`: `meta`, `attestation`, `annotation`, `label` or `guess`). The image can lie:
+[`product-not-self-declared`](../reference/rules/endoflife/product-not-self-declared.md) and
+[`version-not-self-declared`](../reference/rules/endoflife/version-not-self-declared.md)
+flag a value the image named itself.
+
+```bash
+regis analyze ghcr.io/acme/api:2.4.1 \
+  --meta analyzers.endoflife.product=nodejs --meta analyzers.endoflife.version=22
+```
+
 ### Extending the schema
 
 To declare project-specific required or optional fields, create a `meta.schema.json` inside the bundle that extends the well-known base via JSON Schema `allOf`:

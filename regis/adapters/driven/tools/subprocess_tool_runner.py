@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import os
 import re
@@ -10,6 +12,9 @@ import subprocess  # nosec B404
 from collections.abc import Sequence
 from typing import Any
 
+from regis.adapters.driven.tools.public_keys import (
+    DECLARATIONS_ENV_VAR as DECLARATIONS_KEYS,
+)
 from regis.adapters.driven.tools.public_keys import ignore_tlog, trusted_public_keys
 from regis.core.domain.errors import RegistryError, ToolError
 from regis.core.model.image_reference import ImageReference
@@ -28,6 +33,55 @@ _VERSION_RE = re.compile(r"\d+\.\d+\.\d+[0-9A-Za-z.+-]*")
 
 #: cosign errors that mean "no acceptable signature", not "could not verify".
 _COSIGN_NO_MATCH = ("no matching", "no signatures found", "no valid bundles exist")
+
+# The signer whose attestations carry the operator's declarations (ADR local/0023):
+# an operating setting, like REGIS_COSIGN_TRUSTED_ROOT. The identity is exact, or a
+# regular expression when the signer is a workflow whose ref varies.
+DECLARATIONS_IDENTITY = "REGIS_DECLARATIONS_IDENTITY"
+DECLARATIONS_IDENTITY_REGEXP = "REGIS_DECLARATIONS_IDENTITY_REGEXP"
+DECLARATIONS_ISSUER = "REGIS_DECLARATIONS_ISSUER"
+# What cosign verify-attestation says when the image simply has no matching
+# attestation: none at all (v2 and v3 layouts), or none of the requested type.
+_ATTESTATION_NO_MATCH = (
+    *_COSIGN_NO_MATCH,
+    "none of the attestations matched",
+    "no valid bundles",
+)
+
+
+def _statements(
+    stdout: str, predicate_type: str, digest: str | None
+) -> list[dict[str, Any]]:
+    """Decode the in-toto statements of the DSSE envelopes ``cosign verify-attestation`` prints.
+
+    Keeps a statement only for *predicate_type* and, when *digest* is known, only
+    when it names that digest among its subjects.
+    """
+    statements: list[dict[str, Any]] = []
+    for line in stdout.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            envelope = json.loads(line)
+            statement = json.loads(base64.b64decode(envelope["payload"]))
+        except (ValueError, KeyError, TypeError, binascii.Error):
+            continue
+        if not isinstance(statement, dict):
+            continue
+        if statement.get("predicateType") != predicate_type:
+            continue
+        if digest is not None:
+            hexdigest = digest.removeprefix("sha256:")
+            subjects = statement.get("subject") or []
+            if not any(
+                isinstance(s, dict)
+                and (s.get("digest") or {}).get("sha256") == hexdigest
+                for s in subjects
+            ):
+                continue
+        statements.append(statement)
+    return statements
 
 
 class SubprocessToolRunner(ToolRunner):
@@ -255,6 +309,74 @@ class SubprocessToolRunner(ToolRunner):
         if any(marker in proc.stderr for marker in _COSIGN_NO_MATCH):
             return False
         raise ToolError(f"cosign verify failed: {proc.stderr.strip()[-500:]}")
+
+    def verified_attestations(
+        self, image: ImageReference, predicate_type: str
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        signers: list[tuple[str, list[str]]] = []
+        issuer = os.environ.get(DECLARATIONS_ISSUER, "")
+        identity = os.environ.get(DECLARATIONS_IDENTITY, "")
+        identity_regexp = os.environ.get(DECLARATIONS_IDENTITY_REGEXP, "")
+        trusted_root = os.environ.get("REGIS_COSIGN_TRUSTED_ROOT")
+        root = ["--trusted-root", trusted_root] if trusted_root else []
+        if issuer and (identity or identity_regexp):
+            name = identity or identity_regexp
+            flag = (
+                "--certificate-identity"
+                if identity
+                else "--certificate-identity-regexp"
+            )
+            signers.append(
+                (name, ["--certificate-oidc-issuer", issuer, flag, name, *root])
+            )
+        keys, gaps = trusted_public_keys(DECLARATIONS_KEYS)
+        tlog = ["--insecure-ignore-tlog=true"] if ignore_tlog() else root
+        signers += [(key.fingerprint, ["--key", key.path, *tlog]) for key in keys]
+        statements: list[dict[str, Any]] = []
+        for name, args in signers:
+            # One signer failing to verify must not lose what the others signed.
+            try:
+                statements += self._cosign_attestations(image, predicate_type, args)
+            except ToolError as exc:
+                gaps.append(f"signer {name}: {exc}")
+        return statements, gaps
+
+    def _cosign_attestations(
+        self, image: ImageReference, predicate_type: str, args: list[str]
+    ) -> list[dict[str, Any]]:
+        """Run ``cosign verify-attestation`` on *image*; empty when none matches."""
+        self._invoked.add("cosign")
+        binary = ensure_tool("cosign")
+        argv = [
+            binary,
+            "verify-attestation",
+            self._full_ref(image),
+            "--type",
+            predicate_type,
+            *args,
+        ]
+        env = os.environ.copy()
+        config_dir = None
+        if self._username and self._password:
+            config_dir = _temp_docker_config(
+                _Credentials(image.registry, self._username, self._password)
+            )
+            env["DOCKER_CONFIG"] = config_dir
+        try:
+            proc = subprocess.run(  # nosec B603
+                argv, capture_output=True, text=True, check=False, env=env
+            )
+        finally:
+            if config_dir:
+                shutil.rmtree(config_dir, ignore_errors=True)
+        if proc.returncode != 0:
+            if any(marker in proc.stderr for marker in _ATTESTATION_NO_MATCH):
+                return []
+            raise ToolError(
+                f"cosign verify-attestation failed: {proc.stderr.strip()[-500:]}"
+            )
+        digest = image.tag if image.tag.startswith("sha256:") else None
+        return _statements(proc.stdout, predicate_type, digest)
 
     def run(
         self, tool: str, args: Sequence[str], *, timeout: int | None = None

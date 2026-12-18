@@ -106,6 +106,21 @@ def _render_verdict_block(final_report: dict[str, Any], *, quiet: bool) -> None:
         )
 
 
+def _deep_merge(base: dict[str, Any], update: dict[str, Any]) -> dict[str, Any]:
+    """Return *base* updated with *update*, nested mappings merged key by key.
+
+    ``--merge-meta analyzers.endoflife.version=3`` keeps an existing
+    ``analyzers.endoflife.product``; a non-mapping value replaces what it meets.
+    """
+    merged = dict(base)
+    for key, value in update.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _deep_merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
 def _parse_meta(meta: tuple[str, ...]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for item in meta:
@@ -672,8 +687,17 @@ def analyze(
         existing_report = json.loads(report_path.read_text(encoding="utf-8"))
 
         metadata_dict = _parse_meta(meta)
+        # The metadata the patched report will carry: what an analyzer reads from
+        # analyzers.<name> must be what the report shows and what was validated.
+        existing_meta = existing_report.get("metadata") or {}
+        if not metadata_dict:
+            effective_meta = existing_meta
+        elif merge_meta:
+            effective_meta = _deep_merge(existing_meta, metadata_dict)
+        else:
+            effective_meta = metadata_dict
 
-        if rerun == MetadataAnalyzer.name:
+        def validate_metadata() -> dict[str, Any]:
             schemas = _resolve_meta_schemas(
                 playbook_paths,
                 meta_schema_paths,
@@ -681,16 +705,20 @@ def analyze(
                 quiet=quiet,
             )
             meta_analyzer = MetadataAnalyzer(
-                metadata=metadata_dict,
+                metadata=effective_meta,
                 meta_schema_paths=schemas,
                 advisory=meta_advisory,
             )
             try:
-                result = meta_analyzer.analyze()
+                return meta_analyzer.analyze()
             except AnalyzerError as exc:
                 raise click.ClickException(str(exc)) from exc
-            # Metadata runs no tool: its entry is only what it declares.
-            producer: dict[str, Any] = {"depends_on": MetadataAnalyzer.depends_on}
+
+        # Metadata runs no tool: its entry is only what it declares.
+        meta_producer: dict[str, Any] = {"depends_on": MetadataAnalyzer.depends_on}
+        if rerun == MetadataAnalyzer.name:
+            result = validate_metadata()
+            producer = meta_producer
         else:
             from regis.adapters.driven.registry.auth import resolve_credentials
 
@@ -711,8 +739,16 @@ def analyze(
             use_case = build_analyze_image(
                 username, password, tool_timeout=tool_timeout
             )
-            result = use_case.run_one(image, all_analyzers[rerun])
+            result = use_case.run_one(image, all_analyzers[rerun], effective_meta)
             producer = use_case.producer_of(all_analyzers[rerun], result)
+            if metadata_dict:
+                # New --meta values are validated as in a full run, so an invalid
+                # one still exits 3 instead of hiding behind the old result.
+                existing_report.setdefault("results", {})[MetadataAnalyzer.name] = (
+                    validate_metadata()
+                )
+                if isinstance(existing_report.get("producers"), dict):
+                    existing_report["producers"][MetadataAnalyzer.name] = meta_producer
 
         existing_report.setdefault("results", {})[rerun] = result
         # The rerun result has a producer of its own; the others keep theirs. A
@@ -721,9 +757,7 @@ def analyze(
         if isinstance(existing_report.get("producers"), dict):
             existing_report["producers"][rerun] = producer
         if metadata_dict:
-            if merge_meta and existing_report.get("metadata"):
-                metadata_dict = {**existing_report["metadata"], **metadata_dict}
-            existing_report["metadata"] = metadata_dict
+            existing_report["metadata"] = effective_meta
 
         formats = ["json"]
         if markdown:

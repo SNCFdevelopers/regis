@@ -46,6 +46,32 @@ class BaseAnalyzer(ABC):
     #: Filename of the JSON Schema inside ``regis/reference/schemas/``.
     schema_file: str = ""
 
+    #: Filename, inside ``regis/schemas/``, of the JSON Schema of the inputs this
+    #: analyzer reads from ``--meta analyzers.<name>.<field>``. Empty: it reads none.
+    meta_schema_file: str = ""
+
+    @classmethod
+    def meta_schema(cls) -> dict[str, Any] | None:
+        """Return the metadata schema of this analyzer's inputs, or ``None``.
+
+        The fragment in :attr:`meta_schema_file` describes the object under
+        ``analyzers.<name>``; it is returned wrapped at that path, ready to join
+        the ``allOf`` the metadata analyzer validates ``--meta`` against.
+        """
+        if not cls.meta_schema_file:
+            return None
+        ref = resources.files("regis.schemas").joinpath(cls.meta_schema_file)
+        fragment = json.loads(ref.read_text(encoding="utf-8"))
+        return {
+            "type": "object",
+            "properties": {
+                "analyzers": {
+                    "type": "object",
+                    "properties": {cls.name: fragment},
+                }
+            },
+        }
+
     #: Name of the external tool this analyzer runs, as the tools manifest
     #: spells it (``grype``). Empty when it runs none.
     tool: str = ""

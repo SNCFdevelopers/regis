@@ -327,3 +327,47 @@ class TestMetadataAnalyzerAdvisoryMode:
         ).analyze()
         assert result["valid"] is True
         assert result["enforcement"] == "advisory"
+
+
+class TestAnalyzerInputs:
+    """The inputs an analyzer declares (analyzers.<name>.<field>) join the well-known schema."""
+
+    def test_endoflife_inputs_are_known_leaf_paths(self):
+        result = MetadataAnalyzer(metadata={}).analyze()
+        assert "analyzers.endoflife.product" in result["metadata_validation"]
+        assert "analyzers.endoflife.version" in result["metadata_validation"]
+        assert result["schema_sources"] == []
+
+    def test_valid_endoflife_inputs(self):
+        meta = {"analyzers": {"endoflife": {"product": "nodejs", "version": "22"}}}
+        assert MetadataAnalyzer(metadata=meta).analyze()["valid"] is True
+
+    def test_invalid_product_slug_is_refused(self):
+        meta = {"analyzers": {"endoflife": {"product": "Node JS"}}}
+        result = MetadataAnalyzer(metadata=meta).analyze()
+        assert result["valid"] is False
+        assert (
+            result["metadata_validation"]["analyzers.endoflife.product"]["valid"]
+            is False
+        )
+
+    def test_unknown_endoflife_field_is_refused(self):
+        meta = {"analyzers": {"endoflife": {"produkt": "nodejs"}}}
+        assert MetadataAnalyzer(metadata=meta).analyze()["valid"] is False
+
+    def test_an_analyzer_without_inputs_constrains_nothing(self):
+        meta = {"analyzers": {"freshness": {"anything": 1}}}
+        assert MetadataAnalyzer(metadata=meta).analyze()["valid"] is True
+
+    def test_an_unreadable_input_schema_is_a_hard_error(self, monkeypatch):
+        class _Broken:
+            @classmethod
+            def meta_schema(cls):
+                raise ValueError("bad json")
+
+        monkeypatch.setattr(
+            "regis.core.domain.analyzers.discovery.discover_analyzers",
+            lambda: {"broken": _Broken},
+        )
+        with pytest.raises(AnalyzerError, match="broken"):
+            MetadataAnalyzer(metadata={}).analyze()
