@@ -31,20 +31,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "<=": [
-    {
-      "var": "results.oci.platforms.0.size"
-    },
-    {
-      "*": [
-        {
-          "var": "criterion.params.max_mb"
-        },
-        1048576
-      ]
-    }
-  ]
-}
+```cel
+results.oci.platforms[0].size <= double(criterion.params.max_mb) * 1048576.0
 ```

@@ -81,8 +81,8 @@ def _render_rule_markdown(rule: dict[str, Any]) -> str:
     if condition:
         lines.append("## Condition")
         lines.append("")
-        lines.append("```json")
-        lines.append(json.dumps(condition, indent=2))
+        lines.append("```cel")
+        lines.append(str(condition))
         lines.append("```")
         lines.append("")
 
@@ -380,6 +380,8 @@ def eval_rules(
             icon = "✅" if r["passed"] else "❌"
             if r["status"] == "incomplete":
                 icon = "⚠️"
+            elif r["status"] == "error":
+                icon = "‼️"
             click.echo(f"{icon} [{r['slug']}] {r['message']}")
 
     if fail:

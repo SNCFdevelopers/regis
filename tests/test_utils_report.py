@@ -282,6 +282,13 @@ def test_markdown_includes_verdict_header():
                         "status": "incomplete",
                         "message": "data unavailable",
                     },
+                    {
+                        "slug": "bad-condition",
+                        "level": "info",
+                        "passed": False,
+                        "status": "error",
+                        "message": "Condition error: x",
+                    },
                     *[
                         {
                             "slug": f"ok-{i}",
@@ -304,6 +311,7 @@ def test_markdown_includes_verdict_header():
     assert "worst: 🟥 critical" in md
     assert "| ✗ | cve-critical | critical | 1 critical CVE (max 0) |" in md
     assert "| ⚠ | scorecard-min | warning | data unavailable |" in md
+    assert "| ‼ | bad-condition | info | Condition error: x |" in md
 
 
 def test_markdown_no_verdict_when_not_evaluated():

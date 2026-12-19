@@ -111,7 +111,7 @@ class TestPresentationChecklists:
             [
                 {
                     "label": "No critical CVEs",
-                    "show_if": {"==": [{"var": "results.cve.critical_count"}, 0]},
+                    "show_if": "results.cve.critical_count == 0",
                 }
             ]
         )
@@ -130,7 +130,7 @@ class TestPresentationChecklists:
             [
                 {
                     "label": "No critical CVEs",
-                    "show_if": {"==": [{"var": "results.cve.critical_count"}, 0]},
+                    "show_if": "results.cve.critical_count == 0",
                 }
             ]
         )
@@ -144,7 +144,7 @@ class TestPresentationChecklists:
             [
                 {
                     "label": "Item needs missing data",
-                    "show_if": {"==": [{"var": "non_existent_key"}, 0]},
+                    "show_if": "non_existent_key == 0",
                 }
             ]
         )
@@ -158,11 +158,11 @@ class TestPresentationChecklists:
                 {"label": "Always here"},
                 {
                     "label": "Included: truthy",
-                    "show_if": {"==": [{"var": "results.ok"}, True]},
+                    "show_if": "results.ok == true",
                 },
                 {
                     "label": "Excluded: falsy",
-                    "show_if": {"==": [{"var": "results.ok"}, False]},
+                    "show_if": "results.ok == false",
                 },
             ]
         )
@@ -184,7 +184,7 @@ class TestPresentationChecklists:
             [
                 {
                     "label": "No critical CVEs",
-                    "check_if": {"==": [{"var": "results.cve.critical_count"}, 0]},
+                    "check_if": "results.cve.critical_count == 0",
                 }
             ]
         )
@@ -203,7 +203,7 @@ class TestPresentationChecklists:
             [
                 {
                     "label": "No critical CVEs",
-                    "check_if": {"==": [{"var": "results.cve.critical_count"}, 0]},
+                    "check_if": "results.cve.critical_count == 0",
                 }
             ]
         )
@@ -222,7 +222,7 @@ class TestPresentationChecklists:
             [
                 {
                     "label": "Some item",
-                    "check_if": {"==": [{"var": "non_existent"}, 0]},
+                    "check_if": "non_existent == 0",
                 }
             ]
         )
@@ -256,9 +256,7 @@ class TestPresentationChecklists:
                     "items": [
                         {
                             "label": "No critical CVEs",
-                            "check_if": {
-                                "==": [{"var": "results.cve.critical_count"}, 0]
-                            },
+                            "check_if": "results.cve.critical_count == 0",
                         }
                     ],
                 },
@@ -310,7 +308,7 @@ class TestPresentationTemplates:
             [
                 {
                     "url": "local/path/to/template",
-                    "condition": {"==": [{"var": "results.ok"}, True]},
+                    "condition": "results.ok == true",
                 }
             ]
         )
@@ -324,7 +322,7 @@ class TestPresentationTemplates:
             [
                 {
                     "url": "local/path/to/template",
-                    "condition": {"==": [{"var": "results.ok"}, False]},
+                    "condition": "results.ok == false",
                 }
             ]
         )
@@ -338,7 +336,7 @@ class TestPresentationTemplates:
             [
                 {
                     "url": "local/path/to/template",
-                    "condition": {"==": [{"var": "non_existent_key"}, True]},
+                    "condition": "non_existent_key == true",
                 }
             ]
         )

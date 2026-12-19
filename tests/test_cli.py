@@ -946,6 +946,34 @@ class TestAnalyzeSummary:
         assert "all pass ✓" in out
         assert "✗" not in out
 
+    def test_render_verdict_block_lists_condition_errors(self, capsys):
+        import re
+
+        from regis.adapters.driving.cli.commands.analyze import _render_verdict_block
+
+        _render_verdict_block(
+            {
+                "playbooks": [
+                    {
+                        "rules_summary": {"score": 0, "total": 1, "passed": 0},
+                        "rules": [
+                            {
+                                "slug": "bad",
+                                "passed": False,
+                                "level": "info",
+                                "status": "error",
+                                "message": "Condition error: x",
+                            }
+                        ],
+                    }
+                ]
+            },
+            quiet=False,
+        )
+        out = re.sub(r"\x1b\[[0-9;]*m", "", capsys.readouterr().err)
+        assert "1 error" in out
+        assert "‼" in out and "[bad]" in out and "Condition error: x" in out
+
     def test_render_verdict_block_failed_rules_listed(self, capsys):
         import re
 

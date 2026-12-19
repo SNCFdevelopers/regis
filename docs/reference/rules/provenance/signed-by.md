@@ -31,28 +31,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "if": [
-    {
-      "intersects": [
-        {
-          "var": "results.provenance.verified_signers"
-        },
-        {
-          "var": "criterion.params.signers"
-        }
-      ]
-    },
-    true,
-    {
-      "and": [
-        {
-          "var": "results.provenance.signatures_complete"
-        },
-        false
-      ]
-    }
-  ]
-}
+```cel
+results.provenance.verified_signers.exists(s, s in criterion.params.signers) || (results.provenance.signatures_complete && false)
 ```

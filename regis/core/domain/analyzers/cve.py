@@ -40,12 +40,7 @@ class CveAnalyzer(BaseAnalyzer):
                 "level": "warning",
                 "tags": ["security"],
                 "params": {"max_count": 0},
-                "condition": {
-                    "<=": [
-                        {"var": "results.cve.fixed_count"},
-                        {"var": "criterion.params.max_count"},
-                    ]
-                },
+                "condition": "results.cve.fixed_count <= criterion.params.max_count",
                 "messages": {
                     "pass": "All vulnerabilities with available fixes have been patched.",  # nosec B105
                     "fail": "Image has ${results.cve.fixed_count} vulnerabilities with available fixes.",
@@ -57,17 +52,7 @@ class CveAnalyzer(BaseAnalyzer):
                 "level": "warning",
                 "tags": ["security"],
                 "params": {"level": "critical", "max_count": 0},
-                "condition": {
-                    "<=": [
-                        {
-                            "get": [
-                                {"var": "results.cve"},
-                                {"cat": [{"var": "criterion.params.level"}, "_count"]},
-                            ]
-                        },
-                        {"var": "criterion.params.max_count"},
-                    ]
-                },
+                "condition": 'results.cve[criterion.params.level + "_count"] <= criterion.params.max_count',
                 "messages": {
                     "pass": "Number of ${criterion.params.level} vulnerabilities is within limits.",  # nosec B105
                     "fail": "Image has ${results.cve.${criterion.params.level}_count} ${criterion.params.level} CVEs (max allowed: ${criterion.params.max_count}).",
@@ -93,17 +78,7 @@ class CveAnalyzer(BaseAnalyzer):
                     "known_exploited": "any",
                     "min_epss": 0,
                 },
-                "condition": {
-                    "<=": [
-                        {
-                            "cve_count": [
-                                {"var": "results.cve.targets"},
-                                {"var": "criterion.params"},
-                            ]
-                        },
-                        {"var": "criterion.params.max_count"},
-                    ]
-                },
+                "condition": "cve_count(results.cve.targets, criterion.params) <= criterion.params.max_count",
                 "messages": {
                     "pass": "${criterion.params.level} vulnerabilities in package types ${criterion.params.package_types} (excluded: ${criterion.params.exclude_package_types}, fix: ${criterion.params.fix}) are within limits.",  # nosec B105
                     "fail": "Image has more than ${criterion.params.max_count} ${criterion.params.level} vulnerabilities in package types ${criterion.params.package_types} (excluded: ${criterion.params.exclude_package_types}, fix: ${criterion.params.fix}).",
@@ -128,17 +103,7 @@ class CveAnalyzer(BaseAnalyzer):
                     "known_exploited": "yes",
                     "min_epss": 0,
                 },
-                "condition": {
-                    "<=": [
-                        {
-                            "cve_count": [
-                                {"var": "results.cve.targets"},
-                                {"var": "criterion.params"},
-                            ]
-                        },
-                        {"var": "criterion.params.max_count"},
-                    ]
-                },
+                "condition": "cve_count(results.cve.targets, criterion.params) <= criterion.params.max_count",
                 "messages": {
                     "pass": "No more than ${criterion.params.max_count} known exploited vulnerabilities.",  # nosec B105
                     "fail": "Image has more than ${criterion.params.max_count} vulnerabilities listed in CISA KEV.",

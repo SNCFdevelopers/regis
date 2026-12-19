@@ -176,7 +176,7 @@ regis rules show <slug> [OPTIONS]
 _Options:_
 
 - `-r, --rules PATH`: Path to an optional `rules.yaml` file to merge overrides.
-- `-f, --format [json|yaml]`: Output format (default: `json`). YAML is rendered via `yaml.safe_dump` and is significantly easier to read for nested JSON Logic conditions.
+- `-f, --format [json|yaml]`: Output format (default: `json`). YAML is rendered via `yaml.safe_dump` and is significantly easier to read for long CEL conditions.
 
 ### `rules evaluate`
 

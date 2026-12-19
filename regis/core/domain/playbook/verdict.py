@@ -58,6 +58,8 @@ class Verdict:
     badges: list[VerdictBadge] = field(default_factory=list)
     failures: list[RuleLine] = field(default_factory=list)
     incompletes: list[RuleLine] = field(default_factory=list)
+    #: Rules whose condition could not be computed: a playbook error.
+    errors: list[RuleLine] = field(default_factory=list)
     playbook_name: str | None = None
     playbook_version: str | None = None
     ruleset_hash: str | None = None
@@ -83,17 +85,19 @@ def level_emoji(level: str | None) -> str:
 def format_counts(v: Verdict) -> str:
     """Render the verdict counts line in English, shared by every surface.
 
-    e.g. "17/20 rules · 2 failed · 1 incomplete · worst: 🟥 critical"
+    e.g. "17/20 rules · 2 failed · 1 incomplete · 1 error · worst: 🟥 critical"
     or   "20/20 rules · all pass ✓".
     User-facing output is English regardless of conversation language.
     """
     counts = f"{v.passed}/{v.total} rules"
-    if v.failed == 0 and v.incomplete == 0:
+    if v.failed == 0 and v.incomplete == 0 and not v.errors:
         return counts + " · all pass ✓"
     if v.failed:
         counts += f" · {v.failed} failed"
     if v.incomplete:
         counts += f" · {v.incomplete} incomplete"
+    if v.errors:
+        counts += f" · {len(v.errors)} error{'s' if len(v.errors) > 1 else ''}"
     if v.worst_level:
         counts += f" · worst: {level_emoji(v.worst_level)} {v.worst_level}"
     return counts
@@ -128,9 +132,12 @@ def build_verdict(final_report: dict[str, Any]) -> Verdict:
     rules = list(src.get("rules") or [])
     passed = [r for r in rules if r.get("passed")]
     failed = [
-        r for r in rules if not r.get("passed") and r.get("status") != "incomplete"
+        r
+        for r in rules
+        if not r.get("passed") and r.get("status") not in ("incomplete", "error")
     ]
     incomplete = [r for r in rules if r.get("status") == "incomplete"]
+    errored = [r for r in rules if r.get("status") == "error"]
 
     worst_level = None
     if failed:
@@ -174,6 +181,7 @@ def build_verdict(final_report: dict[str, Any]) -> Verdict:
         badges=badges,
         failures=[_line(r) for r in failed],
         incompletes=[_line(r) for r in incomplete],
+        errors=[_line(r) for r in errored],
         playbook_name=src.get("playbook_name"),
         playbook_version=src.get("playbook_version"),
         ruleset_hash=src.get("ruleset_hash"),

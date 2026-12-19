@@ -92,6 +92,7 @@ def _build_context(report: dict[str, Any], sections: str) -> dict[str, Any]:
             ],
             "failures": [_rule_view(f) for f in _v.failures],
             "incompletes": [_rule_view(i) for i in _v.incompletes],
+            "errors": [_rule_view(e) for e in _v.errors],
             "playbook": {
                 "name": _v.playbook_name,
                 "version": _v.playbook_version,
@@ -104,7 +105,10 @@ def _build_context(report: dict[str, Any], sections: str) -> dict[str, Any]:
         triage = {
             "failures": verdict_view["failures"],
             "incompletes": verdict_view["incompletes"],
-            "clear": not verdict_view["failures"] and not verdict_view["incompletes"],
+            "errors": verdict_view["errors"],
+            "clear": not verdict_view["failures"]
+            and not verdict_view["incompletes"]
+            and not verdict_view["errors"],
         }
 
     failing_analyzers: set[str] = {a for f in _v.failures for a in f.analyzers}

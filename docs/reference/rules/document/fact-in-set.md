@@ -35,26 +35,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "in": [
-    {
-      "var": {
-        "cat": [
-          "results.document.sources.",
-          {
-            "var": "criterion.params.source"
-          },
-          ".facts.",
-          {
-            "var": "criterion.params.fact"
-          }
-        ]
-      }
-    },
-    {
-      "var": "criterion.params.values"
-    }
-  ]
-}
+```cel
+results.document.sources[criterion.params.source].facts[criterion.params.fact] in criterion.params.values
 ```

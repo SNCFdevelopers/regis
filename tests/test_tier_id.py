@@ -19,7 +19,7 @@ def _envelope(tiers: list[dict]) -> dict:
 
 
 def _tier(name: str, **extra: str) -> dict:
-    return {"name": name, "condition": {">": [{"var": "x"}, 1]}, **extra}
+    return {"name": name, "condition": "x > 1", **extra}
 
 
 def test_schema_accepts_optional_tier_id():
@@ -57,7 +57,7 @@ def _playbook(**tier: str) -> dict:
     return {
         "name": "p",
         "apiVersion": "regis.io/v1alpha1",
-        "tiers": [{"condition": {">": [{"var": "rules_summary.score"}, -1]}, **tier}],
+        "tiers": [{"condition": "rules_summary.score > -1", **tier}],
         "rules": [],
     }
 

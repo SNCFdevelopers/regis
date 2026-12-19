@@ -31,19 +31,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "!": [
-    {
-      "intersects": [
-        {
-          "var": "results.sbom.licenses"
-        },
-        {
-          "var": "criterion.params.blocklist"
-        }
-      ]
-    }
-  ]
-}
+```cel
+!results.sbom.licenses.exists(l, l in criterion.params.blocklist)
 ```

@@ -63,7 +63,7 @@ model {
         description 'Use cases AnalyzeImage and Evaluate'
       }
       domain = component 'Domain' {
-        description 'Analyzers, playbook engine, JSON Logic rules'
+        description 'Analyzers, playbook engine, CEL conditions'
       }
       ports = component 'Ports' {
         description 'ImageInspector, ToolRunner, ReportSink, PresentationRenderer, AnalyzerProvider'

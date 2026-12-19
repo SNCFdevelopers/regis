@@ -78,9 +78,7 @@ def test_resolve_links_missing_key_skipped():
 def test_resolve_links_condition_false_skipped():
     """Link with a False condition is not included."""
     playbook = {
-        "links": [
-            {"label": "Nope", "url": "https://x.com", "condition": {"==": [1, 0]}}
-        ]
+        "links": [{"label": "Nope", "url": "https://x.com", "condition": "1 == 0"}]
     }
     result: dict = {}
     _resolve_links(playbook, result, {}, {})
@@ -94,7 +92,7 @@ def test_resolve_links_condition_exception_skipped():
             {
                 "label": "Bad",
                 "url": "https://x.com",
-                "condition": {"__bad_op__": [1, 2]},
+                "condition": '1 + "a" == 2',
             }
         ]
     }
@@ -136,7 +134,7 @@ def test_badge_condition_exception_is_skipped():
                 "slug": "bad",
                 "scope": "T",
                 "value": "X",
-                "condition": {"__bad_op__": [1, 2]},
+                "condition": '1 + "a" == 2',
             },
         ],
     }
@@ -149,7 +147,7 @@ def test_badge_condition_false_is_skipped():
     pb = {
         "name": "x",
         "badges": [
-            {"slug": "hidden", "scope": "T", "value": "X", "condition": {"==": [1, 0]}},
+            {"slug": "hidden", "scope": "T", "value": "X", "condition": "1 == 0"},
         ],
     }
     out = evaluate(pb, {})
@@ -161,7 +159,7 @@ def test_tier_condition_exception_does_not_crash():
     pb = {
         "name": "x",
         "tiers": [
-            {"name": "Gold", "condition": {"__bad_op__": [1, 2]}},
+            {"name": "Gold", "condition": '1 + "a" == 2'},
         ],
     }
     out = evaluate(pb, {})
@@ -173,7 +171,7 @@ def test_tier_condition_matched():
     pb = {
         "name": "x",
         "tiers": [
-            {"name": "Gold", "icon": "star", "condition": {"==": [1, 1]}},
+            {"name": "Gold", "icon": "star", "condition": "1 == 1"},
         ],
     }
     out = evaluate(pb, {})
@@ -240,7 +238,7 @@ def test_evaluate_result_carries_ruleset_hash():
         "rules": [
             {
                 "slug": "freshness.age",
-                "condition": {"<": [{"var": "results.freshness.age_days"}, 30]},
+                "condition": "results.freshness.age_days < 30",
             }
         ],
     }

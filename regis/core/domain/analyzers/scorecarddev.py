@@ -144,12 +144,7 @@ class ScorecardDevAnalyzer(BaseAnalyzer):
                 "level": "warning",
                 "tags": ["security"],
                 "params": {"min_score": 5.0},
-                "condition": {
-                    ">=": [
-                        {"var": "results.scorecarddev.score"},
-                        {"var": "criterion.params.min_score"},
-                    ]
-                },
+                "condition": "results.scorecarddev.score >= criterion.params.min_score",
                 "messages": {
                     "pass": "Scorecard score is ${results.scorecarddev.score} (min required: ${criterion.params.min_score}).",  # nosec B105
                     "fail": "Scorecard score is too low: ${results.scorecarddev.score} (min required: ${criterion.params.min_score}).",

@@ -10,14 +10,11 @@ metadata:
 spec:
   tiers:
     - name: Gold
-      condition:
-        ">": [{ var: rules_summary.score }, 90]
+      condition: rules_summary.score > 90
     - name: Silver
-      condition:
-        ">": [{ var: rules_summary.score }, 70]
+      condition: rules_summary.score > 70
     - name: Bronze
-      condition:
-        ">": [{ var: rules_summary.score }, 50]
+      condition: rules_summary.score > 50
   rules:
     - provider: cve
       rule: cve-count

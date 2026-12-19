@@ -579,17 +579,18 @@ class TestDeclaredInputs:
         ],
     )
     def test_default_criteria_flag_what_the_image_declares(self, slug, key):
-        from json_logic import jsonLogic
+        from regis.core.domain.rules import cel
 
         criteria = {c["slug"]: c for c in EndOfLifeAnalyzer.default_criteria()}
         criterion = criteria[slug]
 
         def holds(source):
             data = {"results": {"endoflife": {key: source}}}
-            return jsonLogic(criterion["condition"], data)
+            return cel.evaluate(criterion["condition"], data).status
 
-        assert holds("meta") and holds("attestation") and holds("guess")
-        assert holds(None)
+        assert holds("meta") == holds("attestation") == holds("guess") == "passed"
+        # An unknown source is not a verdict: the rule is incomplete.
+        assert holds(None) == "incomplete"
         # ADR local/0023: an annotation is the producer's word, like a label.
-        assert not holds("label")
-        assert not holds("annotation")
+        assert holds("label") == "failed"
+        assert holds("annotation") == "failed"

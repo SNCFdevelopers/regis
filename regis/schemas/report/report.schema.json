@@ -212,8 +212,8 @@
           },
           "status": {
             "type": "string",
-            "enum": ["passed", "failed", "incomplete"],
-            "description": "Detailed execution status."
+            "enum": ["passed", "failed", "incomplete", "error"],
+            "description": "passed or failed: the condition was computed. incomplete: it read data that is missing. error: it could not be computed (a type error, a bad call), a playbook error that breaches at any --fail-level."
           },
           "message": {
             "type": "string",

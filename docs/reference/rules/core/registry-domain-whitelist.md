@@ -35,15 +35,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "in": [
-    {
-      "var": "request.registry"
-    },
-    {
-      "var": "criterion.params.domains"
-    }
-  ]
-}
+```cel
+request.registry in criterion.params.domains
 ```

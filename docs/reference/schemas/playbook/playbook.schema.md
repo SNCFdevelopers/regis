@@ -144,8 +144,8 @@ Specific value: `"Playbook"`
 | - [links](#spec_links )               | No      | array of object | No         | -          | Optional custom links to display as actions for this playbook.                                                                                                                    |
 | - [presentation](#spec_presentation ) | No      | object          | No         | -          | Platform-neutral presentation directives surfaced to downstream integrations (labels, checklists, templates).                                                                     |
 | - [rules](#spec_rules )               | No      | array of object | No         | -          | Custom rule overrides or template instantiations.                                                                                                                                 |
-| - [tiers](#spec_tiers )               | No      | array of object | No         | -          | Compliance tier thresholds. Each tier is awarded when its JsonLogic condition evaluates to true, evaluated in order.                                                              |
-| - [badges](#spec_badges )             | No      | array of object | No         | -          | Dynamic status badges displayed in the report header. Each badge is conditionally rendered based on a JsonLogic expression.                                                       |
+| - [tiers](#spec_tiers )               | No      | array of object | No         | -          | Compliance tier thresholds. Each tier is awarded when its CEL condition is true, evaluated in order.                                                                              |
+| - [badges](#spec_badges )             | No      | array of object | No         | -          | Dynamic status badges displayed in the report header. Each badge is shown when its CEL condition is true.                                                                         |
 
 ### <a name="spec_analyzers"></a>4.1. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `analyzers`
 
@@ -202,11 +202,11 @@ Specific value: `"Playbook"`
 | **Type**                  | `object`                                                                    |
 | **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
 
-| Property                                    | Pattern | Type                                           | Deprecated | Definition                  | Title/Description                                                         |
-| ------------------------------------------- | ------- | ---------------------------------------------- | ---------- | --------------------------- | ------------------------------------------------------------------------- |
-| + [label](#spec_links_items_label )         | No      | string                                         | No         | -                           | Display label for the link.                                               |
-| + [url](#spec_links_items_url )             | No      | string                                         | No         | -                           | URL template which can use {metadata[key]} placeholders or Jinja2 syntax. |
-| - [condition](#spec_links_items_condition ) | No      | object, array, string, number, boolean or null | No         | In ../jsonlogic.schema.json | jsonlogic                                                                 |
+| Property                                    | Pattern | Type   | Deprecated | Definition           | Title/Description                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------- | ------- | ------ | ---------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [label](#spec_links_items_label )         | No      | string | No         | -                    | Display label for the link.                                                                                                                                                                                                                                                                                                                                                                                     |
+| + [url](#spec_links_items_url )             | No      | string | No         | -                    | URL template which can use {metadata[key]} placeholders or Jinja2 syntax.                                                                                                                                                                                                                                                                                                                                       |
+| - [condition](#spec_links_items_condition ) | No      | string | No         | In #/$defs/condition | A CEL expression (https://cel.dev) that returns a bool. It reads \`request\`, \`results\`, \`metadata\`, and in a rule \`criterion\`; tiers, badges, links and presentation also read \`rules\` (by slug) and \`rules_summary\`. It is compiled, and its \`results.<analyzer>\` fields checked, when the playbook loads. A condition that reads a missing field is \`incomplete\`; \`has(x.y)\` tests presence. |
 
 ##### <a name="spec_links_items_label"></a>4.2.1.1. Property `label`
 
@@ -226,14 +226,16 @@ Specific value: `"Playbook"`
 
 ##### <a name="spec_links_items_condition"></a>4.2.1.3. Property `condition`
 
-**Title:** jsonlogic
+|                |                   |
+| -------------- | ----------------- |
+| **Type**       | `string`          |
+| **Defined in** | #/$defs/condition |
 
-|                |                                                  |
-| -------------- | ------------------------------------------------ |
-| **Type**       | `object, array, string, number, boolean or null` |
-| **Defined in** | ../jsonlogic.schema.json                         |
+**Description:** A CEL expression (https://cel.dev) that returns a bool. It reads `request`, `results`, `metadata`, and in a rule `criterion`; tiers, badges, links and presentation also read `rules` (by slug) and `rules_summary`. It is compiled, and its `results.<analyzer>` fields checked, when the playbook loads. A condition that reads a missing field is `incomplete`; `has(x.y)` tests presence.
 
-**Description:** Optional JsonLogic expression to determine if the link should be displayed.
+| Restrictions   |   |
+| -------------- | - |
+| **Min length** | 1 |
 
 ### <a name="spec_presentation"></a>4.3. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `presentation`
 
@@ -344,11 +346,11 @@ Specific value: `"Playbook"`
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 | **Defined in**            | #/$defs/checklist_item                                         |
 
-| Property                                                                | Pattern | Type   | Deprecated | Definition | Title/Description                                                                                                                                     |
-| ----------------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [label](#spec_presentation_checklists_items_items_items_label )       | No      | string | No         | -          | Text of the checkbox item.                                                                                                                            |
-| - [show_if](#spec_presentation_checklists_items_items_items_show_if )   | No      | object | No         | -          | Optional JsonLogic expression. If provided, the item is only included when the expression evaluates to truthy.                                        |
-| - [check_if](#spec_presentation_checklists_items_items_items_check_if ) | No      | object | No         | -          | Optional JsonLogic expression. If provided and evaluates to truthy, the checkbox renders pre-checked (- [x]). Otherwise it renders unchecked (- [ ]). |
+| Property                                                                | Pattern | Type   | Deprecated | Definition                                        | Title/Description                                                                                           |
+| ----------------------------------------------------------------------- | ------- | ------ | ---------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| + [label](#spec_presentation_checklists_items_items_items_label )       | No      | string | No         | -                                                 | Text of the checkbox item.                                                                                  |
+| - [show_if](#spec_presentation_checklists_items_items_items_show_if )   | No      | string | No         | Same as [condition](#spec_links_items_condition ) | Optional CEL condition. The item is included only when it is true.                                          |
+| - [check_if](#spec_presentation_checklists_items_items_items_check_if ) | No      | string | No         | Same as [condition](#spec_links_items_condition ) | Optional CEL condition. When it is true, the checkbox renders checked (- [x]); otherwise unchecked (- [ ]). |
 
 ###### <a name="spec_presentation_checklists_items_items_items_label"></a>4.3.2.1.2.1.1. Property `label`
 
@@ -360,21 +362,21 @@ Specific value: `"Playbook"`
 
 ###### <a name="spec_presentation_checklists_items_items_items_show_if"></a>4.3.2.1.2.1.2. Property `show_if`
 
-|                           |                                                                             |
-| ------------------------- | --------------------------------------------------------------------------- |
-| **Type**                  | `object`                                                                    |
-| **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
+|                        |                                          |
+| ---------------------- | ---------------------------------------- |
+| **Type**               | `string`                                 |
+| **Same definition as** | [condition](#spec_links_items_condition) |
 
-**Description:** Optional JsonLogic expression. If provided, the item is only included when the expression evaluates to truthy.
+**Description:** Optional CEL condition. The item is included only when it is true.
 
 ###### <a name="spec_presentation_checklists_items_items_items_check_if"></a>4.3.2.1.2.1.3. Property `check_if`
 
-|                           |                                                                             |
-| ------------------------- | --------------------------------------------------------------------------- |
-| **Type**                  | `object`                                                                    |
-| **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
+|                        |                                          |
+| ---------------------- | ---------------------------------------- |
+| **Type**               | `string`                                 |
+| **Same definition as** | [condition](#spec_links_items_condition) |
 
-**Description:** Optional JsonLogic expression. If provided and evaluates to truthy, the checkbox renders pre-checked (- [x]). Otherwise it renders unchecked (- [ ]).
+**Description:** Optional CEL condition. When it is true, the checkbox renders checked (- [x]); otherwise unchecked (- [ ]).
 
 #### <a name="spec_presentation_templates"></a>4.3.3. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `templates`
 
@@ -403,12 +405,12 @@ Specific value: `"Playbook"`
 | **Type**                  | `combining`                                                    |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-| Property                                                     | Pattern | Type                                           | Deprecated | Definition                                        | Title/Description                                                                                                                   |
-| ------------------------------------------------------------ | ------- | ---------------------------------------------- | ---------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| - [url](#spec_presentation_templates_items_url )             | No      | string                                         | No         | -                                                 | Cookiecutter template URL or local path (a git URL is cloned).                                                                      |
-| - [package](#spec_presentation_templates_items_package )     | No      | string                                         | No         | -                                                 | Installed Python package shipping the template (e.g. 'regis'); resolved to a local path with 'directory', so no clone is performed. |
-| - [directory](#spec_presentation_templates_items_directory ) | No      | string                                         | No         | -                                                 | Subdirectory containing the template (relative to the repo for 'url', or to the package root for 'package').                        |
-| - [condition](#spec_presentation_templates_items_condition ) | No      | object, array, string, number, boolean or null | No         | Same as [condition](#spec_links_items_condition ) | jsonlogic                                                                                                                           |
+| Property                                                     | Pattern | Type   | Deprecated | Definition                                        | Title/Description                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------ | ------- | ------ | ---------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| - [url](#spec_presentation_templates_items_url )             | No      | string | No         | -                                                 | Cookiecutter template URL or local path (a git URL is cloned).                                                                                                                                                                                                                                                                                                                                                  |
+| - [package](#spec_presentation_templates_items_package )     | No      | string | No         | -                                                 | Installed Python package shipping the template (e.g. 'regis'); resolved to a local path with 'directory', so no clone is performed.                                                                                                                                                                                                                                                                             |
+| - [directory](#spec_presentation_templates_items_directory ) | No      | string | No         | -                                                 | Subdirectory containing the template (relative to the repo for 'url', or to the package root for 'package').                                                                                                                                                                                                                                                                                                    |
+| - [condition](#spec_presentation_templates_items_condition ) | No      | string | No         | Same as [condition](#spec_links_items_condition ) | A CEL expression (https://cel.dev) that returns a bool. It reads \`request\`, \`results\`, \`metadata\`, and in a rule \`criterion\`; tiers, badges, links and presentation also read \`rules\` (by slug) and \`rules_summary\`. It is compiled, and its \`results.<analyzer>\` fields checked, when the playbook loads. A condition that reads a missing field is \`incomplete\`; \`has(x.y)\` tests presence. |
 
 | Any of(Option)                                        |
 | ----------------------------------------------------- |
@@ -461,14 +463,12 @@ Specific value: `"Playbook"`
 
 ###### <a name="spec_presentation_templates_items_condition"></a>4.3.3.1.6. Property `condition`
 
-**Title:** jsonlogic
+|                        |                                          |
+| ---------------------- | ---------------------------------------- |
+| **Type**               | `string`                                 |
+| **Same definition as** | [condition](#spec_links_items_condition) |
 
-|                        |                                                  |
-| ---------------------- | ------------------------------------------------ |
-| **Type**               | `object, array, string, number, boolean or null` |
-| **Same definition as** | [condition](#spec_links_items_condition)         |
-
-**Description:** JSON Logic expression to conditionally surface the template.
+**Description:** A CEL expression (https://cel.dev) that returns a bool. It reads `request`, `results`, `metadata`, and in a rule `criterion`; tiers, badges, links and presentation also read `rules` (by slug) and `rules_summary`. It is compiled, and its `results.<analyzer>` fields checked, when the playbook loads. A condition that reads a missing field is `incomplete`; `has(x.y)` tests presence.
 
 ### <a name="spec_rules"></a>4.4. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `rules`
 
@@ -734,7 +734,7 @@ Must be one of:
 | -------- | ----------------- |
 | **Type** | `array of object` |
 
-**Description:** Compliance tier thresholds. Each tier is awarded when its JsonLogic condition evaluates to true, evaluated in order.
+**Description:** Compliance tier thresholds. Each tier is awarded when its CEL condition is true, evaluated in order.
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |
@@ -755,12 +755,12 @@ Must be one of:
 | **Type**                  | `object`                                                       |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-| Property                                    | Pattern | Type                                           | Deprecated | Definition                                        | Title/Description                                                                                                            |
-| ------------------------------------------- | ------- | ---------------------------------------------- | ---------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| + [name](#spec_tiers_items_name )           | No      | string                                         | No         | -                                                 | Tier name (e.g. Gold, Silver, Bronze).                                                                                       |
-| - [id](#spec_tiers_items_id )               | No      | string                                         | No         | -                                                 | Optional stable identifier, for machines reading the report. Unique within the playbook; the name stays the displayed label. |
-| - [icon](#spec_tiers_items_icon )           | No      | string                                         | No         | -                                                 | Optional display icon (emoji) for the tier.                                                                                  |
-| + [condition](#spec_tiers_items_condition ) | No      | object, array, string, number, boolean or null | No         | Same as [condition](#spec_links_items_condition ) | jsonlogic                                                                                                                    |
+| Property                                    | Pattern | Type   | Deprecated | Definition                                        | Title/Description                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------- | ------- | ------ | ---------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [name](#spec_tiers_items_name )           | No      | string | No         | -                                                 | Tier name (e.g. Gold, Silver, Bronze).                                                                                                                                                                                                                                                                                                                                                                          |
+| - [id](#spec_tiers_items_id )               | No      | string | No         | -                                                 | Optional stable identifier, for machines reading the report. Unique within the playbook; the name stays the displayed label.                                                                                                                                                                                                                                                                                    |
+| - [icon](#spec_tiers_items_icon )           | No      | string | No         | -                                                 | Optional display icon (emoji) for the tier.                                                                                                                                                                                                                                                                                                                                                                     |
+| + [condition](#spec_tiers_items_condition ) | No      | string | No         | Same as [condition](#spec_links_items_condition ) | A CEL expression (https://cel.dev) that returns a bool. It reads \`request\`, \`results\`, \`metadata\`, and in a rule \`criterion\`; tiers, badges, links and presentation also read \`rules\` (by slug) and \`rules_summary\`. It is compiled, and its \`results.<analyzer>\` fields checked, when the playbook loads. A condition that reads a missing field is \`incomplete\`; \`has(x.y)\` tests presence. |
 
 ##### <a name="spec_tiers_items_name"></a>4.5.1.1. Property `name`
 
@@ -792,14 +792,12 @@ Must be one of:
 
 ##### <a name="spec_tiers_items_condition"></a>4.5.1.4. Property `condition`
 
-**Title:** jsonlogic
+|                        |                                          |
+| ---------------------- | ---------------------------------------- |
+| **Type**               | `string`                                 |
+| **Same definition as** | [condition](#spec_links_items_condition) |
 
-|                        |                                                  |
-| ---------------------- | ------------------------------------------------ |
-| **Type**               | `object, array, string, number, boolean or null` |
-| **Same definition as** | [condition](#spec_links_items_condition)         |
-
-**Description:** JsonLogic expression evaluated against the report context.
+**Description:** A CEL expression (https://cel.dev) that returns a bool. It reads `request`, `results`, `metadata`, and in a rule `criterion`; tiers, badges, links and presentation also read `rules` (by slug) and `rules_summary`. It is compiled, and its `results.<analyzer>` fields checked, when the playbook loads. A condition that reads a missing field is `incomplete`; `has(x.y)` tests presence.
 
 ### <a name="spec_badges"></a>4.6. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `badges`
 
@@ -807,7 +805,7 @@ Must be one of:
 | -------- | ----------------- |
 | **Type** | `array of object` |
 
-**Description:** Dynamic status badges displayed in the report header. Each badge is conditionally rendered based on a JsonLogic expression.
+**Description:** Dynamic status badges displayed in the report header. Each badge is shown when its CEL condition is true.
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |
@@ -828,13 +826,13 @@ Must be one of:
 | **Type**                  | `object`                                                       |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-| Property                                     | Pattern | Type                                           | Deprecated | Definition                                        | Title/Description                                                             |
-| -------------------------------------------- | ------- | ---------------------------------------------- | ---------- | ------------------------------------------------- | ----------------------------------------------------------------------------- |
-| + [slug](#spec_badges_items_slug )           | No      | string                                         | No         | -                                                 | Unique identifier for the badge.                                              |
-| + [scope](#spec_badges_items_scope )         | No      | string                                         | No         | -                                                 | Category label displayed on the left part of the badge (e.g. CVE, Freshness). |
-| + [value](#spec_badges_items_value )         | No      | string                                         | No         | -                                                 | Value displayed on the right part of the badge.                               |
-| + [condition](#spec_badges_items_condition ) | No      | object, array, string, number, boolean or null | No         | Same as [condition](#spec_links_items_condition ) | jsonlogic                                                                     |
-| + [class](#spec_badges_items_class )         | No      | enum (of string)                               | No         | -                                                 | Visual style class for the badge.                                             |
+| Property                                     | Pattern | Type             | Deprecated | Definition                                        | Title/Description                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------- | ------- | ---------------- | ---------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [slug](#spec_badges_items_slug )           | No      | string           | No         | -                                                 | Unique identifier for the badge.                                                                                                                                                                                                                                                                                                                                                                                |
+| + [scope](#spec_badges_items_scope )         | No      | string           | No         | -                                                 | Category label displayed on the left part of the badge (e.g. CVE, Freshness).                                                                                                                                                                                                                                                                                                                                   |
+| + [value](#spec_badges_items_value )         | No      | string           | No         | -                                                 | Value displayed on the right part of the badge.                                                                                                                                                                                                                                                                                                                                                                 |
+| + [condition](#spec_badges_items_condition ) | No      | string           | No         | Same as [condition](#spec_links_items_condition ) | A CEL expression (https://cel.dev) that returns a bool. It reads \`request\`, \`results\`, \`metadata\`, and in a rule \`criterion\`; tiers, badges, links and presentation also read \`rules\` (by slug) and \`rules_summary\`. It is compiled, and its \`results.<analyzer>\` fields checked, when the playbook loads. A condition that reads a missing field is \`incomplete\`; \`has(x.y)\` tests presence. |
+| + [class](#spec_badges_items_class )         | No      | enum (of string) | No         | -                                                 | Visual style class for the badge.                                                                                                                                                                                                                                                                                                                                                                               |
 
 ##### <a name="spec_badges_items_slug"></a>4.6.1.1. Property `slug`
 
@@ -862,14 +860,12 @@ Must be one of:
 
 ##### <a name="spec_badges_items_condition"></a>4.6.1.4. Property `condition`
 
-**Title:** jsonlogic
+|                        |                                          |
+| ---------------------- | ---------------------------------------- |
+| **Type**               | `string`                                 |
+| **Same definition as** | [condition](#spec_links_items_condition) |
 
-|                        |                                                  |
-| ---------------------- | ------------------------------------------------ |
-| **Type**               | `object, array, string, number, boolean or null` |
-| **Same definition as** | [condition](#spec_links_items_condition)         |
-
-**Description:** JsonLogic expression. The badge is shown when this evaluates to truthy.
+**Description:** A CEL expression (https://cel.dev) that returns a bool. It reads `request`, `results`, `metadata`, and in a rule `criterion`; tiers, badges, links and presentation also read `rules` (by slug) and `rules_summary`. It is compiled, and its `results.<analyzer>` fields checked, when the playbook loads. A condition that reads a missing field is `incomplete`; `has(x.y)` tests presence.
 
 ##### <a name="spec_badges_items_class"></a>4.6.1.5. Property `class`
 

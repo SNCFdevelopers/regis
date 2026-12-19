@@ -92,7 +92,7 @@ def _render_verdict_block(final_report: dict[str, Any], *, quiet: bool) -> None:
 
     # Failed and incomplete rules — pad the severity and [slug] columns so the
     # messages all line up. Each line reads: "<glyph> <emoji> <level>  [slug]  <msg>".
-    rules = (*v.failures, *v.incompletes)
+    rules = (*v.failures, *v.incompletes, *v.errors)
     tag_width = max((len(r.slug) + 2 for r in rules), default=0)
     level_width = max((len(r.level) for r in rules), default=0)
     for f in v.failures:
@@ -105,6 +105,10 @@ def _render_verdict_block(final_report: dict[str, Any], *, quiet: bool) -> None:
         click.echo(
             f"  ⚠ {severity}  {f'[{i.slug}]':<{tag_width}}   {i.message}", err=True
         )
+    for e in v.errors:
+        severity = f"{level_emoji(e.level) or '⬜'} {e.level:<{level_width}}"
+        line = f"  ‼ {severity}  {f'[{e.slug}]':<{tag_width}}   {e.message}"
+        click.echo(click.style(line, fg="magenta"), err=True)
 
 
 def _deep_merge(base: dict[str, Any], update: dict[str, Any]) -> dict[str, Any]:

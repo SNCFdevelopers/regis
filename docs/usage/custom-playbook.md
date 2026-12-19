@@ -38,9 +38,9 @@ metadata:
 spec:
   tiers:
     - name: Gold
-      condition: { ">": [{ var: rules_summary.score }, 90] }
+      condition: rules_summary.score > 90
     - name: Silver
-      condition: { ">": [{ var: rules_summary.score }, 70] }
+      condition: rules_summary.score > 70
 
   rules:
     - provider: cve
@@ -65,7 +65,7 @@ Key concepts:
 - **Rules** (under `spec.rules`): Each rule binds a provider criterion (`criterion:`) with a
   unique `slug`, a `level` that affects scoring, and provider-specific `options`.
 - **Tiers** (under `spec.tiers`): Named compliance levels resolved from `rules_summary.score`
-  using JSON Logic conditions.
+  using [CEL](https://cel.dev) conditions.
 - **Results path**: Raw analyser data is accessible via dot-notation
   (for example, `results.cve.critical_count`).
 

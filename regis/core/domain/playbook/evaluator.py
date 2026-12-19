@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from regis.core.domain.playbook.conditions import evaluate_condition
 from regis.core.domain.playbook.context import NamedList
 from regis.core.domain.playbook.presentation import resolve_presentation
 from regis.core.domain.playbook.templates import _resolve_template, format_key_paths
@@ -34,17 +35,10 @@ def _resolve_links(
 
         condition = link_def.get("condition")
         if condition:
-            try:
-                from json_logic import jsonLogic
-
-                if not jsonLogic(condition, full_context):
-                    continue
-            except Exception as exc:  # noqa: BLE001
-                logger.warning(
-                    "Failed to evaluate link condition for '%s': %s",
-                    link_def.get("label"),
-                    exc,
-                )
+            shown = evaluate_condition(
+                condition, full_context, label=str(link_def.get("label"))
+            )
+            if shown is not None and not shown.holds:
                 continue
 
         url_tmpl = link_def.get("url")
@@ -119,28 +113,24 @@ def evaluate(
     # Resolve tiers
     tiers = playbook.get("tiers", [])
     if tiers:
-        from json_logic import jsonLogic
-
         for tier in tiers:
             condition = tier.get("condition")
             if condition:
-                try:
-                    if jsonLogic(condition, full_context):
-                        result["tier"] = tier.get("name")
-                        result["tier_icon"] = tier.get("icon")
-                        if tier.get("id"):
-                            result["tier_id"] = tier["id"]
-                        break
-                except Exception as exc:  # noqa: BLE001
-                    logger.warning("Tier condition evaluation failed: %s", exc)
+                reached = evaluate_condition(
+                    condition, full_context, label=f"tier {tier.get('name')}"
+                )
+                if reached is not None and reached.holds:
+                    result["tier"] = tier.get("name")
+                    result["tier_icon"] = tier.get("icon")
+                    if tier.get("id"):
+                        result["tier_id"] = tier["id"]
+                    break
 
     # Resolve badges
     badges = playbook.get("badges", [])
     if badges:
         resolved_badges = []
         import re
-
-        from json_logic import jsonLogic
 
         from regis.core.domain.playbook.templates import _resolve_path
 
@@ -158,11 +148,10 @@ def evaluate(
         for badge_def in badges:
             condition = badge_def.get("condition")
             if condition:
-                try:
-                    if not jsonLogic(condition, full_context):
-                        continue
-                except Exception as exc:  # noqa: BLE001
-                    logger.warning("Badge condition evaluation failed: %s", exc)
+                shown = evaluate_condition(
+                    condition, full_context, label=f"badge {badge_def.get('slug')}"
+                )
+                if shown is not None and not shown.holds:
                     continue
 
             scope = badge_def.get("scope", "")

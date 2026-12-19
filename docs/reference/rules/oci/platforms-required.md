@@ -33,15 +33,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "contains_all": [
-    {
-      "var": "results.oci.platforms_supported"
-    },
-    {
-      "var": "criterion.params.platforms"
-    }
-  ]
-}
+```cel
+criterion.params.platforms.all(p, p in results.oci.platforms_supported)
 ```

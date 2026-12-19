@@ -17,7 +17,7 @@ def _criterion() -> dict[str, Any]:
         "slug": "dummy",
         "level": "warning",
         "params": {"max_count": 0},
-        "condition": {"<=": [{"var": "results.dummy.count"}, 0]},
+        "condition": "results.dummy.count <= 0",
         "messages": {"pass": "ok", "fail": "no"},
     }
 

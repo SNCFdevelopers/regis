@@ -37,7 +37,7 @@ flowchart TD
 | :------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------- |
 | **finding**   | A raw detection of a problem (a CVE on a package, a leaked secret). Evidence for drill-down.                                                                                   | Analyzer    |
 | **metric**    | An aggregate measurement an analyzer exposes (`critical_count`, `has_sbom`, `score`). Lives under `results.<analyzer>.<metric>`. **This is what criteria evaluate.**           | Analyzer    |
-| **criterion** | A reusable, parameterized _condition_ shipped by an analyzer (for example, the `cve-count` criterion). Policy-neutral: it carries a JSON Logic `condition` plus open `params`. | Analyzer    |
+| **criterion** | A reusable, parameterized _condition_ shipped by an analyzer (for example, the `cve-count` criterion). Policy-neutral: it carries a CEL `condition` plus open `params`.        | Analyzer    |
 | **rule**      | The policy _decision_: a criterion bound to concrete options, a severity `level`, and a tier. This is what you write in a playbook.                                            | You         |
 
 > [!NOTE]
@@ -72,7 +72,7 @@ When `regis` runs an analysis, the rules engine:
 2. **Resolves the playbook's declared rules** against that catalogue. The
    evaluated set is exactly what the playbook declares: there is no implicit
    inheritance of analyzer defaults.
-3. **Evaluates** each active rule's condition against the analysis report using [JSON Logic](https://jsonlogic.com/).
+3. **Evaluates** each active rule's condition against the analysis report using [CEL](https://cel.dev).
 4. **Interpolates** pass/fail messages with live report values.
 5. **Produces** a scored rules report.
 
@@ -86,7 +86,7 @@ flowchart TD
     E(["`**Playbook rules**
     your criterion bindings`"]) --> C
     C --> F{For each rule}
-    F -->|evaluate JSON Logic| G{Passed?}
+    F -->|evaluate CEL| G{Passed?}
     G -->|yes| H[Pass — interpolate message]
     G -->|no| I[Fail — interpolate message]
     H & I --> J[(Rules Report\nscore · by_tag · results)]
@@ -220,8 +220,8 @@ The fingerprint is lowercase hex: the playbook schema rejects any other form. To
 
 ### Adding a fully custom rule
 
-You can define completely new rules with arbitrary JSON Logic conditions instead
-of binding a shipped criterion. Metrics are read from the `results.*` namespace:
+You can define completely new rules with arbitrary CEL conditions instead of
+binding a shipped criterion. Metrics are read from the `results.*` namespace:
 
 ```yaml
 spec:
@@ -230,12 +230,7 @@ spec:
       description: Image must carry the company owner label.
       level: critical
       tags: [compliance]
-      condition:
-        "in":
-          [
-            "my-company.owner",
-            { "keys": [{ "var": "results.oci.platforms.0.labels" }] },
-          ]
+      condition: '"my-company.owner" in results.oci.platforms[0].labels'
       messages:
         pass: "Company label is present."
         fail: "Missing 'my-company.owner' label."
@@ -253,15 +248,13 @@ regis analyze nginx:latest \
   --meta ci.job.url=https://github.com/org/repo/actions/runs/42
 ```
 
-is addressed in a rule via `{"var": "metadata.ci.platform"}` and
-`{"var": "metadata.ci.job.url"}`.
+is addressed in a rule as `metadata.ci.platform` and `metadata.ci.job.url`.
 
-### Optional namespace
+### Optional values
 
-Meta is user-provided: a missing `metadata.*` key resolves to `null` **without**
-marking the rule `incomplete` (unlike a missing `results.*`, which means "an
-analyzer did not run"). You can therefore test for the presence of a meta value
-reliably:
+Meta is user-provided, so a key may be absent. Reading an absent key makes the
+rule `incomplete`, as a missing `results.*` does. Test its presence with
+`has()`, which does not read it:
 
 ```yaml
 spec:
@@ -270,10 +263,7 @@ spec:
       description: A CI job URL must be provided and well-formed.
       level: warning
       tags: [provenance]
-      condition:
-        and:
-          - { "is_set": [{ "var": "metadata.ci.job.url" }] }
-          - { "is_url": [{ "var": "metadata.ci.job.url" }] }
+      condition: has(metadata.ci) && has(metadata.ci.job.url) && is_url(metadata.ci.job.url)
       messages:
         pass: "CI job URL is present and valid."
         fail: "Provide a valid --meta ci.job.url."
@@ -283,7 +273,7 @@ Since all `--meta` values are strings, the `is_true` / `is_false` helpers
 interpret boolean flags:
 
 ```yaml
-condition: { "is_true": [{ "var": "metadata.gate.enabled" }] }
+condition: is_true(metadata.gate.enabled)
 ```
 
 ### Well-known fields
@@ -299,36 +289,48 @@ Regis recognizes these standard fields (validated against
 
 ## Rule evaluation mechanics
 
-### JSON Logic conditions
+### CEL conditions
 
-Rule conditions are expressed as [JSON Logic](https://jsonlogic.com/) objects. The
-evaluation context exposes the full, flattened analysis report. Analyzer
-**metrics** are always under the `results.*` namespace (for example,
-`results.cve.critical_count`).
+Rule conditions are [CEL](https://cel.dev) expressions that return a bool, the
+language Kubernetes ValidatingAdmissionPolicies and Kyverno use. A condition
+reads `request.*`, `results.*` (analyzer **metrics**, for example
+`results.cve.critical_count`), `metadata.*` and `criterion.params.*` (the bound
+criterion's options).
 
-Regis adds several custom operators on top of the standard set:
+```cel
+results.cve[criterion.params.level + "_count"] <= criterion.params.max_count
+!results.sbom.licenses.exists(l, l in criterion.params.blocklist)
+criterion.params.platforms.all(p, p in results.oci.platforms_supported)
+```
 
-| Operator       | Description                                                                                         |
-| :------------- | :-------------------------------------------------------------------------------------------------- |
-| `intersects`   | `true` if any element of list _a_ is present in list _b_.                                           |
-| `contains_all` | `true` if all elements of list _b_ are present in list _a_.                                         |
-| `subset`       | `true` if all elements of list _a_ are also in list _b_.                                            |
-| `keys`         | Returns the keys of a dictionary.                                                                   |
-| `get`          | Gets a value from a dictionary by a computed key.                                                   |
-| `env_contains` | `true` if any string in _b_ is a substring of any string in _a_.                                    |
-| `is_true`      | `true` if the value is a truthy string (`true`/`1`/`yes`/`on`, case-insensitive) or boolean `true`. |
-| `is_false`     | `true` if the value is a falsy string (`false`/`0`/`no`/`off`) or boolean `false`.                  |
-| `is_url`       | `true` if the value is a well-formed `http`/`https` URL.                                            |
-| `is_empty`     | `true` if the value is null, empty, or whitespace-only.                                             |
-| `is_set`       | `true` if the value is present and non-empty (complement of `is_empty`).                            |
-| `matches`      | `true` if the string value matches a regex: `{"matches": [{"var": "..."}, "^pattern$"]}`.           |
+Three rules hold whatever the expression:
 
-The bound criterion's options are accessible under `criterion.params.*` (for
-example, `{"var": "criterion.params.max_count"}`).
+- A condition that reads a missing or `null` field is `incomplete`, never
+  `passed`, even where CEL would absorb the error (`results.sbom.has_sbom ||
+  true`). `has(results.sbom)` tests presence without reading, so
+  `!has(results.sbom) || results.sbom.has_sbom` passes when sbom did not run.
+- A condition that cannot be computed (`1 + "a"`, a result that is not a bool)
+  has status `error`: the playbook is wrong. It breaches at any `--fail-level`.
+- When a playbook loads, its conditions are compiled and every
+  `results.<analyzer>.<field>` they read is checked against that analyzer's
+  output schema: a misspelt field stops the load.
+
+Besides CEL's built-ins (`size`, `in`, `exists`, `all`, `matches`,
+`contains`, `startsWith`…), regis adds these functions:
+
+| Function                     | Description                                                                                         |
+| :--------------------------- | :-------------------------------------------------------------------------------------------------- |
+| `cve_count(targets, params)` | Vulnerabilities of `results.cve.targets` in the scope of a criterion's params.                      |
+| `days_until(date)`           | Days from today (UTC) to an ISO date; an `error` for anything else.                                 |
+| `is_true(v)`                 | `true` if the value is a truthy string (`true`/`1`/`yes`/`on`, case-insensitive) or boolean `true`. |
+| `is_false(v)`                | `true` if the value is a falsy string (`false`/`0`/`no`/`off`) or boolean `false`.                  |
+| `is_url(v)`                  | `true` if the value is a well-formed `http`/`https` URL.                                            |
+| `is_empty(v)`                | `true` if the value is null, empty, or whitespace-only.                                             |
+| `is_set(v)`                  | `true` if the value is present and non-empty (complement of `is_empty`).                            |
 
 > [!NOTE]
-> The legacy `rule.params.*` namespace still resolves during the deprecation
-> window but is deprecated in favor of `criterion.params.*`.
+> regis evaluates CEL with `cel-python`, which refuses to compare an int with a
+> double for equality (`1 == 1.0` is an `error`). Ordering works (`6.2 >= 5`).
 
 ### String interpolation
 

@@ -178,3 +178,30 @@ def test_build_verdict_from_top_level_hoisted_fields():
     assert v.tier == "Gold"
     assert v.tier_icon is None
     assert (v.passed, v.failed, v.incomplete) == (1, 0, 0)
+
+
+def test_errored_rules_are_counted_apart():
+    report = _report(
+        rules_summary={"score": 0, "total": 3, "passed": 0},
+        rules=[
+            {"slug": "a", "level": "critical", "passed": False, "status": "failed"},
+            {"slug": "b", "level": "info", "passed": False, "status": "incomplete"},
+            {"slug": "c", "level": "info", "passed": False, "status": "error"},
+        ],
+    )
+    v = build_verdict(report)
+    assert v.failed == 1 and v.incomplete == 1
+    assert [e.slug for e in v.errors] == ["c"]
+    assert format_counts(v).startswith("0/3 rules · 1 failed · 1 incomplete · 1 error")
+
+
+def test_format_counts_errors_only():
+    v = _verdict(total=2, passed=0)
+    v = Verdict(**{**v.__dict__, "errors": [v_line("x"), v_line("y")]})
+    assert format_counts(v) == "0/2 rules · 2 errors"
+
+
+def v_line(slug):
+    from regis.core.domain.playbook.verdict import RuleLine
+
+    return RuleLine(slug=slug, level="info", message="Condition error: x")
