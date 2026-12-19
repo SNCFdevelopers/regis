@@ -9,7 +9,7 @@ regis playbook push ./my-playbook oci://registry.example.com/playbooks/my-playbo
 cosign sign registry.example.com/playbooks/my-playbook@sha256:<digest>
 ```
 
-`regis playbook push` validates the bundle, packs it, pushes it, and prints its digest. It does not sign: the publisher signs the digest with cosign, in their own pipeline. Packing is reproducible, so the same bundle always gets the same digest.
+`regis playbook push` validates the bundle, packs it, pushes it, and prints its digest. It does not sign: the publisher signs the digest with cosign. [Publish a playbook](./publish-a-playbook.md) walks through building, signing and checking it, from a workstation or from CI.
 
 The artifact is an OCI 1.1 manifest:
 
