@@ -161,6 +161,18 @@ conditions:
 
 - Write a playbook or criterion condition as a CEL string that reads `criterion.params`, never `rule.params`; test an analyzer that may not have run with `has()`, never by relying on `||` to absorb a missing field.
 
+### Playbooks are published as signed OCI artifacts (local/0025-playbooks-from-signed-oci-artifacts)
+
+```yaml
+playbook_distribution:
+  channel: oci-artifact
+  signature: required
+  signers: playbook-specific
+  publish_signs: false
+```
+
+- Load a playbook from a local path or from a signed `oci://` artifact, never from an HTTP(S) URL; trust a playbook signer only through the `REGIS_PLAYBOOK_*` settings, never through the image or declarations signers.
+
 ### Record architecture decisions (ontrack-engineering/ADR-0001-record-architecture-decisions)
 
 ```yaml

@@ -243,7 +243,7 @@ spec:
 ```
 
 > [!IMPORTANT]
-> regis never runs Cookiecutter hooks (`hooks/pre_gen_project.py`, `hooks/post_gen_project.py`): a playbook can come from an `https://` URL, and it must not run code on the machine that renders it. A template named by a remote `url` (git URL, `gh:`/`gl:`/`bb:` shorthand, or a `.zip` over the network) is skipped with a warning unless you pass `--allow-remote-templates` (or set `REGIS_ALLOW_REMOTE_TEMPLATES=1`) to `analyze` or `evaluate`, because Cookiecutter renders its files outside any sandbox. Templates shipped in a package (`package:`) and local paths always render.
+> regis never runs Cookiecutter hooks (`hooks/pre_gen_project.py`, `hooks/post_gen_project.py`): a playbook can come from a registry, and it must not run code on the machine that renders it. A template named by a remote `url` (git URL, `gh:`/`gl:`/`bb:` shorthand, or a `.zip` over the network) is skipped with a warning unless you pass `--allow-remote-templates` (or set `REGIS_ALLOW_REMOTE_TEMPLATES=1`) to `analyze` or `evaluate`, because Cookiecutter renders its files outside any sandbox. Templates shipped in a package (`package:`) and local paths always render.
 
 > [!WARNING]
 > Because Cookiecutter ignores extra context variables that aren't defined in the template, your template's `cookiecutter.json` **must** include a `"regis"` property (even if it's just an empty object) to receive the analysis context:
@@ -272,6 +272,8 @@ You can pass a bundle directory anywhere a playbook path is accepted:
 ```bash
 regis analyze myimage:latest --playbook ./my-playbook/
 ```
+
+A bundle is also what you publish to a registry and load as `oci://…`: see [Playbooks from a registry](../usage/playbooks-from-a-registry.md).
 
 Legacy single-file playbooks using the old `schemaVersion`/`name` format are automatically upgraded on load. To migrate permanently, run:
 
@@ -446,7 +448,7 @@ The schemas actually loaded are recorded in the report under
 an empty list means no requirement was in force.
 
 > [!WARNING]
-> A `--playbook` passed as a **file** (or an `https://` URL) cannot carry a `meta.schema.json`. When you
+> A `--playbook` passed as a **file** cannot carry a `meta.schema.json`; a bundle directory or an `oci://` playbook can. When you
 > supply `--meta` and no schema can be loaded, regis warns on stderr and
 > `schema_sources` stays empty. Use a bundle directory or `--meta-schema` to make a
 > requirement enforceable.

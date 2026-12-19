@@ -49,16 +49,28 @@ def default_playbook_paths() -> tuple[str, ...]:
     return (str(default_pb),) if default_pb.is_dir() else ()
 
 
-def load_playbooks(playbook_paths: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+def load_playbooks(
+    playbook_paths: tuple[str, ...],
+    sources: Mapping[str, Mapping[str, Any]] | None = None,
+) -> dict[str, dict[str, Any]]:
     """Load the given playbooks once, keyed by the path they were given as.
 
     Pass the result to :func:`run_playbooks` as ``preloaded`` so that what was
-    read to prepare a run is what the run evaluates, without a second download.
+    read to prepare a run is what the run evaluates, without a second read.
+
+    Args:
+        playbook_paths: Local playbook files or bundle directories.
+        sources: Where a path came from, by path, when it was pulled from a
+            registry: ``{uri, digest, signer}``. The playbook's result carries it.
 
     Raises:
         PlaybookError: When a playbook cannot be loaded or fails validation.
     """
-    return {path: _load(path) for path in playbook_paths}
+    loaded = {path: _load(path) for path in playbook_paths}
+    for path, source in (sources or {}).items():
+        if path in loaded:
+            loaded[path]["source"] = dict(source)
+    return loaded
 
 
 def run_playbooks(
@@ -72,7 +84,7 @@ def run_playbooks(
     """Load and evaluate playbooks, returning the merged final report dict.
 
     Args:
-        playbook_paths: Paths (local or https:// URLs) to playbook files/dirs.
+        playbook_paths: Local playbook files or bundle directories.
             When empty, the built-in default playbook is used.
         analysis_report: The analyzer output envelope to evaluate against.
         show_rules: When ``True``, progress messages include per-rule icons.
@@ -91,7 +103,6 @@ def run_playbooks(
             validation, or the path does not exist.
     """
     from regis.core.domain.playbook.engine import evaluate
-    from regis.core.domain.playbook.loader import remote_url
 
     def _progress(msg: str) -> None:
         if on_progress is not None:
@@ -102,11 +113,9 @@ def run_playbooks(
     playbook_results: list[dict[str, Any]] = []
 
     for pb_path in resolved_paths:
-        loaded = (preloaded or {}).get(pb_path)
-        action = "Downloading" if remote_url(pb_path) and not loaded else "Evaluating"
-        _progress(f"  {action} playbook: {pb_path}...")
-
-        pb_def = loaded or _load(pb_path)
+        pb_def = (preloaded or {}).get(pb_path) or _load(pb_path)
+        shown = (pb_def.get("source") or {}).get("uri", pb_path)
+        _progress(f"  Evaluating playbook: {shown}...")
 
         pb_result = evaluate(pb_def, analysis_report, source_name=Path(pb_path).stem)
         playbook_results.append(pb_result)

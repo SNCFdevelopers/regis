@@ -79,21 +79,6 @@ class TestRunPlaybooks:
 
     @patch("regis.core.domain.playbook.engine.load_playbook")
     @patch("regis.core.domain.playbook.engine.evaluate")
-    def test_remote_path_shows_downloading(self, mock_eval, mock_load, capsys):
-        mock_load.return_value = {}
-        mock_eval.return_value = self._make_pb_result()
-
-        with patch("regis.utils.report.click.echo") as mock_echo:
-            run_playbooks(
-                ("https://example.com/playbook.yaml",),
-                self._ANALYSIS_REPORT,
-                formats=["json"],
-            )
-            calls = [str(c) for c in mock_echo.call_args_list]
-            assert any("Downloading" in c for c in calls)
-
-    @patch("regis.core.domain.playbook.engine.load_playbook")
-    @patch("regis.core.domain.playbook.engine.evaluate")
     def test_local_path_shows_evaluating(self, mock_eval, mock_load, tmp_path):
         mock_load.return_value = {}
         mock_eval.return_value = self._make_pb_result()

@@ -19,6 +19,51 @@
       "type": "string",
       "description": "Tamper-evident sha256 fingerprint of the resolved, enforced ruleset (sha256:<hex>)."
     },
+    "source": {
+      "type": "object",
+      "description": "Where the playbook came from, when it was pulled from a registry (oci://). Absent for a local playbook.",
+      "required": ["uri", "digest", "signer"],
+      "additionalProperties": false,
+      "properties": {
+        "uri": {
+          "type": "string",
+          "pattern": "^oci://",
+          "description": "The reference the playbook was given as, tag or digest."
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "The manifest digest the reference resolved to: the playbook's identity."
+        },
+        "signer": {
+          "description": "The trusted playbook signer whose signature verified: a keyless identity and issuer, or a public key fingerprint. Null only when an unsigned playbook was allowed.",
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["identity", "issuer"],
+              "additionalProperties": false,
+              "properties": {
+                "identity": { "type": "string" },
+                "issuer": { "type": "string" }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["key"],
+              "additionalProperties": false,
+              "properties": {
+                "key": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "unsigned_allowed": {
+          "const": true,
+          "description": "Present when --allow-unsigned-playbook let a playbook load that no trusted signer signed."
+        }
+      }
+    },
     "api_version": {
       "type": ["string", "null"],
       "description": "apiVersion of the playbook that produced this result (e.g. \"regis.io/v1alpha1\")."

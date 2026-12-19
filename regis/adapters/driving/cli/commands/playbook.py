@@ -180,7 +180,7 @@ def _format_validation_error(error) -> str:
 
 @click.group(name="playbook")
 def playbook_group() -> None:
-    """Inspect and validate playbooks."""
+    """Inspect, validate and publish playbooks."""
 
 
 @playbook_group.command(name="validate")
@@ -210,6 +210,61 @@ def validate_playbook(path: Path) -> None:
         f"  ✓ {path} is valid (apiVersion={playbook['apiVersion']}, "
         f"kind={playbook['kind']}, version={playbook.get('version')})."
     )
+
+
+@playbook_group.command(name="push")
+@click.argument(
+    "directory",
+    type=click.Path(exists=True, file_okay=False, dir_okay=True, path_type=Path),
+)
+@click.argument("reference")
+def push_playbook(directory: Path, reference: str) -> None:
+    """Validate the bundle in DIRECTORY and push it to REFERENCE (oci://registry/repo:tag).
+
+    The playbook is packed into an OCI artifact and pushed; it is not signed.
+    Sign the printed digest with cosign in your own pipeline: regis loads only
+    playbooks that a trusted playbook signer signed.
+    """
+    import json
+
+    import jsonschema
+
+    from regis.adapters.driving.cli.composition import build_playbook_store
+    from regis.core.domain.errors import PlaybookError
+    from regis.core.domain.playbook.loader import PlaybookVersionError, load_playbook
+
+    try:
+        playbook = load_playbook(directory)
+    except (PlaybookVersionError, jsonschema.ValidationError) as exc:
+        message = (
+            _format_validation_error(exc)
+            if isinstance(exc, jsonschema.ValidationError)
+            else str(exc)
+        )
+        raise click.ClickException(f"{directory} is invalid: {message}") from exc
+    except (OSError, ValueError, PlaybookError) as exc:
+        raise click.ClickException(f"Failed to load playbook: {exc}") from exc
+
+    meta_schema = directory / "meta.schema.json"
+    if meta_schema.exists():
+        try:
+            jsonschema.Draft202012Validator.check_schema(
+                json.loads(meta_schema.read_text(encoding="utf-8"))
+            )
+        except (ValueError, jsonschema.SchemaError) as exc:
+            raise click.ClickException(
+                f"{meta_schema} is not a valid JSON Schema: {exc}"
+            ) from exc
+
+    try:
+        digest = build_playbook_store().push(directory, reference, playbook)
+    except PlaybookError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    target = reference.split("@", 1)[0].removeprefix("oci://").rsplit(":", 1)[0]
+    click.echo(f"  ✓ pushed {reference}")
+    click.echo(f"    oci://{target}@{digest}")
+    click.echo(f"  Sign it before use, for example: cosign sign {target}@{digest}")
 
 
 @playbook_group.command(name="upgrade")
