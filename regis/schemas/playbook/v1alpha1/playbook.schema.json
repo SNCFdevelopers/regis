@@ -4,7 +4,12 @@
   "title": "playbook.v1alpha1.Playbook",
   "description": "Schema for regis Playbook resources (Kubernetes-style envelope).",
   "type": "object",
-  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
   "additionalProperties": false,
   "properties": {
     "apiVersion": {
@@ -17,7 +22,10 @@
     },
     "metadata": {
       "type": "object",
-      "required": ["name", "labels"],
+      "required": [
+        "name",
+        "labels"
+      ],
       "additionalProperties": false,
       "properties": {
         "name": {
@@ -36,8 +44,12 @@
         },
         "labels": {
           "type": "object",
-          "required": ["app.kubernetes.io/version"],
-          "additionalProperties": { "type": "string" },
+          "required": [
+            "app.kubernetes.io/version"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          },
           "properties": {
             "app.kubernetes.io/version": {
               "type": "string",
@@ -48,7 +60,9 @@
         },
         "annotations": {
           "type": "object",
-          "additionalProperties": { "type": "string" },
+          "additionalProperties": {
+            "type": "string"
+          },
           "description": "Free-form non-identifying metadata."
         }
       }
@@ -72,7 +86,10 @@
           "description": "Optional custom links to display as actions for this playbook.",
           "items": {
             "type": "object",
-            "required": ["label", "url"],
+            "required": [
+              "label",
+              "url"
+            ],
             "properties": {
               "label": {
                 "type": "string",
@@ -96,14 +113,18 @@
             "badges": {
               "type": "array",
               "description": "Badge slugs to surface as labels for consuming integrations.",
-              "items": { "type": "string" }
+              "items": {
+                "type": "string"
+              }
             },
             "checklists": {
               "type": "array",
               "description": "Conditional checklists surfaced by integrations (e.g. in an MR/PR description).",
               "items": {
                 "type": "object",
-                "required": ["items"],
+                "required": [
+                  "items"
+                ],
                 "properties": {
                   "title": {
                     "type": "string",
@@ -112,7 +133,9 @@
                   "items": {
                     "type": "array",
                     "description": "Items in this checklist.",
-                    "items": { "$ref": "#/$defs/checklist_item" }
+                    "items": {
+                      "$ref": "#/$defs/checklist_item"
+                    }
                   }
                 }
               }
@@ -122,7 +145,18 @@
               "description": "Conditional Cookiecutter templates surfaced to integrations.",
               "items": {
                 "type": "object",
-                "anyOf": [{ "required": ["url"] }, { "required": ["package"] }],
+                "anyOf": [
+                  {
+                    "required": [
+                      "url"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "package"
+                    ]
+                  }
+                ],
                 "additionalProperties": false,
                 "properties": {
                   "url": {
@@ -179,19 +213,30 @@
               },
               "level": {
                 "type": "string",
-                "enum": ["info", "warning", "critical", "none"],
+                "enum": [
+                  "info",
+                  "warning",
+                  "critical",
+                  "none"
+                ],
                 "description": "Severity level of the rule."
               },
               "tags": {
                 "type": "array",
-                "items": { "type": "string" },
+                "items": {
+                  "type": "string"
+                },
                 "description": "Arbitrary tags."
               },
               "messages": {
                 "type": "object",
                 "properties": {
-                  "pass": { "type": "string" },
-                  "fail": { "type": "string" }
+                  "pass": {
+                    "type": "string"
+                  },
+                  "fail": {
+                    "type": "string"
+                  }
                 }
               }
             },
@@ -200,10 +245,17 @@
               {
                 "if": {
                   "properties": {
-                    "provider": { "const": "provenance" },
-                    "criterion": { "const": "signed-by" }
+                    "provider": {
+                      "const": "provenance"
+                    },
+                    "criterion": {
+                      "const": "signed-by"
+                    }
                   },
-                  "required": ["provider", "criterion"]
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
                 },
                 "then": {
                   "properties": {
@@ -216,16 +268,25 @@
                             "oneOf": [
                               {
                                 "type": "object",
-                                "required": ["identity", "issuer"],
+                                "required": [
+                                  "identity",
+                                  "issuer"
+                                ],
                                 "properties": {
-                                  "identity": { "type": "string" },
-                                  "issuer": { "type": "string" }
+                                  "identity": {
+                                    "type": "string"
+                                  },
+                                  "issuer": {
+                                    "type": "string"
+                                  }
                                 },
                                 "additionalProperties": false
                               },
                               {
                                 "type": "object",
-                                "required": ["key"],
+                                "required": [
+                                  "key"
+                                ],
                                 "properties": {
                                   "key": {
                                     "type": "string",
@@ -238,7 +299,868 @@
                             ]
                           }
                         }
-                      }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "core"
+                    },
+                    "criterion": {
+                      "const": "registry-domain-whitelist"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "domains": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Registry domains an image may come from."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "cve"
+                    },
+                    "criterion": {
+                      "const": "fix-available"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "max_count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Most vulnerabilities with a fix allowed."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "cve"
+                    },
+                    "criterion": {
+                      "const": "cve-count"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "enum": [
+                            "critical",
+                            "high",
+                            "medium",
+                            "low",
+                            "negligible",
+                            "unknown"
+                          ],
+                          "description": "Severity to count."
+                        },
+                        "max_count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Most vulnerabilities of that severity allowed."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "cve"
+                    },
+                    "criterion": {
+                      "const": "cve-count-by-package"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "string",
+                          "description": "Severity to count, case-insensitive (critical, high, medium, low, negligible, unknown), or any."
+                        },
+                        "max_count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Most matching vulnerabilities allowed."
+                        },
+                        "package_types": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Grype artifact types (deb, apk, rpm, go-module, binary, java-archive, python, npm, ...); empty for all."
+                        },
+                        "exclude_package_types": {
+                          "type": "boolean",
+                          "description": "Count every type except package_types."
+                        },
+                        "fix": {
+                          "enum": [
+                            "any",
+                            "available",
+                            "unavailable"
+                          ],
+                          "description": "Count only vulnerabilities with a fix, or without one."
+                        },
+                        "fix_states": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Grype fix states to count; empty for any."
+                        },
+                        "known_exploited": {
+                          "enum": [
+                            "any",
+                            "yes",
+                            "no"
+                          ],
+                          "description": "Count only vulnerabilities in CISA KEV, or only those outside it."
+                        },
+                        "min_epss": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "Lowest EPSS score counted; an entry without a score counts as 0."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "cve"
+                    },
+                    "criterion": {
+                      "const": "cve-known-exploited"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "type": "string",
+                          "description": "Severity to count, case-insensitive (critical, high, medium, low, negligible, unknown), or any."
+                        },
+                        "max_count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Most matching vulnerabilities allowed."
+                        },
+                        "package_types": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Grype artifact types (deb, apk, rpm, go-module, binary, java-archive, python, npm, ...); empty for all."
+                        },
+                        "exclude_package_types": {
+                          "type": "boolean",
+                          "description": "Count every type except package_types."
+                        },
+                        "fix": {
+                          "enum": [
+                            "any",
+                            "available",
+                            "unavailable"
+                          ],
+                          "description": "Count only vulnerabilities with a fix, or without one."
+                        },
+                        "fix_states": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Grype fix states to count; empty for any."
+                        },
+                        "known_exploited": {
+                          "enum": [
+                            "any",
+                            "yes",
+                            "no"
+                          ],
+                          "description": "Count only vulnerabilities in CISA KEV, or only those outside it."
+                        },
+                        "min_epss": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "Lowest EPSS score counted; an entry without a score counts as 0."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "dockle"
+                    },
+                    "criterion": {
+                      "const": "severity-count"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "enum": [
+                            "FATAL",
+                            "WARN",
+                            "INFO",
+                            "SKIP",
+                            "PASS"
+                          ],
+                          "description": "Dockle level to count."
+                        },
+                        "max_count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Most issues of that level allowed."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "document"
+                    },
+                    "criterion": {
+                      "const": "document-found"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "description": "Name of a --source."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "document"
+                    },
+                    "criterion": {
+                      "const": "fact-in-set"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "description": "Name of a --source."
+                        },
+                        "fact": {
+                          "type": "string",
+                          "description": "Fact read from the source."
+                        },
+                        "values": {
+                          "type": "array",
+                          "description": "Values the fact may take."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "document"
+                    },
+                    "criterion": {
+                      "const": "fact-not-before"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "description": "Name of a --source."
+                        },
+                        "fact": {
+                          "type": "string",
+                          "description": "Fact read from the source: a date."
+                        },
+                        "margin_days": {
+                          "type": "integer",
+                          "description": "Days the date must lie ahead of today."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "freshness"
+                    },
+                    "criterion": {
+                      "const": "age"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "max_days": {
+                          "type": "number",
+                          "minimum": 0,
+                          "description": "Oldest image allowed, in days."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "hadolint"
+                    },
+                    "criterion": {
+                      "const": "severity-count"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "level": {
+                          "enum": [
+                            "error",
+                            "warning",
+                            "info",
+                            "style"
+                          ],
+                          "description": "Hadolint level to count."
+                        },
+                        "max_count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Most issues of that level allowed."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "oci"
+                    },
+                    "criterion": {
+                      "const": "user-blacklist"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "forbidden_user": {
+                          "type": "string",
+                          "description": "User the image must not run as."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "oci"
+                    },
+                    "criterion": {
+                      "const": "max-size"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "max_mb": {
+                          "type": "number",
+                          "minimum": 0,
+                          "description": "Largest image allowed, in MB."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "oci"
+                    },
+                    "criterion": {
+                      "const": "layers-count"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "max_layers": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Most layers allowed."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "oci"
+                    },
+                    "criterion": {
+                      "const": "platforms-count"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "min_platforms": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Fewest platforms allowed."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "oci"
+                    },
+                    "criterion": {
+                      "const": "platforms-required"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "platforms": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Platforms the image must provide, os/arch."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "oci"
+                    },
+                    "criterion": {
+                      "const": "platforms-whitelist"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "platforms": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Platforms the image may provide, os/arch."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "oci"
+                    },
+                    "criterion": {
+                      "const": "platforms-blacklist"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "platforms": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Platforms the image must not provide, os/arch."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "oci"
+                    },
+                    "criterion": {
+                      "const": "exposed-ports-whitelist"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "allowed_ports": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Ports the image may expose."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "oci"
+                    },
+                    "criterion": {
+                      "const": "required-labels"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "labels": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Labels the image must carry."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "oci"
+                    },
+                    "criterion": {
+                      "const": "env-blacklist"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "keys": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Environment variables the image must not set."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "sbom"
+                    },
+                    "criterion": {
+                      "const": "license-blocklist"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "blocklist": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "SPDX license identifiers refused."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "scorecarddev"
+                    },
+                    "criterion": {
+                      "const": "min-score"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "properties": {
+                        "min_score": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 10,
+                          "description": "Lowest OpenSSF Scorecard score allowed."
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   }
                 }
@@ -251,7 +1173,10 @@
           "description": "Compliance tier thresholds. Each tier is awarded when its CEL condition is true, evaluated in order.",
           "items": {
             "type": "object",
-            "required": ["name", "condition"],
+            "required": [
+              "name",
+              "condition"
+            ],
             "additionalProperties": false,
             "properties": {
               "name": {
@@ -278,7 +1203,13 @@
           "description": "Dynamic status badges displayed in the report header. Each badge is shown when its CEL condition is true.",
           "items": {
             "type": "object",
-            "required": ["slug", "scope", "value", "condition", "class"],
+            "required": [
+              "slug",
+              "scope",
+              "value",
+              "condition",
+              "class"
+            ],
             "additionalProperties": false,
             "properties": {
               "slug": {
@@ -298,7 +1229,12 @@
               },
               "class": {
                 "type": "string",
-                "enum": ["success", "warning", "error", "information"],
+                "enum": [
+                  "success",
+                  "warning",
+                  "error",
+                  "information"
+                ],
                 "description": "Visual style class for the badge."
               }
             }
@@ -315,7 +1251,9 @@
     },
     "checklist_item": {
       "type": "object",
-      "required": ["label"],
+      "required": [
+        "label"
+      ],
       "additionalProperties": false,
       "properties": {
         "label": {

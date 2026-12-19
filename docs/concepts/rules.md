@@ -54,7 +54,7 @@ policy choices.
 
 A **rule** makes those choices. You build a rule by binding a criterion to:
 
-- concrete **options** (the values its `params` take — for example, `level: critical`, `max_count: 0`);
+- concrete **options** (the values its `params` take — for example, `level: critical`, `max_count: 0`). The playbook schema describes each criterion's options: a wrong type, a value out of range or an unknown option is refused when the playbook loads;
 - a severity **level** (`critical`, `high`, `warning`…) that drives scoring;
 - the **tier** it contributes to.
 
