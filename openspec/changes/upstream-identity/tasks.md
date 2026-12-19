@@ -15,3 +15,8 @@
 ## 4. Schema and documentation (S)
 
 - [x] 4.1 Declare the upstream fields and `--meta upstream`, document mirrored images in `docs/concepts/playbooks.md`, regenerate `docs/reference`
+
+## 5. Real registry (S)
+
+- [x] 5.1 Run knock `reconcile` (copy, key signer) into a local zot, then `regis analyze` on the copy, anonymous and authenticated; fix what broke: a wrong key read as no attestation, a silent Docker Hub `429` in `freshness`, no credentials for the upstream's own host
+- [x] 5.2 Same on knock's rebuild path (BuildKit, `setLabels`) and keyless (local Fulcio, Rekor v2, TesseraCT, TSA, `REGIS_COSIGN_TRUSTED_ROOT`); a keyless attestation that does not verify is a gap too

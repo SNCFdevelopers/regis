@@ -371,9 +371,16 @@ Regis never guesses the upstream and never takes it from the image. It reads, in
 
 Without either, these analyzers read the analyzed repository, as before. When they read an
 upstream, their result says which one (`upstream`, `upstream_source`: `meta` or `attestation`,
-`upstream_digest`), and `upstream_gaps` says why an attestation could not be read. The upstream
-registry is read anonymously: the `--username`/`--password` of the analyzed registry are never
-sent to it.
+`upstream_digest`), and `upstream_gaps` says why an attestation could not be read: also when one
+is there but does not verify for any configured signer (another key or identity, or a trust root
+that does not cover it: set `REGIS_COSIGN_TRUSTED_ROOT` for a private Sigstore), and, for
+`freshness`, when the upstream `latest` could not be read.
+
+The `--username`/`--password` of the analyzed registry are never sent to the upstream registry. It
+gets only the credentials resolved for its own host, like any registry: `--auth docker.io=user:token`,
+`DOCKER_HUB_USERNAME`/`DOCKER_HUB_PASSWORD`, or the Docker config. Without them it is read
+anonymously, and Docker Hub answers `429` once a fleet passes its anonymous pull quota: `freshness`
+then reports `upstream latest unreadable` in `upstream_gaps`.
 
 ### Extending the schema
 

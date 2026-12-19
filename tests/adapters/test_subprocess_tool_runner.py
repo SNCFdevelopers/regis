@@ -650,6 +650,63 @@ def test_verified_attestations_none_found_is_empty(monkeypatch, stderr) -> None:
     assert SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE) == ([], [])
 
 
+_REJECTED = (
+    "Error: no matching attestations: failed to verify signature: could not verify "
+    "envelope: accepted signatures do not match threshold, Found: 0, Expected 1"
+)
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        _REJECTED,
+        # Seen on a real keyless run: another identity, no CT log, foreign trust root.
+        "Error: no matching attestations: failed to verify certificate identity: no "
+        'matching CertificateIdentity found, last error: expected SAN value "a", got "b"',
+        "Error: no matching attestations: failed to verify signed certificate "
+        "timestamp: only able to verify 0 SCT entries; unable to meet threshold of 1",
+        "Error: no matching attestations: failed to verify log inclusion: not enough "
+        "verified log entries from transparency log: 0 < 1",
+    ],
+)
+def test_verified_attestations_says_when_no_signer_signed_it(
+    monkeypatch, stderr
+) -> None:
+    # A wrong key must not look like no attestation at all (seen on a real run).
+    _signer_env(monkeypatch, REGIS_DECLARATIONS_IDENTITY="ops@example.org")
+    _fake_cosign(monkeypatch, 1, stderr)
+    statements, gaps = SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE)
+    assert statements == []
+    assert gaps == [
+        "signer ops@example.org: attestation present but not verified: "
+        + stderr.splitlines()[-1]
+    ]
+
+
+def test_verified_attestations_rejection_is_quiet_when_another_signer_verified(
+    monkeypatch,
+) -> None:
+    _signer_env(monkeypatch, REGIS_DECLARATIONS_IDENTITY="ops@example.org")
+    monkeypatch.setattr(
+        mod,
+        "trusted_public_keys",
+        lambda env_var: ([PublicKey("/k/ops.pub", "sha256:" + "a" * 64)], []),
+    )
+    good = _declarations()
+
+    def fake_run(args, **kwargs):
+        if "/k/ops.pub" in args:
+            return SimpleNamespace(returncode=0, stdout=_envelope(good), stderr="")
+        return SimpleNamespace(returncode=1, stdout="", stderr=_REJECTED)
+
+    monkeypatch.setattr(mod, "ensure_tool", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    assert SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE) == (
+        [good],
+        [],
+    )
+
+
 def test_verified_attestations_other_failure_is_a_gap(monkeypatch) -> None:
     _signer_env(monkeypatch, REGIS_DECLARATIONS_IDENTITY="ops@example.org")
     _fake_cosign(monkeypatch, 1, "Error: GET https://ghcr.io: 503")

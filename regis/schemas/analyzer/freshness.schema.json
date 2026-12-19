@@ -86,7 +86,7 @@
       "items": {
         "type": "string"
       },
-      "description": "Why the upstream could not be read; the analyzer then read the analyzed repository."
+      "description": "Why the upstream could not be read (the analyzer then read the analyzed repository), or why its `latest` could not (`latest_created` is then null)."
     }
   },
   "additionalProperties": false
