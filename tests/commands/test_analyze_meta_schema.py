@@ -50,6 +50,7 @@ def _report(
         }
     return {
         "request": {
+            "url": "registry.example/repo:latest",
             "registry": "registry-1.docker.io",
             "repository": "library/nginx",
             "tag": "latest",
@@ -381,6 +382,8 @@ class TestRerunMetadata:
     _EXISTING = {
         "version": "0.1.0",
         "request": {
+            "url": "registry.example/repo:latest",
+            "analyzers": [],
             "registry": "r",
             "repository": "repo",
             "tag": "latest",

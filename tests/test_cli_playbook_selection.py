@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -196,6 +197,19 @@ def test_cache_from_another_playbook_is_not_served(invoke, tmp_path: Path) -> No
     assert result.exit_code == 0, result.output
     assert "lacks b: analyzing again." in result.output
     assert _ran(result.output) == ["b"]
+
+
+def test_cache_off_the_report_schema_is_not_served(invoke, tmp_path: Path) -> None:
+    playbook = _playbook(tmp_path, _READS_A)
+    assert invoke("--playbook", playbook).exit_code == 0
+    (cached,) = tmp_path.rglob("report.json")
+    report = json.loads(cached.read_text(encoding="utf-8"))
+    del report["request"]["timestamp"]
+    cached.write_text(json.dumps(report), encoding="utf-8")
+    result = invoke("--playbook", playbook, "--cache")
+    assert result.exit_code == 0, result.output
+    assert "does not match the report schema" in result.output
+    assert _ran(result.output) == ["a"]
 
 
 def test_playbook_is_loaded_once(invoke, tmp_path: Path) -> None:

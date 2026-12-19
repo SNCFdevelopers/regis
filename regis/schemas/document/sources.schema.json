@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/document/sources.schema.json",
+  "title": "document sources",
+  "description": "A --source file of the document analyzer: named JSON documents to fetch, and the facts to read from each. Sources come from these files, never from a playbook: a playbook can be fetched over https and must not choose which host gets a token. A source with auth must use https.",
+  "type": "object",
+  "required": [
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "sources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "url",
+          "facts"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^https?://",
+            "description": "Document URL; ${metadata.<path>} is expanded from the report metadata."
+          },
+          "auth": {
+            "type": "object",
+            "required": [
+              "header",
+              "env"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "header": {
+                "type": "string"
+              },
+              "scheme": {
+                "type": "string"
+              },
+              "env": {
+                "type": "string"
+              }
+            },
+            "description": "A header carrying a token read from an environment variable."
+          },
+          "items": {
+            "type": "string",
+            "description": "Dotted path to the list of entries in the document, when it holds several."
+          },
+          "select": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Entry selection: entry field -> value (with ${metadata.<path>} expanded)."
+          },
+          "facts": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Facts to read: fact name -> dotted path in the selected entry."
+          },
+          "secret_query": {
+            "type": "boolean",
+            "description": "The query string carries a secret: it is never written to the report."
+          },
+          "timeout": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Request timeout, in seconds."
+          }
+        },
+        "if": {
+          "properties": {
+            "auth": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "auth"
+          ]
+        },
+        "then": {
+          "properties": {
+            "url": {
+              "pattern": "^https://"
+            }
+          }
+        }
+      },
+      "description": "Sources by name; a name declared in two files is refused."
+    }
+  }
+}

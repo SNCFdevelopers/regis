@@ -31,6 +31,7 @@ from regis.utils.report import (
     ensure_schema_version,
     format_output_path,
     set_nested_value,
+    validate_report,
 )
 
 logger = logging.getLogger(__name__)
@@ -274,6 +275,18 @@ def _select_analyzers(
     if not selected:
         raise click.ClickException("All analyzers were skipped — nothing to run.")
     return selected
+
+
+def _invalid_report(report: dict[str, Any]) -> str | None:
+    """Why *report* fails the report schema, or ``None`` when it passes."""
+    from regis.core.application.playbook_runner import validate_report as core_validate
+    from regis.core.domain.errors import PlaybookError
+
+    try:
+        core_validate(report)
+    except PlaybookError as exc:
+        return str(exc)
+    return None
 
 
 def _missing_from_cache(
@@ -690,6 +703,9 @@ def analyze(
             raise click.ClickException(f"Report not found: {report_path}")
 
         existing_report = json.loads(report_path.read_text(encoding="utf-8"))
+        # what is patched and replayed must be a report: the schema says so, not the keys
+        ensure_schema_version(existing_report)
+        validate_report(existing_report)
 
         metadata_dict = _parse_meta(meta)
         # The metadata the patched report will carry: what an analyzer reads from
@@ -863,8 +879,16 @@ def analyze(
 
             if cache_path.exists():
                 cached = json.loads(cache_path.read_text(encoding="utf-8"))
+                ensure_schema_version(cached)
+                invalid = _invalid_report(cached)
                 missing = _missing_from_cache(cached, to_cover)
-                if missing:
+                if invalid:
+                    _info(
+                        f"  Cached report at {cache_path} does not match the report "
+                        f"schema ({invalid}): analyzing again.",
+                        quiet=quiet,
+                    )
+                elif missing:
                     _info(
                         f"  Cached report at {cache_path} lacks "
                         f"{', '.join(missing)}: analyzing again.",
@@ -873,7 +897,6 @@ def analyze(
                 else:
                     _info(f"  Using cached report from {cache_path}", quiet=quiet)
                     final_report = cached
-                    ensure_schema_version(final_report)
         except Exception as exc:
             logger.debug("Cache lookup failed: %s", exc)
 

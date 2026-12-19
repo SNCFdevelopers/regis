@@ -157,7 +157,7 @@ regis rules list [OPTIONS]
 
 _Options:_
 
-- `-r, --rules PATH`: Path to an optional `rules.yaml` file to merge overrides.
+- `-r, --rules PATH`: A playbook (validated like any other) whose rules replace the catalogue.
 - `-f, --format [text|markdown]`: Output format (default: `text`).
 - `-o, --output FILE`: Write the rules list to a file instead of stdout.
 - `-D, --output-dir DIR`: Write one Markdown file per rule into this directory (markdown format only).
@@ -175,7 +175,7 @@ regis rules show <slug> [OPTIONS]
 
 _Options:_
 
-- `-r, --rules PATH`: Path to an optional `rules.yaml` file to merge overrides.
+- `-r, --rules PATH`: A playbook (validated like any other) whose rules replace the catalogue.
 - `-f, --format [json|yaml]`: Output format (default: `json`). YAML is rendered via `yaml.safe_dump` and is significantly easier to read for long CEL conditions.
 
 ### `rules evaluate`
@@ -185,6 +185,8 @@ Evaluate a regis JSON report against rules.
 ```bash
 regis rules evaluate <report.json> [--rules playbook.yaml] [--fail] [--fail-level critical] [-o output.json]
 ```
+
+The report is validated against the report schema, and `--rules` is a playbook validated like any other. Without `--rules`, the rules of the built-in playbook are evaluated.
 
 ## Playbook Commands
 

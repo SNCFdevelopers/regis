@@ -13,6 +13,30 @@ from regis.core.domain.analyzers.discovery import discover_analyzers
 from regis.core.domain.rules.breach import breached_slugs
 
 
+def _declared_rules(rules_path: str | None) -> list[dict[str, Any]]:
+    """The rules of the playbook given with ``--rules``, validated like any playbook.
+
+    The file used to be read as a bare ``{rules: [...]}``: a v1alpha1 playbook, whose
+    rules sit under ``spec``, then declared nothing, without a word.
+    """
+    if not rules_path:
+        return []
+    import jsonschema
+
+    from regis.core.domain.playbook.loader import PlaybookVersionError, load_playbook
+
+    try:
+        playbook = load_playbook(rules_path)
+    except jsonschema.ValidationError as exc:
+        where = ".".join(str(p) for p in exc.absolute_path) or "<root>"
+        raise click.ClickException(f"{exc.message} (at {where})") from exc
+    except PlaybookVersionError as exc:
+        raise click.ClickException(str(exc)) from exc
+    except Exception as exc:  # YAML/JSON parse errors, missing file
+        raise click.ClickException(f"Failed to load playbook: {exc}") from exc
+    return list(playbook["spec"].get("rules") or [])
+
+
 def _render_rule_markdown(rule: dict[str, Any]) -> str:
     """Render a single rule as a Markdown page, read as is on GitHub (no front matter)."""
     slug = rule.get("slug", "unknown")
@@ -100,7 +124,7 @@ def rules_group():
     "-r",
     "--rules",
     "rules_path",
-    help="Path to an optional rules.yaml file to merge overrides.",
+    help="A playbook whose rules replace the catalogue.",
 )
 @click.option(
     "-f",
@@ -152,19 +176,13 @@ def list_rules(
     filter_provider: str | None = None,
 ) -> None:
     """List the available criteria catalogue (or the resolved set for a rules file)."""
-    import yaml
 
     from regis.core.domain.rules.evaluator import get_criterion_templates, resolve_rules
 
     analyzers = discover_analyzers()
     templates = get_criterion_templates(list(analyzers.keys()))
 
-    declared = []
-    if rules_path:
-        path = Path(rules_path)
-        if path.exists():
-            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-            declared = data.get("rules", [])
+    declared = _declared_rules(rules_path)
 
     # No rules file (or a file with no rules) -> show the full catalogue
     # (discovery). With declared rules -> show exactly what they resolve to.
@@ -272,7 +290,7 @@ def list_rules(
     "-r",
     "--rules",
     "rules_path",
-    help="Path to an optional rules.yaml file to merge overrides.",
+    help="A playbook whose rules replace the catalogue.",
 )
 @click.option(
     "-f",
@@ -291,12 +309,7 @@ def show_rule(slug: str, rules_path: str | None, output_format: str) -> None:
     analyzers = discover_analyzers()
     templates = get_criterion_templates(list(analyzers.keys()))
 
-    declared = []
-    if rules_path:
-        path = Path(rules_path)
-        if path.exists():
-            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-            declared = data.get("rules", [])
+    declared = _declared_rules(rules_path)
 
     final_rules = resolve_rules(templates, declared) if declared else list(templates)
     matching_rule = next((r for r in final_rules if r.get("slug") == slug), None)
@@ -319,7 +332,7 @@ def show_rule(slug: str, rules_path: str | None, output_format: str) -> None:
     "-r",
     "--rules",
     "rules_path",
-    help="Path to custom rules.yaml file.",
+    help="A playbook whose rules to evaluate (default: the built-in playbook).",
 )
 @click.option(
     "-o",
@@ -347,23 +360,23 @@ def eval_rules(
     fail_level: str,
 ) -> None:
     """Evaluate a regis JSON report against rules."""
-    import yaml
 
     from regis.core.domain.rules.evaluator import evaluate_rules
+
+    from regis.utils.report import validate_report
 
     try:
         report_data = json.loads(Path(input_path).read_text(encoding="utf-8"))
     except Exception as exc:
         raise click.ClickException(f"Failed to load report file: {exc}") from exc
+    validate_report(report_data)
 
-    rules_def = None
-    if rules_path:
-        try:
-            rules_def = yaml.safe_load(Path(rules_path).read_text(encoding="utf-8"))
-        except Exception as exc:
-            raise click.ClickException(f"Failed to load rules file: {exc}") from exc
+    if not rules_path:
+        # as documented: without --rules, the rules of the built-in playbook
+        from regis.core.application.playbook_runner import default_playbook_paths
 
-    result = evaluate_rules(report_data, rules_def)
+        rules_path = next(iter(default_playbook_paths()), None)
+    result = evaluate_rules(report_data, {"rules": _declared_rules(rules_path)})
 
     if output_file:
         Path(output_file).write_text(
@@ -373,7 +386,8 @@ def eval_rules(
     else:
         score = result["score"]
         click.echo(
-            f"\nRules Evaluation Score: {score}% ({result['passed_rules']}/{result['all_rules']})"
+            f"\nRules Evaluation Score: {score}% "
+            f"({len(result['passed_rules'])}/{len(result['all_rules'])})"
         )
         click.echo("-" * 40)
         for r in result["rules"]:

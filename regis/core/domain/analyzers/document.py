@@ -6,9 +6,12 @@ playbook can be fetched over https and must not choose which host gets a token.
 
 from __future__ import annotations
 
+import functools
+import json
 import os
 import re
 from datetime import datetime, timezone
+from importlib import resources
 from typing import Any
 from urllib.parse import quote, urlsplit, urlunsplit
 
@@ -20,55 +23,26 @@ from regis.core.ports.document_fetcher import DocumentFetcher
 
 _VAR = re.compile(r"\$\{metadata\.([A-Za-z0-9_.-]+)\}")
 
-SOURCES_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "required": ["sources"],
-    "additionalProperties": False,
-    "properties": {
-        "sources": {
-            "type": "object",
-            "additionalProperties": {
-                "type": "object",
-                "required": ["url", "facts"],
-                "additionalProperties": False,
-                "properties": {
-                    "url": {"type": "string", "pattern": "^https?://"},
-                    "auth": {
-                        "type": "object",
-                        "required": ["header", "env"],
-                        "additionalProperties": False,
-                        "properties": {
-                            "header": {"type": "string"},
-                            "scheme": {"type": "string"},
-                            "env": {"type": "string"},
-                        },
-                    },
-                    "items": {"type": "string"},
-                    "select": {
-                        "type": "object",
-                        "additionalProperties": {"type": "string"},
-                    },
-                    "facts": {
-                        "type": "object",
-                        "minProperties": 1,
-                        "additionalProperties": {"type": "string"},
-                    },
-                    "secret_query": {"type": "boolean"},
-                    "timeout": {"type": "number", "exclusiveMinimum": 0},
-                },
-                # A token is never sent in clear: a source with ``auth`` is https.
-                "if": {"required": ["auth"]},
-                "then": {"properties": {"url": {"pattern": "^https://"}}},
-            },
-        }
-    },
-}
+#: The published schema of a ``--source`` file, relative to ``regis.schemas``.
+SOURCES_SCHEMA_FILE = "document/sources.schema.json"
+
+
+@functools.cache
+def sources_schema() -> dict[str, Any]:
+    """The schema a ``--source`` file is validated against."""
+    text = (
+        resources.files("regis.schemas")
+        .joinpath(SOURCES_SCHEMA_FILE)
+        .read_text(encoding="utf-8")
+    )
+    schema: dict[str, Any] = json.loads(text)
+    return schema
 
 
 def validate_sources(config: Any) -> dict[str, dict[str, Any]]:
     """Validate a parsed sources file; return its ``sources`` mapping."""
     try:
-        jsonschema.validate(config, SOURCES_SCHEMA)
+        jsonschema.validate(config, sources_schema())
     except jsonschema.ValidationError as exc:
         where = ".".join(str(p) for p in exc.absolute_path) or "root"
         raise AnalyzerError(f"invalid sources file at {where}: {exc.message}") from exc

@@ -84,6 +84,8 @@ class TestRerunMetadataUpdatesReport:
         existing_report = {
             "version": "0.1.0",
             "request": {
+                "url": "registry.example/repo:latest",
+                "analyzers": [],
                 "registry": "r",
                 "repository": "repo",
                 "tag": "latest",
@@ -131,6 +133,8 @@ class TestRerunMetadataUpdatesReport:
         existing_report = {
             "version": "0.1.0",
             "request": {
+                "url": "registry.example/repo:latest",
+                "analyzers": [],
                 "registry": "r",
                 "repository": "repo",
                 "tag": "latest",
@@ -174,6 +178,8 @@ class TestRerunMetadataUpdatesReport:
         existing_report = {
             "version": "0.1.0",
             "request": {
+                "url": "registry.example/repo:latest",
+                "analyzers": [],
                 "registry": "r",
                 "repository": "repo",
                 "tag": "latest",
@@ -223,6 +229,8 @@ class TestRerunReplaysPlaybookEvaluation:
         existing_report = {
             "version": "0.1.0",
             "request": {
+                "url": "registry.example/repo:latest",
+                "analyzers": [],
                 "registry": "r",
                 "repository": "repo",
                 "tag": "latest",
@@ -268,6 +276,8 @@ class TestRerunMergeMeta:
         report = {
             "version": "0.1.0",
             "request": {
+                "url": "registry.example/repo:latest",
+                "analyzers": [],
                 "registry": "r",
                 "repository": "repo",
                 "tag": "latest",
