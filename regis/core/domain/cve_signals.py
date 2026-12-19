@@ -32,11 +32,14 @@ class CveSignals:
     top_epss: list[dict[str, Any]] = field(default_factory=list)
     #: Distinct advisory identifiers that are not CVE identifiers (GHSA, …).
     without_cve_id: list[str] = field(default_factory=list)
+    #: Findings an OpenVEX statement set aside: ``id``, ``package``, ``status``,
+    #: ``reason`` (justification or impact) and ``source`` (file, attestation).
+    set_aside: list[dict[str, str]] = field(default_factory=list)
 
     @property
     def empty(self) -> bool:
         """Say whether the result holds no vulnerability at all."""
-        return not any(self.fix_states.values())
+        return not any(self.fix_states.values()) and not self.set_aside
 
 
 def without_cve_id(vulnerability_id: str) -> bool:
@@ -87,4 +90,15 @@ def cve_signals(result: Mapping[str, Any]) -> CveSignals:
             epss.values(), key=lambda e: (-e["epss"], e["id"], e["package"])
         )[:TOP_EPSS],
         without_cve_id=sorted(no_cve),
+        set_aside=[
+            {
+                "id": str(e.get("VulnerabilityID") or ""),
+                "package": str(e.get("PkgName") or ""),
+                "status": str(e.get("VexStatus") or ""),
+                "reason": str(e.get("VexJustification") or e.get("VexImpact") or ""),
+                "source": str(e.get("VexSource") or ""),
+            }
+            for e in result.get("suppressed") or []
+            if isinstance(e, Mapping)
+        ],
     )

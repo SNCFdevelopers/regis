@@ -27,6 +27,7 @@ from regis.core.domain.errors import (
     PlaybookError,
     UntrustedPlaybookError,
 )
+from regis.core.domain.vex import VexDocument
 from regis.core.domain.producers import parse_duration
 from regis.core.domain.rules.breach import breached_slugs
 from regis.core.model.image_reference import ImageReference
@@ -410,6 +411,23 @@ def _evaluate_and_emit(
         raise click.ClickException(str(exc)) from exc
 
 
+def _load_vex(paths: tuple[Path, ...]) -> tuple[VexDocument, ...]:
+    """Read the ``--vex`` files; one that is not an OpenVEX document stops the run."""
+    from regis.core.domain.vex import VexError, check_document
+
+    documents = []
+    for path in paths:
+        try:
+            body = json.loads(path.read_text(encoding="utf-8"))
+            check_document(body)
+        except (ValueError, VexError) as exc:
+            raise click.ClickException(
+                f"{path}: not an OpenVEX document: {exc}"
+            ) from exc
+        documents.append(VexDocument("file", str(path), body))
+    return tuple(documents)
+
+
 def _load_sources(paths: tuple[Path, ...]) -> dict[str, dict[str, Any]]:
     """Read and validate the ``--source`` files; a name declared twice is refused."""
     import yaml
@@ -594,6 +612,19 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     ),
 )
 @click.option(
+    "--vex",
+    "vex_paths",
+    multiple=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    envvar="REGIS_VEX",
+    show_envvar=True,
+    help=(
+        "OpenVEX document whose statements set findings of the cve analyzer aside "
+        "(not_affected, fixed). Can be repeated. Attested OpenVEX documents are read "
+        "too, when a trusted signer verified them."
+    ),
+)
+@click.option(
     "--meta-advisory",
     "meta_advisory",
     is_flag=True,
@@ -733,6 +764,7 @@ def analyze(
     meta: tuple[str, ...],
     meta_schema_paths: tuple[Path, ...],
     source_paths: tuple[Path, ...],
+    vex_paths: tuple[Path, ...],
     meta_advisory: bool,
     auth: tuple[str, ...],
     cache: bool,
@@ -846,6 +878,7 @@ def analyze(
                 password,
                 tool_timeout=tool_timeout,
                 auths=list(auth) if auth else None,
+                vex_documents=_load_vex(vex_paths),
             )
             result = use_case.run_one(image, all_analyzers[rerun], effective_meta)
             producer = use_case.producer_of(
@@ -1049,6 +1082,7 @@ def analyze(
         allow_remote_templates=allow_remote_templates,
         tool_timeout=tool_timeout,
         auths=list(auth) if auth else None,
+        vex_documents=_load_vex(vex_paths),
     )
 
     def _on_playbook_progress(msg: str) -> None:

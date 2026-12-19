@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from regis.core.domain.upstream import Upstream, UpstreamLookup
+from regis.core.domain.vex import VexDocument
 from regis.core.model.image_reference import ImageReference
 from regis.core.ports.image_inspector import ImageInspector
 from regis.core.ports.tool_runner import ToolRunner
@@ -23,6 +24,8 @@ class AnalysisContext:
     metadata: Mapping[str, Any] = field(default_factory=dict)
     #: Shared by the run's analyzers; None in a context built by hand (no upstream).
     upstream_lookup: UpstreamLookup | None = None
+    #: OpenVEX documents the operator gave the run (``regis analyze --vex``).
+    vex_documents: tuple[VexDocument, ...] = ()
 
     def inputs(self, analyzer: str) -> Mapping[str, Any]:
         """Return the ``--meta`` values under ``analyzers.<analyzer>``, empty when absent."""

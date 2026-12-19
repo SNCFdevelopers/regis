@@ -460,6 +460,48 @@
                       "const": "cve"
                     },
                     "criterion": {
+                      "const": "vex-suppressed"
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "criterion"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "options"
+                  ],
+                  "properties": {
+                    "options": {
+                      "type": "object",
+                      "required": [
+                        "where"
+                      ],
+                      "properties": {
+                        "where": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "A CEL predicate on one finding set aside by OpenVEX, `v` (an item of `results.cve.suppressed`): for example `v.VexSource != \"attestation\"` or `days_until(v.VexTimestamp) < -180`."
+                        },
+                        "max_count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Most matching findings allowed."
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "provider": {
+                      "const": "cve"
+                    },
+                    "criterion": {
                       "const": "cve-known-exploited"
                     }
                   },

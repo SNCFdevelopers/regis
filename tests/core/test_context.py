@@ -16,6 +16,7 @@ def test_analysis_context_holds_image_and_ports() -> None:
         "tools",
         "metadata",
         "upstream_lookup",
+        "vex_documents",
     }
 
     # Construction + attribute round-trip exercises the dataclass itself.

@@ -30,6 +30,7 @@ from regis.adapters.driven.tools.subprocess_tool_runner import SubprocessToolRun
 from regis.core.application.analyze_image import AnalyzeImage
 from regis.core.application.evaluate import Evaluate
 from regis.core.model.image_reference import ImageReference
+from regis.core.domain.vex import VexDocument
 from regis.core.ports.image_inspector import ImageInspector
 from regis.core.ports.tool_runner import ToolRunner
 
@@ -46,6 +47,7 @@ def build_analyze_image(
     allow_remote_templates: bool = False,
     tool_timeout: int = 300,
     auths: Sequence[str] | None = None,
+    vex_documents: tuple[VexDocument, ...] = (),
 ) -> AnalyzeImage:
     """Wire an AnalyzeImage for the given registry credentials.
 
@@ -117,6 +119,7 @@ def build_analyze_image(
         presentation=presentation,
         document_fetcher=RequestsDocumentFetcher(),
         upstream_inspector_factory=_upstream_inspector,
+        vex_documents=vex_documents,
     )
 
 

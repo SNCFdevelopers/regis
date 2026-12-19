@@ -32,6 +32,7 @@ from regis.core.domain.errors import AnalyzerError, RegistryError, ToolError
 from regis.core.domain.producers import inputs_digest
 from regis.core.domain.rules.breach import breached_slugs
 from regis.core.domain.upstream import UpstreamLookup
+from regis.core.domain.vex import VexDocument
 from regis.core.model.image_reference import ImageReference
 from regis.core.model.report import REPORT_SCHEMA_VERSION, Report
 from regis.core.ports.document_fetcher import DocumentFetcher
@@ -116,8 +117,10 @@ class AnalyzeImage:
         tools_decorator: ToolsDecorator | None = None,
         document_fetcher: DocumentFetcher | None = None,
         upstream_inspector_factory: InspectorFactory | None = None,
+        vex_documents: tuple[VexDocument, ...] = (),
     ) -> None:
         self._document_fetcher = document_fetcher
+        self._vex_documents = vex_documents
         # The upstream lives on another registry: it never receives the
         # credentials of the analyzed one. Without a factory, tags are read on the image.
         self._upstream_inspector_factory = upstream_inspector_factory
@@ -141,7 +144,9 @@ class AnalyzeImage:
         upstream: UpstreamLookup | None = None,
     ) -> dict[str, Any]:
         """Run one analyzer instance against a shared inspector + tools; validate."""
-        ctx = AnalysisContext(image, inspector, tools, metadata or {}, upstream)
+        ctx = AnalysisContext(
+            image, inspector, tools, metadata or {}, upstream, self._vex_documents
+        )
         report = analyzer.analyze(ctx)
         analyzer.validate(report)
         return report

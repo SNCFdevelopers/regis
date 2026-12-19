@@ -215,6 +215,15 @@ def _cve_markdown(report: dict[str, Any]) -> list[str]:
             "CISA KEV:** " + ", ".join(signals.without_cve_id)
         )
         lines.append("")
+    if signals.set_aside:
+        lines += [f"**Set aside by OpenVEX ({len(signals.set_aside)}):**", ""]
+        lines += [
+            f"- {v['id']} in {v['package']}: {v['status']}"
+            + (f" ({v['reason']})" if v["reason"] else "")
+            + f", from {v['source']}"
+            for v in signals.set_aside
+        ]
+        lines.append("")
     return lines
 
 
