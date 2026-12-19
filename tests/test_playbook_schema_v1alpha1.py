@@ -133,3 +133,36 @@ def test_signed_by_accepts_pairs_and_key_fingerprints(signer) -> None:
 def test_signed_by_rejects_malformed_signers(signer) -> None:
     with pytest.raises(jsonschema.ValidationError):
         _validator().validate(_signed_by([signer]))
+
+
+def _rule(provider: str, criterion: str, options: dict) -> dict:
+    doc = json.loads(json.dumps(VALID))
+    doc["spec"]["rules"] = [
+        {"provider": provider, "criterion": criterion, "options": options}
+    ]
+    return doc
+
+
+def test_options_of_a_criterion_are_accepted() -> None:
+    _validator().validate(
+        _rule(
+            "cve",
+            "cve-count-by-package",
+            {"level": "high", "fix": "available", "min_epss": 0.5, "max_count": 0},
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"min_epss": "high"},  # read with float(): failed halfway through an evaluation
+        {"min_epss": 2},
+        {"fix": "sometimes"},
+        {"max_count": -1},
+        {"max_cuont": 0},  # an unknown option was silently ignored
+    ],
+)
+def test_wrong_or_unknown_options_are_refused(options: dict) -> None:
+    with pytest.raises(jsonschema.ValidationError):
+        _validator().validate(_rule("cve", "cve-count-by-package", options))
