@@ -165,6 +165,8 @@ jobs:
           VERSION: ${{ needs.release-please.outputs.version }}
           SUFFIX: ${{ matrix.image.suffix }}
           SYFT: ${{ steps.syft.outputs.cmd }}
+          # Go binaries carry no license text: syft reads each module's license from the Go proxy (SNCFdevelopers/knock#343).
+          SYFT_GOLANG_SEARCH_REMOTE_LICENSES: "true"
         run: |
           set -euo pipefail
           mkdir -p sbom
@@ -177,6 +179,20 @@ jobs:
             jq -e '.bomFormat == "CycloneDX"' "$out" > /dev/null || { echo "::error::no SBOM for $platform"; exit 1; }
             cosign attest --yes --type cyclonedx --predicate "$out" "$IMAGE@$digest"
           done <<< "$manifests"
+      - name: List the components without a license
+        if: needs.release-please.outputs.release_created == 'true'
+        run: |
+          set -euo pipefail
+          for f in sbom/*.cdx.json; do
+            {
+              echo "### Components without a license: \`$(basename "$f")\`"
+              echo
+              jq -r '.components[]
+                | select(.type != "file" and ((.licenses // []) | length) == 0)
+                | "- `\(.name)` \(.version // "")"' "$f"
+              echo
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
       # La provenance signée (SLSA Build 2) n'est offerte qu'aux dépôts publics sur le plan de l'organisation.
       - name: Attester la provenance de l'image
         if: needs.release-please.outputs.release_created == 'true' && github.event.repository.visibility == 'public'
