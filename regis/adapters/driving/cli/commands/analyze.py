@@ -23,6 +23,7 @@ from regis.core.application.playbook_runner import (
 )
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.errors import AnalyzerError, PlaybookError
+from regis.core.domain.producers import parse_duration
 from regis.core.domain.rules.breach import breached_slugs
 from regis.core.model.image_reference import ImageReference
 from regis.utils.report import (
@@ -740,7 +741,9 @@ def analyze(
                 username, password, tool_timeout=tool_timeout
             )
             result = use_case.run_one(image, all_analyzers[rerun], effective_meta)
-            producer = use_case.producer_of(all_analyzers[rerun], result)
+            producer = use_case.producer_of(
+                all_analyzers[rerun], result, effective_meta
+            )
             if metadata_dict:
                 # New --meta values are validated as in a full run, so an invalid
                 # one still exits 3 instead of hiding behind the old result.
@@ -1054,6 +1057,17 @@ def analyze(
         "Hooks never run either way."
     ),
 )
+@click.option(
+    "--max-age",
+    "max_age",
+    default="24h",
+    show_default=True,
+    metavar="DURATION",
+    help=(
+        "Warn about a replayed result that depends on the date, or on a database, "
+        "older than this (e.g. 90m, 24h, 7d). The replay goes on."
+    ),
+)
 def evaluate_cmd(
     input_path: str,
     playbook_paths: tuple[str, ...],
@@ -1065,12 +1079,19 @@ def evaluate_cmd(
     sections: str = "all",
     sarif: bool = False,
     allow_remote_templates: bool = False,
+    max_age: str = "24h",
 ) -> None:
     """Evaluate playbooks against an existing analysis report (dry-run).
 
     This command loads an existing JSON report produced by 'analyze' and
-    re-runs the playbook evaluation engine against it.
+    re-runs the playbook evaluation engine against it. It warns about each
+    result whose dependency (the date, a database) is older than --max-age.
     """
+    try:
+        max_age_delta = parse_duration(max_age)
+    except ValueError as exc:
+        raise click.BadParameter(str(exc), param_hint="--max-age") from exc
+
     try:
         data = json.loads(Path(input_path).read_text(encoding="utf-8"))
     except Exception as exc:
@@ -1106,6 +1127,8 @@ def evaluate_cmd(
             formats=formats,
             playbook_paths=playbook_paths,
             on_playbook_progress=_echo_progress,
+            max_age=max_age_delta,
+            on_warning=lambda message: click.echo(f"  Warning: {message}", err=True),
         )
     except PlaybookError as exc:
         raise click.ClickException(str(exc)) from exc
