@@ -222,8 +222,9 @@ def push_playbook(directory: Path, reference: str) -> None:
     """Validate the bundle in DIRECTORY and push it to REFERENCE (oci://registry/repo:tag).
 
     The playbook is packed into an OCI artifact and pushed; it is not signed.
-    Sign the printed digest with cosign in your own pipeline: regis loads only
-    playbooks that a trusted playbook signer signed.
+    Prints the pushed reference, pinned by digest, on stdout. Sign that digest
+    with cosign in your own pipeline: regis loads only playbooks that a trusted
+    playbook signer signed.
     """
     import json
 
@@ -262,9 +263,12 @@ def push_playbook(directory: Path, reference: str) -> None:
         raise click.ClickException(str(exc)) from exc
 
     target = reference.split("@", 1)[0].removeprefix("oci://").rsplit(":", 1)[0]
-    click.echo(f"  ✓ pushed {reference}")
-    click.echo(f"    oci://{target}@{digest}")
-    click.echo(f"  Sign it before use, for example: cosign sign {target}@{digest}")
+    click.echo(f"  ✓ pushed {reference}", err=True)
+    click.echo(
+        f"  Sign it before use, for example: cosign sign {target}@{digest}", err=True
+    )
+    # stdout holds the pinned reference alone, so a pipeline can capture it.
+    click.echo(f"oci://{target}@{digest}")
 
 
 @playbook_group.command(name="upgrade")

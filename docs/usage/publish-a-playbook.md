@@ -23,11 +23,10 @@ my-playbook/
 regis playbook push ./my-playbook oci://registry.example.com/playbooks/my-playbook:1.2.0
 ```
 
-`push` validates the playbook and its `meta.schema.json`, packs the bundle into one tar+gzip layer, and pushes an OCI 1.1 artifact. It prints the digest:
+`push` validates the playbook and its `meta.schema.json`, packs the bundle into one tar+gzip layer, and pushes an OCI 1.1 artifact. It prints the pushed reference, pinned by digest, on stdout:
 
 ```text
-  ✓ pushed oci://registry.example.com/playbooks/my-playbook:1.2.0
-    oci://registry.example.com/playbooks/my-playbook@sha256:a618…
+oci://registry.example.com/playbooks/my-playbook@sha256:a618…
 ```
 
 Packing is reproducible: the same bundle always gets the same digest. Registry credentials are read as for an analysis (`REGIS_AUTH_<HOST>_USERNAME` and `_PASSWORD`, or the Docker config): see [Registry Authentication](./registries.md).
@@ -67,11 +66,4 @@ The report names the playbook in `playbook.source`, with its digest and signer.
 
 ## Publishing from CI
 
-Run the steps above in a job triggered by a tag:
-
-1. check out the bundle;
-2. `regis playbook push`, keeping the digest it prints;
-3. `cosign sign` that digest;
-4. `regis evaluate` a reference report with the consumers' settings, so a wrong signer fails the job and not the consumers.
-
-Give the signing step only the rights it needs: an OIDC token, or access to the signing key.
+[Publish a playbook from CI](./publish-a-playbook-from-ci.md) gives a complete GitHub Actions workflow and GitLab CI job: on a tag, they push the bundle, sign its digest and check it.

@@ -214,7 +214,7 @@ $ regis playbook validate broken-playbook.yaml
 
 ### `playbook push`
 
-Validate a bundle directory and push it to a registry as a playbook artifact. It does not sign: sign the printed digest with cosign. See [Publish a playbook](../usage/publish-a-playbook.md).
+Validate a bundle directory and push it to a registry as a playbook artifact. It prints the pushed reference, pinned by digest, on stdout, and its progress on stderr. It does not sign: sign that digest with cosign. See [Publish a playbook](../usage/publish-a-playbook.md).
 
 ```bash
 regis playbook push <DIRECTORY> oci://<registry>/<repository>:<tag>

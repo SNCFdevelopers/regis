@@ -139,8 +139,8 @@ def test_push_validates_then_pushes(monkeypatch, tmp_path, bundle):
     result = CliRunner().invoke(main, ["playbook", "push", str(bundle), URI])
     assert result.exit_code == 0, result.output
     assert store.pushed[0][2]["slug"] == "default"
-    assert f"oci://registry.example.com/playbooks/default@{DIGEST}" in result.output
-    assert "cosign sign registry.example.com/playbooks/default@" in result.output
+    assert result.stdout == f"oci://registry.example.com/playbooks/default@{DIGEST}\n"
+    assert "cosign sign registry.example.com/playbooks/default@" in result.stderr
 
 
 def test_push_refuses_an_invalid_playbook(monkeypatch, tmp_path, bundle):
