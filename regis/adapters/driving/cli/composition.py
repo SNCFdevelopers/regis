@@ -10,12 +10,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import cast
 
+import click
+
 from regis.adapters.driven.http.document_fetcher import RequestsDocumentFetcher
 from regis.adapters.driven.registry.auth import resolve_credentials
 from regis.adapters.driven.registry.caching_image_inspector import (
     CachingImageInspector,
 )
 from regis.adapters.driven.registry.client import RegistryClient
+from regis.adapters.driven.registry.mirrors import mirrors_from_env, through_mirror
 from regis.adapters.driven.registry.regctl_image_inspector import RegctlImageInspector
 from regis.adapters.driven.report.file_report_sink import FileReportSink
 from regis.adapters.driven.report.presentation_renderer import (
@@ -62,10 +65,19 @@ def build_analyze_image(
     def _inspector(image: ImageReference) -> ImageInspector:
         return CachingImageInspector(RegctlImageInspector(_client(image)))
 
-    def _upstream_inspector(image: ImageReference) -> ImageInspector:
+    # Read once, so a malformed value fails the run before any analyzer starts.
+    try:
+        mirrors = mirrors_from_env()
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+
+    def _upstream_inspector(upstream: ImageReference) -> ImageInspector:
+        # A pull-through cache, when configured, serves the upstream instead of
+        # its registry (REGIS_UPSTREAM_MIRRORS), so a fleet stays under the quota.
+        image = through_mirror(upstream, mirrors)
         # The analyzed registry's credentials never reach the upstream one: the
-        # upstream gets only those resolved for its own host (--auth docker.io=…,
-        # DOCKER_HUB_*), so a fleet stays under Docker Hub's anonymous quota.
+        # upstream gets only those resolved for the host it is read from
+        # (--auth docker.io=…, DOCKER_HUB_*, or the cache's own).
         user, secret = resolve_credentials(
             image.registry, list(auths) if auths else None
         )

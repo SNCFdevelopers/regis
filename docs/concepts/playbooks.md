@@ -382,6 +382,19 @@ gets only the credentials resolved for its own host, like any registry: `--auth 
 anonymously, and Docker Hub answers `429` once a fleet passes its anonymous pull quota: `freshness`
 then reports `upstream latest unreadable` in `upstream_gaps`.
 
+Across a fleet, read the upstream through a pull-through cache instead, such as a Harbor
+proxy-cache project. `REGIS_UPSTREAM_MIRRORS` maps an upstream registry to the cache that serves
+it, comma separated:
+
+```bash
+REGIS_UPSTREAM_MIRRORS=docker.io=harbor.example/dockerhub,ghcr.io=harbor.example/ghcr
+```
+
+`docker.io/library/redis` is then read as `harbor.example/dockerhub/library/redis`, with the
+credentials resolved for `harbor.example`. The result still names `docker.io/library/redis` as
+the upstream. A malformed value stops the run. `popularity` is not concerned: it reads the Docker
+Hub API, not the registry.
+
 ### Extending the schema
 
 To declare project-specific required or optional fields, create a `meta.schema.json` inside the bundle that extends the well-known base via JSON Schema `allOf`:

@@ -39,3 +39,14 @@ regis SHALL read the upstream repository without the `--username` and `--passwor
 #### Scenario: Docker Hub credentials
 - **WHEN** the run has `--auth docker.io=user:token` and the upstream is on Docker Hub
 - **THEN** the upstream is read with `user:token`
+
+### Requirement: The upstream can be read through a pull-through cache
+The operator SHALL be able to map an upstream registry to a pull-through cache in `REGIS_UPSTREAM_MIRRORS`, as comma-separated `upstream=host[/prefix]` pairs. When the upstream registry is mapped, regis SHALL read its tags and manifests from `host/prefix/<repository>`, with the credentials resolved for `host`, and SHALL still report the upstream reference itself. A malformed value SHALL stop the run before any analyzer starts.
+
+#### Scenario: Docker Hub through a Harbor proxy cache
+- **WHEN** `REGIS_UPSTREAM_MIRRORS=docker.io=harbor.example/dockerhub` and the upstream is `docker.io/library/redis`
+- **THEN** the upstream tags are read from `harbor.example/dockerhub/library/redis`, and the result has `upstream: docker.io/library/redis`
+
+#### Scenario: Mistyped cache
+- **WHEN** `REGIS_UPSTREAM_MIRRORS=docker.io`
+- **THEN** the run stops with an error naming `REGIS_UPSTREAM_MIRRORS`
