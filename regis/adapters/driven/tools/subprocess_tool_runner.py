@@ -47,6 +47,14 @@ _ATTESTATION_NO_MATCH = (
     "none of the attestations matched",
     "no valid bundles",
 )
+# Among those, what cosign says when an attestation of the type IS there but does not
+# verify for this signer: another key or identity, or a trust root that does not cover
+# it (no SCT, log entry unknown to the trusted root). Worth a gap when no signer verifies.
+_ATTESTATION_REJECTED = (
+    "failed to verify",
+    "none of the expected identities matched",
+    "no matching CertificateIdentity",
+)
 
 
 def _statements(
@@ -333,18 +341,33 @@ class SubprocessToolRunner(ToolRunner):
         tlog = ["--insecure-ignore-tlog=true"] if ignore_tlog() else root
         signers += [(key.fingerprint, ["--key", key.path, *tlog]) for key in keys]
         statements: list[dict[str, Any]] = []
+        rejected: list[str] = []
         for name, args in signers:
             # One signer failing to verify must not lose what the others signed.
             try:
-                statements += self._cosign_attestations(image, predicate_type, args)
+                found, rejection = self._cosign_attestations(
+                    image, predicate_type, args
+                )
             except ToolError as exc:
                 gaps.append(f"signer {name}: {exc}")
+                continue
+            statements += found
+            if rejection:
+                rejected.append(f"signer {name}: {rejection}")
+        if not statements:
+            # An attestation that no trusted signer signed is not one, but the
+            # operator must see it was there: a wrong key looks like no attestation.
+            gaps += rejected
         return statements, gaps
 
     def _cosign_attestations(
         self, image: ImageReference, predicate_type: str, args: list[str]
-    ) -> list[dict[str, Any]]:
-        """Run ``cosign verify-attestation`` on *image*; empty when none matches."""
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """Run ``cosign verify-attestation`` on *image*; empty when none matches.
+
+        Also return why cosign rejected an attestation of the type that is
+        present but that this signer did not sign, else None.
+        """
         self._invoked.add("cosign")
         binary = ensure_tool("cosign")
         argv = [
@@ -371,12 +394,15 @@ class SubprocessToolRunner(ToolRunner):
                 shutil.rmtree(config_dir, ignore_errors=True)
         if proc.returncode != 0:
             if any(marker in proc.stderr for marker in _ATTESTATION_NO_MATCH):
-                return []
+                if any(marker in proc.stderr for marker in _ATTESTATION_REJECTED):
+                    reason = proc.stderr.strip().splitlines()[-1][-300:]
+                    return [], f"attestation present but not verified: {reason}"
+                return [], None
             raise ToolError(
                 f"cosign verify-attestation failed: {proc.stderr.strip()[-500:]}"
             )
         digest = image.tag if image.tag.startswith("sha256:") else None
-        return _statements(proc.stdout, predicate_type, digest)
+        return _statements(proc.stdout, predicate_type, digest), None
 
     def run(
         self, tool: str, args: Sequence[str], *, timeout: int | None = None

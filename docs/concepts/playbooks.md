@@ -294,6 +294,7 @@ Regis ships with a base schema defining standard CI metadata fields:
 | `ci.platform` | `"github"` \| `"gitlab"` | CI platform           |
 | `ci.job.id`   | `string`                 | CI job identifier     |
 | `ci.job.url`  | `string` (URI)           | URL to the CI job run |
+| `upstream`    | `string`                 | Upstream repository of a mirrored image, e.g. `docker.io/library/redis` (see [Mirrored images](#mirrored-images)) |
 
 These fields are always recognized — no schema required to use them.
 
@@ -346,6 +347,38 @@ flag a value the image named itself.
 regis analyze ghcr.io/acme/api:2.4.1 \
   --meta analyzers.endoflife.product=nodejs --meta analyzers.endoflife.version=22
 ```
+
+### Mirrored images
+
+Most images judged in a registry pipeline are copies: an importer pulls them from Docker Hub and
+pushes them to an internal registry. The artifact analyzers (`cve`, `sbom`, `secrets`, …) are
+right to read the copy. The project analyzers judge the upstream project instead:
+
+- `popularity` asks Docker Hub about the upstream repository, and reports nothing for an
+  upstream on another registry;
+- `freshness` compares the analyzed tag with the upstream `latest`;
+- `versioning` classifies the tags the upstream lists, not the subset the importer copied.
+
+Regis never guesses the upstream and never takes it from the image. It reads, in this order:
+
+1. `--meta upstream=docker.io/library/redis`;
+2. the `source` of knock's transform attestation (predicate type
+   `https://knock.dev/predicate/transform/v1`) on the analyzed digest. knock signs it when it
+   copies or rebuilds an image. Regis trusts it for the same signers as the declarations
+   attestation above (`REGIS_DECLARATIONS_*`).
+
+Without either, these analyzers read the analyzed repository, as before. When they read an
+upstream, their result says which one (`upstream`, `upstream_source`: `meta` or `attestation`,
+`upstream_digest`), and `upstream_gaps` says why an attestation could not be read: also when one
+is there but does not verify for any configured signer (another key or identity, or a trust root
+that does not cover it: set `REGIS_COSIGN_TRUSTED_ROOT` for a private Sigstore), and, for
+`freshness`, when the upstream `latest` could not be read.
+
+The `--username`/`--password` of the analyzed registry are never sent to the upstream registry. It
+gets only the credentials resolved for its own host, like any registry: `--auth docker.io=user:token`,
+`DOCKER_HUB_USERNAME`/`DOCKER_HUB_PASSWORD`, or the Docker config. Without them it is read
+anonymously, and Docker Hub answers `429` once a fleet passes its anonymous pull quota: `freshness`
+then reports `upstream latest unreadable` in `upstream_gaps`.
 
 ### Extending the schema
 

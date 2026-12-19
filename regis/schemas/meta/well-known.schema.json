@@ -31,6 +31,11 @@
         }
       },
       "additionalProperties": true
+    },
+    "upstream": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9.:/_-]+$",
+      "description": "The upstream repository the analyzed image was copied or rebuilt from, e.g. docker.io/library/redis. The project analyzers (popularity, freshness, versioning) read it instead of the analyzed repository. Wins over the source of knock's transform attestation (https://knock.dev/predicate/transform/v1)."
     }
   },
   "additionalProperties": true

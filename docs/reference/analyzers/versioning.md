@@ -24,3 +24,10 @@ Versioning helps ensure that images follow predictable release cycles. The analy
 | `named`             | Human-readable label                                   | `latest`, `stable`, `edge`                           |
 
 The **SemVer Compliance Percentage** counts `semver`, `semver-variant`, `semver-prerelease`, `numeric`, and `numeric-variant` tags as semver-aligned, since `numeric` and `numeric-variant` tags are floating aliases that always resolve to a specific semver release.
+
+## Mirrored images
+
+When the analyzed image is a copy whose upstream is known (`--meta upstream`, or knock's verified
+transform attestation), this analyzer reads the upstream repository instead of the copy, and its
+result carries `upstream`, `upstream_source` and `upstream_digest`. See
+[Mirrored images](../../concepts/playbooks.md#mirrored-images).

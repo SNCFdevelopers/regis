@@ -15,6 +15,7 @@ def test_analysis_context_holds_image_and_ports() -> None:
         "inspector",
         "tools",
         "metadata",
+        "upstream_lookup",
     }
 
     # Construction + attribute round-trip exercises the dataclass itself.
@@ -26,6 +27,9 @@ def test_analysis_context_holds_image_and_ports() -> None:
     assert ctx.inspector is inspector
     assert ctx.tools is tools
     assert ctx.metadata == {}
+    # Built by hand, a context knows no upstream and reads the image itself.
+    assert ctx.upstream().image is None
+    assert ctx.upstream_inspector() is inspector
 
 
 def _ctx(metadata):

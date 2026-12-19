@@ -20,8 +20,10 @@ logger = logging.getLogger(__name__)
 _PINNED_BEFORE = datetime(1980, 1, 1, tzinfo=timezone.utc)
 
 
-def _get_created_date(inspector: ImageInspector, reference: str) -> str | None:
-    """Extract the creation date from an image config using the domain helper."""
+def _read_created_date(
+    inspector: ImageInspector, reference: str
+) -> tuple[str | None, str | None]:
+    """Return the creation date from an image config, and why it could not be read."""
     try:
         try:
             config = get_image_config(inspector, reference, "linux", "amd64")
@@ -29,10 +31,15 @@ def _get_created_date(inspector: ImageInspector, reference: str) -> str | None:
             # No linux/amd64 in the index (a single-platform arm64 build): the creation
             # date is not a per-architecture fact, any real platform's config carries it.
             config = get_first_platform_config(inspector, reference)
-        return config.get("created")  # type: ignore[no-any-return]
-    except Exception:
+        return config.get("created"), None
+    except Exception as exc:
         logger.debug("get_image_config failed for %s", reference, exc_info=True)
-        return None
+        return None, str(exc) or type(exc).__name__
+
+
+def _get_created_date(inspector: ImageInspector, reference: str) -> str | None:
+    """Extract the creation date from an image config using the domain helper."""
+    return _read_created_date(inspector, reference)[0]
 
 
 class FreshnessAnalyzer(BaseAnalyzer):
@@ -65,9 +72,23 @@ class FreshnessAnalyzer(BaseAnalyzer):
         # Get creation date for the analyzed tag.
         tag_created = _get_created_date(ctx.inspector, tag)
 
-        # Get creation date for "latest".
+        # Get creation date for "latest": upstream's when the image is a copy, so a
+        # mirror is compared with what the project released, not what was imported.
+        upstream = ctx.upstream()
+        provenance = upstream.fields()
         latest_created = None
-        if tag != "latest":
+        if upstream.image is not None:
+            latest_created, error = _read_created_date(
+                ctx.upstream_inspector(), "latest"
+            )
+            if error:
+                # Docker Hub answers 429 to anonymous pulls past its quota: say so,
+                # or a mirror looks neither fresh nor stale for no visible reason.
+                provenance["upstream_gaps"] = [
+                    *provenance.get("upstream_gaps", []),
+                    f"upstream latest unreadable: {error.strip()[:300]}",
+                ]
+        elif tag != "latest":
             latest_created = _get_created_date(ctx.inspector, "latest")
 
         # Compute age and delta.
@@ -107,5 +128,7 @@ class FreshnessAnalyzer(BaseAnalyzer):
             "age_days": age_days,
             "behind_latest_days": behind_days,
             "reproducible_build": reproducible_build,
-            "is_latest": tag == "latest" or behind_days == 0,
+            "is_latest": (tag == "latest" and upstream.image is None)
+            or behind_days == 0,
+            **provenance,
         }

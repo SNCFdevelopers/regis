@@ -7,9 +7,11 @@ adapter imports.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import cast
 
 from regis.adapters.driven.http.document_fetcher import RequestsDocumentFetcher
+from regis.adapters.driven.registry.auth import resolve_credentials
 from regis.adapters.driven.registry.caching_image_inspector import (
     CachingImageInspector,
 )
@@ -39,12 +41,14 @@ def build_analyze_image(
     sections: str = "all",
     allow_remote_templates: bool = False,
     tool_timeout: int = 300,
+    auths: Sequence[str] | None = None,
 ) -> AnalyzeImage:
     """Wire an AnalyzeImage for the given registry credentials.
 
     - ``tools``: a shared, stateless SubprocessToolRunner (creds live here).
     - ``inspector_factory``: a fresh regctl ImageInspector per image (creds captured).
     - ``sink``: a FileReportSink configured with the given output template and options.
+    - ``auths``: the ``--auth`` values, read again for the upstream's own registry.
     """
 
     def _client(image: ImageReference) -> RegistryClient:
@@ -57,6 +61,24 @@ def build_analyze_image(
 
     def _inspector(image: ImageReference) -> ImageInspector:
         return CachingImageInspector(RegctlImageInspector(_client(image)))
+
+    def _upstream_inspector(image: ImageReference) -> ImageInspector:
+        # The analyzed registry's credentials never reach the upstream one: the
+        # upstream gets only those resolved for its own host (--auth docker.io=…,
+        # DOCKER_HUB_*), so a fleet stays under Docker Hub's anonymous quota.
+        user, secret = resolve_credentials(
+            image.registry, list(auths) if auths else None
+        )
+        return CachingImageInspector(
+            RegctlImageInspector(
+                RegistryClient(
+                    registry=image.registry,
+                    repository=image.repository,
+                    username=user,
+                    password=secret,
+                )
+            )
+        )
 
     def _decorate_tools(base: ToolRunner, share: bool) -> ToolRunner:
         # The composition root always supplies a SubprocessToolRunner as `tools`;
@@ -81,6 +103,7 @@ def build_analyze_image(
         sink=sink,
         presentation=presentation,
         document_fetcher=RequestsDocumentFetcher(),
+        upstream_inspector_factory=_upstream_inspector,
     )
 
 

@@ -758,7 +758,10 @@ def analyze(
                 platform=platform,
             )
             use_case = build_analyze_image(
-                username, password, tool_timeout=tool_timeout
+                username,
+                password,
+                tool_timeout=tool_timeout,
+                auths=list(auth) if auth else None,
             )
             result = use_case.run_one(image, all_analyzers[rerun], effective_meta)
             producer = use_case.producer_of(
@@ -965,6 +968,7 @@ def analyze(
         sections=sections,
         allow_remote_templates=allow_remote_templates,
         tool_timeout=tool_timeout,
+        auths=list(auth) if auth else None,
     )
 
     def _on_playbook_progress(msg: str) -> None:

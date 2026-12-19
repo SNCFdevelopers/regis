@@ -31,6 +31,7 @@ from regis.core.domain.context import AnalysisContext
 from regis.core.domain.errors import AnalyzerError, RegistryError, ToolError
 from regis.core.domain.producers import inputs_digest
 from regis.core.domain.rules.breach import breached_slugs
+from regis.core.domain.upstream import UpstreamLookup
 from regis.core.model.image_reference import ImageReference
 from regis.core.model.report import REPORT_SCHEMA_VERSION, Report
 from regis.core.ports.document_fetcher import DocumentFetcher
@@ -114,8 +115,12 @@ class AnalyzeImage:
         presentation: PresentationRenderer,
         tools_decorator: ToolsDecorator | None = None,
         document_fetcher: DocumentFetcher | None = None,
+        upstream_inspector_factory: InspectorFactory | None = None,
     ) -> None:
         self._document_fetcher = document_fetcher
+        # The upstream lives on another registry: it never receives the
+        # credentials of the analyzed one. Without a factory, tags are read on the image.
+        self._upstream_inspector_factory = upstream_inspector_factory
         self._tools = tools
         self._inspector_factory = inspector_factory
         self._sink = sink
@@ -133,12 +138,25 @@ class AnalyzeImage:
         inspector: ImageInspector,
         tools: ToolRunner,
         metadata: Mapping[str, Any] | None = None,
+        upstream: UpstreamLookup | None = None,
     ) -> dict[str, Any]:
         """Run one analyzer instance against a shared inspector + tools; validate."""
-        ctx = AnalysisContext(image, inspector, tools, metadata or {})
+        ctx = AnalysisContext(image, inspector, tools, metadata or {}, upstream)
         report = analyzer.analyze(ctx)
         analyzer.validate(report)
         return report
+
+    def _upstream_lookup(
+        self,
+        image: ImageReference,
+        inspector: ImageInspector,
+        tools: ToolRunner,
+        metadata: Mapping[str, Any] | None,
+    ) -> UpstreamLookup:
+        """Return the run's upstream lookup; it resolves nothing until asked."""
+        return UpstreamLookup(
+            image, inspector, tools, metadata or {}, self._upstream_inspector_factory
+        )
 
     def producer_of(
         self,
@@ -225,7 +243,10 @@ class AnalyzeImage:
         inspector = self._inspector_factory(image)
         start = time.monotonic()
         try:
-            return self._dispatch(analyzer, image, inspector, self._tools, metadata)
+            upstream = self._upstream_lookup(image, inspector, self._tools, metadata)
+            return self._dispatch(
+                analyzer, image, inspector, self._tools, metadata, upstream
+            )
         finally:
             logger.debug(
                 "analyzer %s finished in %.2fs",
@@ -265,12 +286,16 @@ class AnalyzeImage:
             else self._tools
         )
 
+        upstream = self._upstream_lookup(image, inspector, tools, metadata)
+
         def _timed(name: str, cls: type) -> tuple[str, dict[str, Any]]:
             # Record the start time before instantiation so a constructor that
             # raises is still timed and the draining thread reads a real elapsed.
             start_times[name] = time.monotonic()
             try:
-                return name, self._dispatch(cls(), image, inspector, tools, metadata)
+                return name, self._dispatch(
+                    cls(), image, inspector, tools, metadata, upstream
+                )
             finally:
                 logger.debug(
                     "analyzer %s finished in %.2fs",
