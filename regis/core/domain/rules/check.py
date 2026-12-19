@@ -21,7 +21,17 @@ from regis.core.domain.rules import cel
 
 
 def iter_conditions(spec: Mapping[str, Any]) -> Iterator[tuple[str, Any]]:
-    """Yield ``(where, condition)`` for every condition of a playbook ``spec``."""
+    """Yield ``(where, condition)`` for every condition of a playbook ``spec``.
+
+    A rule has a condition of its own only when it binds a criterion template
+    that takes a CEL expression as a param (``cve-matching``'s ``where``): the
+    template's condition with the expression put in. Any other template's
+    condition ships with regis and is tested there.
+    """
+    for i, rule in enumerate(spec.get("rules") or []):
+        names = _expression_params(rule.get("provider"), rule.get("criterion"))
+        if names:
+            yield f"rules[{i}]", _RuleCondition(rule, names)
     for i, tier in enumerate(spec.get("tiers") or []):
         yield f"tiers[{i}].condition", tier.get("condition")
     for i, badge in enumerate(spec.get("badges") or []):
@@ -38,9 +48,42 @@ def iter_conditions(spec: Mapping[str, Any]) -> Iterator[tuple[str, Any]]:
             yield f"{where}.check_if", item.get("check_if")
 
 
+class _RuleCondition:
+    """A template condition still waiting for the playbook's expression params."""
+
+    def __init__(self, rule: Mapping[str, Any], names: tuple[str, ...]) -> None:
+        self.rule = rule
+        self.names = names
+
+    def source(self) -> str:
+        template = _template(self.rule.get("provider"), self.rule.get("criterion"))
+        params = {
+            **(template or {}).get("params", {}),
+            **(self.rule.get("options") or {}),
+        }
+        return cel.splice(str((template or {}).get("condition")), params, self.names)
+
+
+def _template(provider: Any, criterion: Any) -> dict[str, Any] | None:
+    from regis.core.domain.analyzers.discovery import discover_analyzers
+
+    cls = discover_analyzers().get(provider) if isinstance(provider, str) else None
+    for template in cls.default_criteria() if cls else []:
+        if template.get("slug") == criterion:
+            return template
+    return None
+
+
+def _expression_params(provider: Any, criterion: Any) -> tuple[str, ...]:
+    template = _template(provider, criterion)
+    return tuple((template or {}).get("expression_params") or ())
+
+
 def condition_errors(source: Any) -> list[str]:
     """Why *source* is not a valid condition; empty when it is."""
     try:
+        if isinstance(source, _RuleCondition):
+            source = source.source()
         condition = cel.compile_condition(source)
     except (cel.ConditionSyntaxError, TypeError) as exc:
         return [str(exc)]

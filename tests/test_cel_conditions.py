@@ -78,7 +78,61 @@ def test_comprehension_variables_are_not_roots() -> None:
         "criterion.params.labels.all(l, l in results.oci.labels)"
     )
     assert condition.roots == {"criterion", "results"}
-    assert condition.paths == {"criterion.params.labels", "results.oci.labels"}
+    assert condition.paths == {
+        "criterion.params.labels",
+        "criterion.params.labels[*]",
+        "results.oci.labels",
+    }
+
+
+def test_comprehension_variables_read_their_list_items() -> None:
+    condition = cel.compile_condition(
+        'results.cve.vulnerabilities.exists(v, v.Severity == "CRITICAL"'
+        " && results.oci.platforms.exists(p, p.user == v.PkgName))"
+        " && [1].all(n, n > 0)"
+    )
+    assert condition.paths == {
+        "results.cve.vulnerabilities",
+        "results.cve.vulnerabilities[*].Severity",
+        "results.cve.vulnerabilities[*].PkgName",
+        "results.oci.platforms",
+        "results.oci.platforms[*].user",
+    }
+
+
+def test_a_name_bound_to_two_lists_is_not_checked() -> None:
+    condition = cel.compile_condition(
+        "results.a.x.exists(v, v.f) && results.b.y.exists(v, v.g)"
+    )
+    assert condition.paths == {"results.a.x", "results.b.y"}
+
+
+def test_nested_comprehensions_rebind_through_their_lists() -> None:
+    condition = cel.compile_condition(
+        'results.a.targets.exists(t, t.items.exists(i, i.name == "x"))'
+    )
+    assert "results.a.targets[*].items[*].name" in condition.paths
+
+
+def test_has_guards_a_read_inside_a_macro() -> None:
+    vulns = [{"EPSS": 0.5}, {}]
+    source = (
+        "results.cve.vulnerabilities.filter(v, has(v.EPSS) && v.EPSS > 0.1).size() == 1"
+    )
+    assert _status(source, {"results": {"cve": {"vulnerabilities": vulns}}}) == "passed"
+
+
+def test_splice_puts_expression_params_in_parentheses() -> None:
+    spliced = cel.splice(
+        "x.filter(v, ${criterion.params.where}).size() == 0",
+        {"where": "v.a || v.b"},
+        ["where"],
+    )
+    assert spliced == "x.filter(v, (v.a || v.b)).size() == 0"
+    assert cel.splice("true", {}, None) == "true"
+    for bad in (None, "  ", 3, "v.a)"):
+        with pytest.raises(cel.ConditionSyntaxError):
+            cel.splice("${criterion.params.where}", {"where": bad}, ["where"])
 
 
 def test_rules_are_exposed_by_slug() -> None:
@@ -131,31 +185,13 @@ def test_invalid_sources_raise(source: object) -> None:
 
 
 def test_regis_functions_are_registered() -> None:
-    assert {"cve_count", "days_until", "is_set", "is_url"} <= set(cel.function_names())
+    assert {"days_until", "is_set", "is_url"} <= set(cel.function_names())
+    assert "cve_count" not in cel.function_names()
 
 
 def test_days_until() -> None:
     assert _status('days_until("2999-01-01") > 0', {}) == "passed"
     assert _status('days_until("not a date") > 0', {}) == "error"
-
-
-def test_cve_count_reports_a_missing_field() -> None:
-    targets = [{"Target": "os", "Vulnerabilities": [{"Severity": "CRITICAL"}]}]
-    params = {"level": "critical", "fix": "available", "exclude_package_types": True}
-    outcome = cel.evaluate(
-        "cve_count(results.cve.targets, criterion.params) <= 0",
-        {"results": {"cve": {"targets": targets}}, "criterion": {"params": params}},
-    )
-    assert outcome.status == "incomplete"
-    assert outcome.missing == ("results.cve.targets.0.Vulnerabilities.0.Fixed",)
-
-
-def test_cve_count_needs_a_list() -> None:
-    outcome = cel.evaluate(
-        "cve_count(results.cve.targets, criterion.params) <= 0",
-        {"results": {"cve": {"targets": "x"}}, "criterion": {"params": {}}},
-    )
-    assert outcome.status == "error"
 
 
 # --------------------------------------------------------------------- load-time checks
@@ -215,7 +251,11 @@ def test_every_shipped_criterion_compiles_and_reads_known_fields() -> None:
     from regis.core.domain.analyzers.discovery import discover_analyzers
 
     for template in get_criterion_templates(sorted(discover_analyzers())):
-        assert condition_errors(template["condition"]) == [], template["slug"]
+        names = template.get("expression_params")
+        source = cel.splice(
+            template["condition"], dict.fromkeys(names or [], "true"), names
+        )
+        assert condition_errors(source) == [], template["slug"]
 
 
 def test_the_default_playbook_loads() -> None:

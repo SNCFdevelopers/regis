@@ -17,7 +17,7 @@
     "negligible_count",
     "unknown_count",
     "fixed_count",
-    "targets"
+    "vulnerabilities"
   ],
   "properties": {
     "analyzer": { "type": "string", "const": "cve" },
@@ -40,64 +40,57 @@
       "minimum": 0,
       "description": "Distinct advisories without a CVE identifier (GHSA-only, for example). They cannot match CISA KEV, so a rule on KnownExploited never counts them."
     },
-    "targets": {
+    "vulnerabilities": {
       "type": "array",
+      "description": "One entry per match: a vulnerability on one package. A CEL rule filters them: results.cve.vulnerabilities.filter(v, v.KnownExploited).size() == 0.",
       "items": {
         "type": "object",
-        "required": ["Target", "Vulnerabilities"],
+        "required": [
+          "VulnerabilityID",
+          "PkgName",
+          "PkgType",
+          "InstalledVersion",
+          "Severity"
+        ],
         "properties": {
-          "Target": {
+          "VulnerabilityID": { "type": "string" },
+          "PkgName": { "type": "string" },
+          "PkgType": {
             "type": "string",
-            "description": "Artifact type (apk, deb, python, …)."
+            "description": "Package type, as grype reports it (apk, deb, go-module, python, …), or unknown."
           },
-          "Vulnerabilities": {
-            "type": ["array", "null"],
-            "items": {
-              "type": "object",
-              "required": [
-                "VulnerabilityID",
-                "PkgName",
-                "InstalledVersion",
-                "Severity"
-              ],
-              "properties": {
-                "VulnerabilityID": { "type": "string" },
-                "PkgName": { "type": "string" },
-                "InstalledVersion": { "type": "string" },
-                "FixedVersion": { "type": "string" },
-                "Severity": { "type": "string" },
-                "Fixed": {
-                  "type": "boolean",
-                  "description": "True when the scanner reports a fix for this vulnerability."
-                },
-                "FixState": {
-                  "type": "string",
-                  "description": "The scanner's fix state: fixed, not-fixed, wont-fix or unknown."
-                },
-                "KnownExploited": {
-                  "type": "boolean",
-                  "description": "True when the vulnerability is in the CISA Known Exploited Vulnerabilities catalog."
-                },
-                "KEVDateAdded": {
-                  "type": "string",
-                  "description": "The date it was added to CISA KEV."
-                },
-                "EPSS": {
-                  "type": "number",
-                  "minimum": 0,
-                  "maximum": 1,
-                  "description": "EPSS probability of exploitation in the next 30 days. Absent without a CVE identifier."
-                },
-                "EPSSPercentile": { "type": "number", "minimum": 0, "maximum": 1 },
-                "Risk": {
-                  "type": "number",
-                  "description": "The scanner's risk score, which combines severity, EPSS and KEV."
-                },
-                "Title": { "type": "string" },
-                "Description": { "type": "string" }
-              }
-            }
-          }
+          "InstalledVersion": { "type": "string" },
+          "FixedVersion": { "type": "string" },
+          "Severity": { "type": "string" },
+          "Fixed": {
+            "type": "boolean",
+            "description": "True when the scanner reports a fix for this vulnerability."
+          },
+          "FixState": {
+            "type": "string",
+            "description": "The scanner's fix state: fixed, not-fixed, wont-fix or unknown."
+          },
+          "KnownExploited": {
+            "type": "boolean",
+            "description": "True when the vulnerability is in the CISA Known Exploited Vulnerabilities catalog."
+          },
+          "KEVDateAdded": {
+            "type": "string",
+            "description": "The date it was added to CISA KEV."
+          },
+          "EPSS": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "EPSS probability of exploitation in the next 30 days. Absent without a CVE identifier."
+          },
+          "EPSSPercentile": { "type": "number", "minimum": 0, "maximum": 1 },
+          "Risk": {
+            "type": "number",
+            "description": "The scanner's risk score, which combines severity, EPSS and KEV."
+          },
+          "Title": { "type": "string" },
+          "Description": { "type": "string" }
         }
       }
     },

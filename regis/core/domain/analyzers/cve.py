@@ -60,29 +60,25 @@ class CveAnalyzer(BaseAnalyzer):
                 },
             },
             {
-                "slug": "cve-count-by-package",
+                "slug": "cve-matching",
                 "description": (
-                    "Max allowed vulnerabilities of a severity in some package types "
-                    "(grype artifact types: deb, apk, rpm, go-module, binary, "
-                    "java-archive, python, npm, …), optionally only those with or "
-                    "without a fix."
+                    "Max allowed vulnerabilities that match a CEL predicate on one "
+                    "vulnerability, `v`: its severity, package type, fix state, "
+                    "CISA KEV listing, EPSS score… For example "
+                    '`v.FixState == "not-fixed" && has(v.EPSS) && v.EPSS >= 0.1`.'
                 ),
                 "level": "warning",
                 "tags": ["security"],
-                "params": {
-                    "level": "critical",
-                    "max_count": 0,
-                    "package_types": [],
-                    "exclude_package_types": False,
-                    "fix": "any",
-                    "fix_states": [],
-                    "known_exploited": "any",
-                    "min_epss": 0,
-                },
-                "condition": "cve_count(results.cve.targets, criterion.params) <= criterion.params.max_count",
+                "params": {"max_count": 0},
+                # `where` is a CEL expression, put into the condition (cel.splice).
+                "expression_params": ["where"],
+                "condition": (
+                    "results.cve.vulnerabilities.filter(v, ${criterion.params.where})"
+                    ".size() <= criterion.params.max_count"
+                ),
                 "messages": {
-                    "pass": "${criterion.params.level} vulnerabilities in package types ${criterion.params.package_types} (excluded: ${criterion.params.exclude_package_types}, fix: ${criterion.params.fix}) are within limits.",  # nosec B105
-                    "fail": "Image has more than ${criterion.params.max_count} ${criterion.params.level} vulnerabilities in package types ${criterion.params.package_types} (excluded: ${criterion.params.exclude_package_types}, fix: ${criterion.params.fix}).",
+                    "pass": "No more than ${criterion.params.max_count} vulnerabilities match ${criterion.params.where}.",  # nosec B105
+                    "fail": "Image has more than ${criterion.params.max_count} vulnerabilities that match ${criterion.params.where}.",
                 },
             },
             {
@@ -93,18 +89,11 @@ class CveAnalyzer(BaseAnalyzer):
                 ),
                 "level": "warning",
                 "tags": ["security"],
-                "params": {
-                    "level": "any",
-                    "max_count": 0,
-                    # Every package type: excluding none of them.
-                    "package_types": [],
-                    "exclude_package_types": True,
-                    "fix": "any",
-                    "fix_states": [],
-                    "known_exploited": "yes",
-                    "min_epss": 0,
-                },
-                "condition": "cve_count(results.cve.targets, criterion.params) <= criterion.params.max_count",
+                "params": {"max_count": 0},
+                "condition": (
+                    "results.cve.vulnerabilities.filter(v, v.KnownExploited)"
+                    ".size() <= criterion.params.max_count"
+                ),
                 "messages": {
                     "pass": "No more than ${criterion.params.max_count} known exploited vulnerabilities.",  # nosec B105
                     "fail": "Image has more than ${criterion.params.max_count} vulnerabilities listed in CISA KEV.",
@@ -161,7 +150,7 @@ class CveAnalyzer(BaseAnalyzer):
 
         counts = {field: 0 for field in _SEVERITY_FIELD.values()}
         fixed_count = 0
-        grouped: dict[str, list[dict[str, Any]]] = {}
+        vulnerabilities: list[dict[str, Any]] = []
         advisory_ids: set[str] = set()
 
         for match in data.get("matches", []):
@@ -178,6 +167,7 @@ class CveAnalyzer(BaseAnalyzer):
             entry: dict[str, Any] = {
                 "VulnerabilityID": vuln.get("id", ""),
                 "PkgName": artifact.get("name", ""),
+                "PkgType": artifact.get("type") or "unknown",
                 "InstalledVersion": artifact.get("version", ""),
                 "FixedVersion": fixed_versions[0] if fixed_versions else "",
                 "Severity": severity.upper(),
@@ -188,13 +178,7 @@ class CveAnalyzer(BaseAnalyzer):
             }
             entry.update(self._exploitation(vuln))
             advisory_ids.add(entry["VulnerabilityID"])
-            atype = artifact.get("type", "unknown")
-            grouped.setdefault(atype, []).append(entry)
-
-        targets = [
-            {"Target": atype, "Vulnerabilities": vulns}
-            for atype, vulns in sorted(grouped.items())
-        ]
+            vulnerabilities.append(entry)
 
         return {
             "analyzer": self.name,
@@ -211,6 +195,7 @@ class CveAnalyzer(BaseAnalyzer):
             "without_cve_id_count": len(
                 {vid for vid in advisory_ids if vid and without_cve_id(vid)}
             ),
-            "targets": targets,
+            # One flat list, so a CEL rule filters it in one pass (#906).
+            "vulnerabilities": sorted(vulnerabilities, key=lambda v: v["PkgType"]),
             "source": self._source_from_descriptor(data.get("descriptor", {})),
         }

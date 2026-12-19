@@ -147,8 +147,8 @@ def test_options_of_a_criterion_are_accepted() -> None:
     _validator().validate(
         _rule(
             "cve",
-            "cve-count-by-package",
-            {"level": "high", "fix": "available", "min_epss": 0.5, "max_count": 0},
+            "cve-matching",
+            {"where": 'v.FixState == "not-fixed"', "max_count": 0},
         )
     )
 
@@ -156,13 +156,13 @@ def test_options_of_a_criterion_are_accepted() -> None:
 @pytest.mark.parametrize(
     "options",
     [
-        {"min_epss": "high"},  # read with float(): failed halfway through an evaluation
-        {"min_epss": 2},
-        {"fix": "sometimes"},
-        {"max_count": -1},
-        {"max_cuont": 0},  # an unknown option was silently ignored
+        {"max_count": 0},  # no filter: the rule would count everything
+        {"where": ""},
+        {"where": "v.KnownExploited", "max_count": -1},
+        {"where": True},
+        {"where": "true", "max_cuont": 0},  # an unknown option was silently ignored
     ],
 )
 def test_wrong_or_unknown_options_are_refused(options: dict) -> None:
     with pytest.raises(jsonschema.ValidationError):
-        _validator().validate(_rule("cve", "cve-count-by-package", options))
+        _validator().validate(_rule("cve", "cve-matching", options))

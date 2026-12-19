@@ -6,7 +6,6 @@ import logging
 import re
 import warnings
 from datetime import datetime, timezone
-from collections.abc import Callable
 from typing import Any
 
 from celpy.evaluation import CELEvalError
@@ -283,72 +282,6 @@ def resolve_rules(
     return list(final_dict.values())
 
 
-def cve_count(
-    targets: Any,
-    params: Any,
-    on_missing: Callable[[int, int, str], None] | None = None,
-) -> int | None:
-    """Count the vulnerabilities of ``results.cve.targets`` that match a rule's scope.
-
-    Scope: ``level`` (case-insensitive severity, or ``any``), ``package_types`` with
-    ``exclude_package_types``, ``fix`` (``any``, ``available``, ``unavailable``),
-    ``fix_states`` (grype's states, empty for any), ``known_exploited`` (``any``,
-    ``yes``, ``no``: in CISA KEV) and ``min_epss`` (an EPSS score from 0 to 1; an
-    entry without a score, such as a GHSA-only advisory, counts as 0).
-    With a fix or KEV restriction, an entry without the field it reads marks the
-    rule incomplete: *on_missing* receives its target index, vulnerability index
-    and field. Returns ``None`` when there are no targets (the scan did not run
-    or failed), so a ``<=`` limit fails closed, as ``cve-count`` does.
-    """
-    if not isinstance(targets, list):
-        return None
-    if not isinstance(params, dict):
-        return 0
-    level = str(params.get("level", "")).upper()
-    types = params.get("package_types") or []
-    exclude = bool(params.get("exclude_package_types", False))
-    fix = params.get("fix", "any")
-    fix_states = params.get("fix_states") or []
-    kev = params.get("known_exploited", "any")
-    min_epss = float(params.get("min_epss") or 0)
-    count = 0
-
-    def has(vuln: dict[str, Any], key: str, i: int, j: int) -> bool:
-        if key in vuln:
-            return True
-        if on_missing:
-            on_missing(i, j, key)
-        return False
-
-    for i, target in enumerate(targets):
-        if not isinstance(target, dict):
-            continue
-        if (target.get("Target") in types) == exclude:
-            continue
-        for j, vuln in enumerate(target.get("Vulnerabilities") or []):
-            if level != "ANY" and str(vuln.get("Severity", "")).upper() != level:
-                continue
-            if fix != "any":
-                if not has(vuln, "Fixed", i, j):
-                    continue
-                if vuln["Fixed"] != (fix == "available"):
-                    continue
-            if fix_states:
-                if not has(vuln, "FixState", i, j):
-                    continue
-                if vuln["FixState"] not in fix_states:
-                    continue
-            if kev != "any":
-                if not has(vuln, "KnownExploited", i, j):
-                    continue
-                if vuln["KnownExploited"] != (kev == "yes"):
-                    continue
-            if min_epss and float(vuln.get("EPSS") or 0) < min_epss:
-                continue
-            count += 1
-    return count
-
-
 def days_until(value: Any) -> int | None:
     """Days from today (UTC) to an ISO date or date-time; ``None`` for anything else."""
     if not isinstance(value, str):
@@ -362,22 +295,6 @@ def days_until(value: Any) -> int | None:
     return (when.date() - datetime.now(timezone.utc).date()).days
 
 
-def _cel_cve_count(targets: Any, params: Any) -> Any:
-    """``cve_count(results.cve.targets, criterion.params)`` in a condition.
-
-    Reads plain copies, so the thousands of vulnerabilities do not flood the
-    rule's explanation; a missing field is reported by hand.
-    """
-
-    def missing(i: int, j: int, key: str) -> None:
-        cel.mark_missing(targets, i, "Vulnerabilities", j, key)
-
-    count = cve_count(cel.to_python(targets), cel.to_python(params), missing)
-    if count is None:
-        return CELEvalError("cve_count: results.cve.targets is not a list")
-    return cel.ct.IntType(count)
-
-
 def _cel_days_until(value: Any) -> Any:
     """``days_until(date) >= 30`` in a condition."""
     days = days_until(cel.to_python(value))
@@ -386,7 +303,6 @@ def _cel_days_until(value: Any) -> Any:
     return cel.ct.IntType(days)
 
 
-cel.register_function("cve_count", _cel_cve_count)
 cel.register_function("days_until", _cel_days_until)
 
 
@@ -423,6 +339,25 @@ def _summarize(value: Any) -> Any:
     return value
 
 
+def _collapse_lists(read: frozenset[str]) -> set[str]:
+    """Replace the reads of a long list's items by the list itself.
+
+    A comprehension reads every item (``v.Severity`` for each vulnerability):
+    past :data:`_MAX_LISTED` items, the list is the fact, not its items.
+    """
+    indices: dict[str, set[str]] = {}
+    for key in read:
+        parts = key.split(".")
+        for i, part in enumerate(parts):
+            if part.isdigit():
+                indices.setdefault(".".join(parts[:i]), set()).add(part)
+                break
+    long = {path for path, seen in indices.items() if len(seen) > _MAX_LISTED}
+    if not long:
+        return set(read)
+    return {next((p for p in long if k.startswith(p + ".")), k) for k in read}
+
+
 def _explain(
     read: frozenset[str], context: dict[str, Any]
 ) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -432,7 +367,7 @@ def _explain(
     ``results.cve.fixed_count``, not a fact). Missing keys are left out: they are
     reported in ``missing_keys``.
     """
-    keys = sorted(read)
+    keys = sorted(_collapse_lists(read))
     leaves = [k for k in keys if not any(o.startswith(k + ".") for o in keys)]
     observed: dict[str, Any] = {}
     threshold: dict[str, Any] = {}
@@ -464,9 +399,13 @@ _CEL_ROOTS = ("request", "results", "metadata")
 
 def _evaluate_rule(rule: dict[str, Any], base: dict[str, Any]) -> cel.Outcome:
     """Evaluate one rule's condition against the converted report."""
-    source = rule.get("condition")
     try:
-        condition = cel.compile_condition(source)  # type: ignore[arg-type]
+        source = cel.splice(
+            rule.get("condition"),  # type: ignore[arg-type]
+            rule.get("params"),
+            rule.get("expression_params"),
+        )
+        condition = cel.compile_condition(source)
     except cel.ConditionSyntaxError as exc:
         return cel.Outcome(cel.ERROR, error=str(exc))
     return condition.evaluate({**base, "criterion": cel.to_cel(rule, "criterion")})

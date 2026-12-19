@@ -32,7 +32,7 @@
       "negligible_count": 0,
       "unknown_count": 0,
       "fixed_count": 5,
-      "targets": []
+      "vulnerabilities": []
     }
   },
   "rules": [

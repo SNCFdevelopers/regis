@@ -814,7 +814,7 @@ Must be one of:
 
 | Property                                              | Pattern | Type   | Deprecated | Definition | Title/Description |
 | ----------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
-| - [options](#spec_rules_items_allOf_i4_then_options ) | No      | object | No         | -          | -                 |
+| + [options](#spec_rules_items_allOf_i4_then_options ) | No      | object | No         | -          | -                 |
 
 ###### <a name="spec_rules_items_allOf_i4_then_options"></a>4.4.1.5.1.1. Property `options`
 
@@ -823,24 +823,22 @@ Must be one of:
 | **Type**                  | `object`                                                       |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-| Property                                                                                  | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                       |
-| ----------------------------------------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------- |
-| - [level](#spec_rules_items_allOf_i4_then_options_level )                                 | No      | string           | No         | -          | Severity to count, case-insensitive (critical, high, medium, low, negligible, unknown), or any.         |
-| - [max_count](#spec_rules_items_allOf_i4_then_options_max_count )                         | No      | integer          | No         | -          | Most matching vulnerabilities allowed.                                                                  |
-| - [package_types](#spec_rules_items_allOf_i4_then_options_package_types )                 | No      | array of string  | No         | -          | Grype artifact types (deb, apk, rpm, go-module, binary, java-archive, python, npm, ...); empty for all. |
-| - [exclude_package_types](#spec_rules_items_allOf_i4_then_options_exclude_package_types ) | No      | boolean          | No         | -          | Count every type except package_types.                                                                  |
-| - [fix](#spec_rules_items_allOf_i4_then_options_fix )                                     | No      | enum (of string) | No         | -          | Count only vulnerabilities with a fix, or without one.                                                  |
-| - [fix_states](#spec_rules_items_allOf_i4_then_options_fix_states )                       | No      | array of string  | No         | -          | Grype fix states to count; empty for any.                                                               |
-| - [known_exploited](#spec_rules_items_allOf_i4_then_options_known_exploited )             | No      | enum (of string) | No         | -          | Count only vulnerabilities in CISA KEV, or only those outside it.                                       |
-| - [min_epss](#spec_rules_items_allOf_i4_then_options_min_epss )                           | No      | number           | No         | -          | Lowest EPSS score counted; an entry without a score counts as 0.                                        |
+| Property                                                          | Pattern | Type    | Deprecated | Definition | Title/Description                                                                                                                                                                                                                            |
+| ----------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [where](#spec_rules_items_allOf_i4_then_options_where )         | No      | string  | No         | -          | A CEL predicate on one vulnerability, \`v\` (an item of \`results.cve.vulnerabilities\`): for example \`v.Severity == "CRITICAL" && v.FixState == "not-fixed"\`. A field that may be absent (\`EPSS\`) is tested with \`has(v.EPSS)\` first. |
+| - [max_count](#spec_rules_items_allOf_i4_then_options_max_count ) | No      | integer | No         | -          | Most matching vulnerabilities allowed.                                                                                                                                                                                                       |
 
-###### <a name="spec_rules_items_allOf_i4_then_options_level"></a>4.4.1.5.1.1.1. Property `level`
+###### <a name="spec_rules_items_allOf_i4_then_options_where"></a>4.4.1.5.1.1.1. Property `where`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-**Description:** Severity to count, case-insensitive (critical, high, medium, low, negligible, unknown), or any.
+**Description:** A CEL predicate on one vulnerability, `v` (an item of `results.cve.vulnerabilities`): for example `v.Severity == "CRITICAL" && v.FixState == "not-fixed"`. A field that may be absent (`EPSS`) is tested with `has(v.EPSS)` first.
+
+| Restrictions   |   |
+| -------------- | - |
+| **Min length** | 1 |
 
 ###### <a name="spec_rules_items_allOf_i4_then_options_max_count"></a>4.4.1.5.1.1.2. Property `max_count`
 
@@ -853,105 +851,6 @@ Must be one of:
 | Restrictions |        |
 | ------------ | ------ |
 | **Minimum**  | &ge; 0 |
-
-###### <a name="spec_rules_items_allOf_i4_then_options_package_types"></a>4.4.1.5.1.1.3. Property `package_types`
-
-|          |                   |
-| -------- | ----------------- |
-| **Type** | `array of string` |
-
-**Description:** Grype artifact types (deb, apk, rpm, go-module, binary, java-archive, python, npm, ...); empty for all.
-
-|                      | Array restrictions |
-| -------------------- | ------------------ |
-| **Min items**        | N/A                |
-| **Max items**        | N/A                |
-| **Items unicity**    | False              |
-| **Additional items** | False              |
-| **Tuple validation** | See below          |
-
-| Each item of this array must be                                                    | Description |
-| ---------------------------------------------------------------------------------- | ----------- |
-| [package_types items](#spec_rules_items_allOf_i4_then_options_package_types_items) | -           |
-
-###### <a name="spec_rules_items_allOf_i4_then_options_package_types_items"></a>4.4.1.5.1.1.3.1. package_types items
-
-|          |          |
-| -------- | -------- |
-| **Type** | `string` |
-
-###### <a name="spec_rules_items_allOf_i4_then_options_exclude_package_types"></a>4.4.1.5.1.1.4. Property `exclude_package_types`
-
-|          |           |
-| -------- | --------- |
-| **Type** | `boolean` |
-
-**Description:** Count every type except package_types.
-
-###### <a name="spec_rules_items_allOf_i4_then_options_fix"></a>4.4.1.5.1.1.5. Property `fix`
-
-|          |                    |
-| -------- | ------------------ |
-| **Type** | `enum (of string)` |
-
-**Description:** Count only vulnerabilities with a fix, or without one.
-
-Must be one of:
-* "any"
-* "available"
-* "unavailable"
-
-###### <a name="spec_rules_items_allOf_i4_then_options_fix_states"></a>4.4.1.5.1.1.6. Property `fix_states`
-
-|          |                   |
-| -------- | ----------------- |
-| **Type** | `array of string` |
-
-**Description:** Grype fix states to count; empty for any.
-
-|                      | Array restrictions |
-| -------------------- | ------------------ |
-| **Min items**        | N/A                |
-| **Max items**        | N/A                |
-| **Items unicity**    | False              |
-| **Additional items** | False              |
-| **Tuple validation** | See below          |
-
-| Each item of this array must be                                              | Description |
-| ---------------------------------------------------------------------------- | ----------- |
-| [fix_states items](#spec_rules_items_allOf_i4_then_options_fix_states_items) | -           |
-
-###### <a name="spec_rules_items_allOf_i4_then_options_fix_states_items"></a>4.4.1.5.1.1.6.1. fix_states items
-
-|          |          |
-| -------- | -------- |
-| **Type** | `string` |
-
-###### <a name="spec_rules_items_allOf_i4_then_options_known_exploited"></a>4.4.1.5.1.1.7. Property `known_exploited`
-
-|          |                    |
-| -------- | ------------------ |
-| **Type** | `enum (of string)` |
-
-**Description:** Count only vulnerabilities in CISA KEV, or only those outside it.
-
-Must be one of:
-* "any"
-* "yes"
-* "no"
-
-###### <a name="spec_rules_items_allOf_i4_then_options_min_epss"></a>4.4.1.5.1.1.8. Property `min_epss`
-
-|          |          |
-| -------- | -------- |
-| **Type** | `number` |
-
-**Description:** Lowest EPSS score counted; an entry without a score counts as 0.
-
-| Restrictions |        |
-| ------------ | ------ |
-| **Minimum**  | &ge; 0 |
-| **Maximum**  | &le; 1 |
 
 ##### <a name="spec_rules_items_allOf_i5"></a>4.4.1.6. Property `item 5`
 
@@ -978,135 +877,21 @@ Must be one of:
 | **Type**                  | `object`                                                       |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-| Property                                                                                  | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                       |
-| ----------------------------------------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------- |
-| - [level](#spec_rules_items_allOf_i5_then_options_level )                                 | No      | string           | No         | -          | Severity to count, case-insensitive (critical, high, medium, low, negligible, unknown), or any.         |
-| - [max_count](#spec_rules_items_allOf_i5_then_options_max_count )                         | No      | integer          | No         | -          | Most matching vulnerabilities allowed.                                                                  |
-| - [package_types](#spec_rules_items_allOf_i5_then_options_package_types )                 | No      | array of string  | No         | -          | Grype artifact types (deb, apk, rpm, go-module, binary, java-archive, python, npm, ...); empty for all. |
-| - [exclude_package_types](#spec_rules_items_allOf_i5_then_options_exclude_package_types ) | No      | boolean          | No         | -          | Count every type except package_types.                                                                  |
-| - [fix](#spec_rules_items_allOf_i5_then_options_fix )                                     | No      | enum (of string) | No         | -          | Count only vulnerabilities with a fix, or without one.                                                  |
-| - [fix_states](#spec_rules_items_allOf_i5_then_options_fix_states )                       | No      | array of string  | No         | -          | Grype fix states to count; empty for any.                                                               |
-| - [known_exploited](#spec_rules_items_allOf_i5_then_options_known_exploited )             | No      | enum (of string) | No         | -          | Count only vulnerabilities in CISA KEV, or only those outside it.                                       |
-| - [min_epss](#spec_rules_items_allOf_i5_then_options_min_epss )                           | No      | number           | No         | -          | Lowest EPSS score counted; an entry without a score counts as 0.                                        |
+| Property                                                          | Pattern | Type    | Deprecated | Definition | Title/Description                                |
+| ----------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | ------------------------------------------------ |
+| - [max_count](#spec_rules_items_allOf_i5_then_options_max_count ) | No      | integer | No         | -          | Most vulnerabilities listed in CISA KEV allowed. |
 
-###### <a name="spec_rules_items_allOf_i5_then_options_level"></a>4.4.1.6.1.1.1. Property `level`
-
-|          |          |
-| -------- | -------- |
-| **Type** | `string` |
-
-**Description:** Severity to count, case-insensitive (critical, high, medium, low, negligible, unknown), or any.
-
-###### <a name="spec_rules_items_allOf_i5_then_options_max_count"></a>4.4.1.6.1.1.2. Property `max_count`
+###### <a name="spec_rules_items_allOf_i5_then_options_max_count"></a>4.4.1.6.1.1.1. Property `max_count`
 
 |          |           |
 | -------- | --------- |
 | **Type** | `integer` |
 
-**Description:** Most matching vulnerabilities allowed.
+**Description:** Most vulnerabilities listed in CISA KEV allowed.
 
 | Restrictions |        |
 | ------------ | ------ |
 | **Minimum**  | &ge; 0 |
-
-###### <a name="spec_rules_items_allOf_i5_then_options_package_types"></a>4.4.1.6.1.1.3. Property `package_types`
-
-|          |                   |
-| -------- | ----------------- |
-| **Type** | `array of string` |
-
-**Description:** Grype artifact types (deb, apk, rpm, go-module, binary, java-archive, python, npm, ...); empty for all.
-
-|                      | Array restrictions |
-| -------------------- | ------------------ |
-| **Min items**        | N/A                |
-| **Max items**        | N/A                |
-| **Items unicity**    | False              |
-| **Additional items** | False              |
-| **Tuple validation** | See below          |
-
-| Each item of this array must be                                                    | Description |
-| ---------------------------------------------------------------------------------- | ----------- |
-| [package_types items](#spec_rules_items_allOf_i5_then_options_package_types_items) | -           |
-
-###### <a name="spec_rules_items_allOf_i5_then_options_package_types_items"></a>4.4.1.6.1.1.3.1. package_types items
-
-|          |          |
-| -------- | -------- |
-| **Type** | `string` |
-
-###### <a name="spec_rules_items_allOf_i5_then_options_exclude_package_types"></a>4.4.1.6.1.1.4. Property `exclude_package_types`
-
-|          |           |
-| -------- | --------- |
-| **Type** | `boolean` |
-
-**Description:** Count every type except package_types.
-
-###### <a name="spec_rules_items_allOf_i5_then_options_fix"></a>4.4.1.6.1.1.5. Property `fix`
-
-|          |                    |
-| -------- | ------------------ |
-| **Type** | `enum (of string)` |
-
-**Description:** Count only vulnerabilities with a fix, or without one.
-
-Must be one of:
-* "any"
-* "available"
-* "unavailable"
-
-###### <a name="spec_rules_items_allOf_i5_then_options_fix_states"></a>4.4.1.6.1.1.6. Property `fix_states`
-
-|          |                   |
-| -------- | ----------------- |
-| **Type** | `array of string` |
-
-**Description:** Grype fix states to count; empty for any.
-
-|                      | Array restrictions |
-| -------------------- | ------------------ |
-| **Min items**        | N/A                |
-| **Max items**        | N/A                |
-| **Items unicity**    | False              |
-| **Additional items** | False              |
-| **Tuple validation** | See below          |
-
-| Each item of this array must be                                              | Description |
-| ---------------------------------------------------------------------------- | ----------- |
-| [fix_states items](#spec_rules_items_allOf_i5_then_options_fix_states_items) | -           |
-
-###### <a name="spec_rules_items_allOf_i5_then_options_fix_states_items"></a>4.4.1.6.1.1.6.1. fix_states items
-
-|          |          |
-| -------- | -------- |
-| **Type** | `string` |
-
-###### <a name="spec_rules_items_allOf_i5_then_options_known_exploited"></a>4.4.1.6.1.1.7. Property `known_exploited`
-
-|          |                    |
-| -------- | ------------------ |
-| **Type** | `enum (of string)` |
-
-**Description:** Count only vulnerabilities in CISA KEV, or only those outside it.
-
-Must be one of:
-* "any"
-* "yes"
-* "no"
-
-###### <a name="spec_rules_items_allOf_i5_then_options_min_epss"></a>4.4.1.6.1.1.8. Property `min_epss`
-
-|          |          |
-| -------- | -------- |
-| **Type** | `number` |
-
-**Description:** Lowest EPSS score counted; an entry without a score counts as 0.
-
-| Restrictions |        |
-| ------------ | ------ |
-| **Minimum**  | &ge; 0 |
-| **Maximum**  | &le; 1 |
 
 ##### <a name="spec_rules_items_allOf_i6"></a>4.4.1.7. Property `item 6`
 

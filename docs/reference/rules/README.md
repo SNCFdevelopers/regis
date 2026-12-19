@@ -6,7 +6,7 @@
 Browse the criteria below, organized by provider.
 
 - **core**: [`registry-domain-whitelist`](./core/registry-domain-whitelist.md)
-- **cve**: [`cve-count`](./cve/cve-count.md) · [`cve-count-by-package`](./cve/cve-count-by-package.md) · [`cve-known-exploited`](./cve/cve-known-exploited.md) · [`fix-available`](./cve/fix-available.md)
+- **cve**: [`cve-count`](./cve/cve-count.md) · [`cve-known-exploited`](./cve/cve-known-exploited.md) · [`cve-matching`](./cve/cve-matching.md) · [`fix-available`](./cve/fix-available.md)
 - **document**: [`document-found`](./document/document-found.md) · [`fact-in-set`](./document/fact-in-set.md) · [`fact-not-before`](./document/fact-not-before.md)
 - **endoflife**: [`product-not-self-declared`](./endoflife/product-not-self-declared.md), [`version-not-self-declared`](./endoflife/version-not-self-declared.md)
 - **dockle**: [`severity-count`](./dockle/severity-count.md)
