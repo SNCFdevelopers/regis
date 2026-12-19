@@ -9,21 +9,21 @@
 
 **Description:** Docker Hub popularity statistics.
 
-| Property                               | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                         |
-| -------------------------------------- | ------- | ---------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [analyzer](#analyzer )               | No      | const            | No         | -          | Unique identifier for the Popularity analyzer.                                                                                                            |
-| + [repository](#repository )           | No      | string           | No         | -          | The image repository that was analyzed.                                                                                                                   |
-| + [available](#available )             | No      | boolean          | No         | -          | True if the repository was found on Docker Hub.                                                                                                           |
-| + [pull_count](#pull_count )           | No      | integer or null  | No         | -          | Total number of pulls for this repository.                                                                                                                |
-| + [star_count](#star_count )           | No      | integer or null  | No         | -          | Number of stars for this repository on Docker Hub.                                                                                                        |
-| + [description](#description )         | No      | string or null   | No         | -          | Short description of the repository from Docker Hub.                                                                                                      |
-| + [date_registered](#date_registered ) | No      | string or null   | No         | -          | ISO timestamp of when the repository was created.                                                                                                         |
-| + [is_official](#is_official )         | No      | boolean          | No         | -          | True if this is an official Docker Hub repository.                                                                                                        |
-| - [source](#source )                   | No      | object           | No         | -          | -                                                                                                                                                         |
-| - [upstream](#upstream )               | No      | string           | No         | -          | The upstream repository this analyzer read instead of the analyzed one, e.g. docker.io/library/redis (#991). Absent when the image has no known upstream. |
-| - [upstream_source](#upstream_source ) | No      | enum (of string) | No         | -          | Where the upstream comes from: --meta upstream, or the source of knock's verified transform attestation (https://knock.dev/predicate/transform/v1).       |
-| - [upstream_digest](#upstream_digest ) | No      | string           | No         | -          | The upstream digest the copy or rebuild derived from, as the transform attestation states it.                                                             |
-| - [upstream_gaps](#upstream_gaps )     | No      | array of string  | No         | -          | Why the upstream could not be read; the analyzer then read the analyzed repository.                                                                       |
+| Property                               | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                                                                    |
+| -------------------------------------- | ------- | ---------------- | ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [analyzer](#analyzer )               | No      | const            | No         | -          | Unique identifier for the Popularity analyzer.                                                                                                                                                                                                                                                       |
+| + [repository](#repository )           | No      | string           | No         | -          | The image repository that was analyzed.                                                                                                                                                                                                                                                              |
+| + [available](#available )             | No      | boolean          | No         | -          | True if the repository was found on Docker Hub.                                                                                                                                                                                                                                                      |
+| + [pull_count](#pull_count )           | No      | integer or null  | No         | -          | Total number of pulls for this repository.                                                                                                                                                                                                                                                           |
+| + [star_count](#star_count )           | No      | integer or null  | No         | -          | Number of stars for this repository on Docker Hub.                                                                                                                                                                                                                                                   |
+| + [description](#description )         | No      | string or null   | No         | -          | Short description of the repository from Docker Hub.                                                                                                                                                                                                                                                 |
+| + [date_registered](#date_registered ) | No      | string or null   | No         | -          | ISO timestamp of when the repository was created.                                                                                                                                                                                                                                                    |
+| + [is_official](#is_official )         | No      | boolean          | No         | -          | True if this is an official Docker Hub repository.                                                                                                                                                                                                                                                   |
+| - [source](#source )                   | No      | object           | No         | -          | -                                                                                                                                                                                                                                                                                                    |
+| - [upstream](#upstream )               | No      | string           | No         | -          | The upstream repository this analyzer read instead of the analyzed one, e.g. docker.io/library/redis (#991). Absent when the image has no known upstream.                                                                                                                                            |
+| - [upstream_source](#upstream_source ) | No      | enum (of string) | No         | -          | Where the upstream comes from: --meta upstream, or the source in knock's verified lineage attestation (the source dependency of a SLSA provenance of build type https://knock.dev/buildtypes/transform/v1, or the upstream of a SLSA dependency ingestion statement https://slsa.dev/dependency/v1). |
+| - [upstream_digest](#upstream_digest ) | No      | string           | No         | -          | The upstream digest the copy or rebuild derived from, as knock's lineage attestation states it.                                                                                                                                                                                                      |
+| - [upstream_gaps](#upstream_gaps )     | No      | array of string  | No         | -          | Why the upstream could not be read; the analyzer then read the analyzed repository.                                                                                                                                                                                                                  |
 
 ## <a name="analyzer"></a>1. ![Required](https://img.shields.io/badge/Required-blue) Property `analyzer`
 
@@ -145,7 +145,7 @@ Specific value: `"popularity"`
 | -------- | ------------------ |
 | **Type** | `enum (of string)` |
 
-**Description:** Where the upstream comes from: --meta upstream, or the source of knock's verified transform attestation (https://knock.dev/predicate/transform/v1).
+**Description:** Where the upstream comes from: --meta upstream, or the source in knock's verified lineage attestation (the source dependency of a SLSA provenance of build type https://knock.dev/buildtypes/transform/v1, or the upstream of a SLSA dependency ingestion statement https://slsa.dev/dependency/v1).
 
 Must be one of:
 * "meta"
@@ -157,7 +157,7 @@ Must be one of:
 | -------- | -------- |
 | **Type** | `string` |
 
-**Description:** The upstream digest the copy or rebuild derived from, as the transform attestation states it.
+**Description:** The upstream digest the copy or rebuild derived from, as knock's lineage attestation states it.
 
 ## <a name="upstream_gaps"></a>13. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `upstream_gaps`
 

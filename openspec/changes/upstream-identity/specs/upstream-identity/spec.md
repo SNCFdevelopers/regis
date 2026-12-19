@@ -3,10 +3,10 @@
 ## ADDED Requirements
 
 ### Requirement: The project analyzers judge the upstream of a mirrored image
-regis SHALL take the upstream repository of the analyzed image from `--meta upstream`, else from the `source` of the latest verified in-toto attestation of predicate type `https://knock.dev/predicate/transform/v1` on the analyzed digest, verified for the signers configured for the declarations attestation. regis SHALL NOT take the upstream from a manifest annotation or a config label. When an upstream is known, `popularity` SHALL query Docker Hub for the upstream repository, or report itself unavailable when the upstream is on another registry; `freshness` SHALL compare the analyzed tag with the upstream `latest`; `versioning` SHALL classify the upstream tags. Their results SHALL carry `upstream` and `upstream_source`, and `upstream_digest` when attested. Without an upstream, these analyzers SHALL behave as before. A failure to read the attestation SHALL be reported in `upstream_gaps` and SHALL NOT fail the analyzer, and so SHALL an attestation of the type that is present but that no configured signer verifies. When `freshness` cannot read the upstream `latest`, it SHALL say why in `upstream_gaps`.
+regis SHALL take the upstream repository of the analyzed image from `--meta upstream`, else from the latest verified knock lineage attestation on the analyzed digest, verified for the signers configured for the declarations attestation: the `resolvedDependencies` entry named `source` of a `https://slsa.dev/provenance/v1` statement whose build type is `https://knock.dev/buildtypes/transform/v1` (a rebuild), or the `upstream` (`registry`, `name`, `digest`) of a `https://slsa.dev/dependency/v1` statement (a copy). regis SHALL ignore a provenance of another build type. regis SHALL NOT take the upstream from a manifest annotation or a config label. When an upstream is known, `popularity` SHALL query Docker Hub for the upstream repository, or report itself unavailable when the upstream is on another registry; `freshness` SHALL compare the analyzed tag with the upstream `latest`; `versioning` SHALL classify the upstream tags. Their results SHALL carry `upstream` and `upstream_source`, and `upstream_digest` when attested. Without an upstream, these analyzers SHALL behave as before. A failure to read the attestation SHALL be reported in `upstream_gaps` and SHALL NOT fail the analyzer, and so SHALL an attestation of the type that is present but that no configured signer verifies. When `freshness` cannot read the upstream `latest`, it SHALL say why in `upstream_gaps`.
 
 #### Scenario: Attestation signed with another key or identity
-- **WHEN** the analyzed digest carries a transform attestation that no configured signer verifies (another key, another keyless identity, or a trusted root that does not cover its certificate, SCT or log entry)
+- **WHEN** the analyzed digest carries a knock lineage attestation that no configured signer verifies (another key, another keyless identity, or a trusted root that does not cover its certificate, SCT or log entry)
 - **THEN** the project analyzers read the analyzed repository and `upstream_gaps` says the attestation is present but not verified
 
 #### Scenario: Docker Hub rate limit
@@ -14,7 +14,7 @@ regis SHALL take the upstream repository of the analyzed image from `--meta upst
 - **THEN** `freshness` reports `latest_created: null` and `upstream_gaps` names the error
 
 #### Scenario: Image copied by knock
-- **WHEN** the analyzed digest carries a verified transform attestation with `source: docker.io/library/redis`
+- **WHEN** the analyzed digest carries a verified knock lineage attestation whose source is `docker.io/library/redis`
 - **THEN** `versioning` lists the tags of `docker.io/library/redis`, and its result has `upstream: docker.io/library/redis` and `upstream_source: attestation`
 
 #### Scenario: Operator declares the upstream
@@ -26,7 +26,7 @@ regis SHALL take the upstream repository of the analyzed image from `--meta upst
 - **THEN** `popularity` does not call Docker Hub and reports `available: false`
 
 #### Scenario: No upstream
-- **WHEN** neither `--meta upstream` nor a verified transform attestation exists
+- **WHEN** neither `--meta upstream` nor a verified knock lineage attestation exists
 - **THEN** the project analyzers read the analyzed repository and their results carry no `upstream` field
 
 ### Requirement: The upstream registry never receives the analyzed registry's credentials

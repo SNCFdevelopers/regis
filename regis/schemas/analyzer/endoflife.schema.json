@@ -32,7 +32,7 @@
     "product_source": {
       "type": "string",
       "enum": ["meta", "attestation", "annotation", "label", "upstream", "guess"],
-      "description": "Where the product comes from: --meta analyzers.endoflife.product or the verified declarations attestation (the operator), the manifest annotation or config label io.regis.endoflife.product (the producer), the guess from the upstream repository name (--meta upstream or knock's transform attestation), or the guess from the analyzed repository name."
+      "description": "Where the product comes from: --meta analyzers.endoflife.product or the verified declarations attestation (the operator), the manifest annotation or config label io.regis.endoflife.product (the producer), the guess from the upstream repository name (--meta upstream or knock's lineage attestation), or the guess from the analyzed repository name."
     },
     "version": {
       "type": ["string", "null"],
@@ -131,11 +131,11 @@
     "upstream_source": {
       "type": "string",
       "enum": ["meta", "attestation"],
-      "description": "Where the upstream comes from: --meta upstream, or the source of knock's verified transform attestation (https://knock.dev/predicate/transform/v1)."
+      "description": "Where the upstream comes from: --meta upstream, or the source in knock's verified lineage attestation (the source dependency of a SLSA provenance of build type https://knock.dev/buildtypes/transform/v1, or the upstream of a SLSA dependency ingestion statement https://slsa.dev/dependency/v1)."
     },
     "upstream_digest": {
       "type": "string",
-      "description": "The upstream digest the copy or rebuild derived from, as the transform attestation states it."
+      "description": "The upstream digest the copy or rebuild derived from, as knock's lineage attestation states it."
     },
     "upstream_gaps": {
       "type": "array",

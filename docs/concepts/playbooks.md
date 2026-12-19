@@ -364,10 +364,13 @@ right to read the copy. The project analyzers judge the upstream project instead
 Regis never guesses the upstream and never takes it from the image. It reads, in this order:
 
 1. `--meta upstream=docker.io/library/redis`;
-2. the `source` of knock's transform attestation (predicate type
-   `https://knock.dev/predicate/transform/v1`) on the analyzed digest. knock signs it when it
-   copies or rebuilds an image. Regis trusts it for the same signers as the declarations
-   attestation above (`REGIS_DECLARATIONS_*`).
+2. the source in knock's lineage attestation on the analyzed digest. knock signs a rebuild as a
+   SLSA provenance (`https://slsa.dev/provenance/v1`) of build type
+   `https://knock.dev/buildtypes/transform/v1`, whose `resolvedDependencies` entry named `source`
+   is the upstream, and a copy in SLSA Dependency Ingestion Provenance (`https://slsa.dev/dependency/v1`, a
+   working draft), whose `upstream` (`registry` and `name`) is the upstream. Regis reads both, takes the latest, and ignores a provenance of another build type.
+   It trusts them for the same signers as the declarations attestation above
+   (`REGIS_DECLARATIONS_*`).
 
 Without either, these analyzers read the analyzed repository, as before. When they read an
 upstream, their result says which one (`upstream`, `upstream_source`: `meta` or `attestation`,

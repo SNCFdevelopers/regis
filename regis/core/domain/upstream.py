@@ -9,10 +9,13 @@ The upstream is never guessed and never taken from the image itself. It comes
 from, in this order:
 
 1. ``--meta upstream`` (the operator's word);
-2. the ``source`` of knock's transform attestation
-   (:data:`TRANSFORM_PREDICATE_TYPE`) on the analyzed digest, verified for the
-   same signers as the declarations attestation (ADR local/0023). knock computes
-   it when it copies or rebuilds an image, so it is a fact, not a claim.
+2. the source in knock's lineage attestation on the analyzed digest, verified
+   for the same signers as the declarations attestation (ADR local/0023): the
+   ``source`` dependency of a SLSA provenance whose build type is knock's
+   (:data:`KNOCK_TRANSFORM_BUILD_TYPE`) for a rebuild, the ``upstream`` of a
+   SLSA dependency ingestion statement (:data:`DEPENDENCY_PREDICATE_TYPE`) for a
+   copy (knock ADR 0069). knock computes it
+   when it copies or rebuilds an image, so it is a fact, not a claim.
 
 Without either, the analyzers keep reading the analyzed repository.
 """
@@ -31,7 +34,15 @@ from regis.core.model.image_reference import ImageReference
 from regis.core.ports.image_inspector import ImageInspector
 from regis.core.ports.tool_runner import ToolRunner
 
-TRANSFORM_PREDICATE_TYPE = "https://knock.dev/predicate/transform/v1"
+#: SLSA Provenance v1: knock signs a rebuild's lineage in it.
+PROVENANCE_PREDICATE_TYPE = "https://slsa.dev/provenance/v1"
+#: knock's build type: only such a provenance names a knock source.
+KNOCK_TRANSFORM_BUILD_TYPE = "https://knock.dev/buildtypes/transform/v1"
+#: SLSA Dependency Ingestion Provenance (working draft): knock signs a copy in it,
+#: since a copy is not a build.
+DEPENDENCY_PREDICATE_TYPE = "https://slsa.dev/dependency/v1"
+#: The predicate types read, in this order.
+LINEAGE_PREDICATE_TYPES = (PROVENANCE_PREDICATE_TYPE, DEPENDENCY_PREDICATE_TYPE)
 
 #: Every host name Docker Hub answers to; an upstream on one of them is ``docker.io``.
 DOCKER_HUB_HOSTS = frozenset({"docker.io", "index.docker.io", "registry-1.docker.io"})
@@ -116,8 +127,7 @@ class Upstream:
         return out
 
 
-def _created(predicate: Mapping[str, Any]) -> datetime:
-    value = predicate.get("created")
+def _moment(value: Any) -> datetime:
     if not isinstance(value, str):
         return _OLDEST
     try:
@@ -125,6 +135,77 @@ def _created(predicate: Mapping[str, Any]) -> datetime:
     except ValueError:
         return _OLDEST
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+@dataclass(frozen=True)
+class _Lineage:
+    """The source one lineage statement names, and when knock placed the image."""
+
+    source: Any
+    digest: Any
+    moment: datetime
+
+
+def _digest(value: Any) -> str | None:
+    """``{"sha256": "abc"}`` -> ``sha256:abc`` (the in-toto digest shape)."""
+    if not isinstance(value, Mapping):
+        return None
+    for algo in ("sha256", *sorted(value)):
+        hexa = value.get(algo)
+        if isinstance(hexa, str) and hexa:
+            return f"{algo}:{hexa}"
+    return None
+
+
+def _strip_oci(uri: Any) -> Any:
+    if isinstance(uri, str) and uri.startswith("oci://"):
+        return uri[len("oci://") :]
+    return uri
+
+
+def _ingested(predicate: Mapping[str, Any]) -> _Lineage:
+    """Read ``upstream`` of a dependency ingestion statement: ``<registry>/<name>``."""
+    upstream = predicate.get("upstream")
+    ingestion = predicate.get("ingestion")
+    moment = _moment(
+        ingestion.get("timestamp") if isinstance(ingestion, Mapping) else None
+    )
+    if not isinstance(upstream, Mapping):
+        return _Lineage(None, None, moment)
+    registry, name = _strip_oci(upstream.get("registry")), upstream.get("name")
+    source = (
+        f"{registry.rstrip('/')}/{name}"
+        if isinstance(registry, str) and isinstance(name, str)
+        else None
+    )
+    return _Lineage(source, _digest(upstream.get("digest")), moment)
+
+
+def _lineage(statement: Mapping[str, Any]) -> _Lineage | None:
+    """Read the source of a knock provenance or ingestion statement; None for another one."""
+    predicate = statement.get("predicate")
+    if not isinstance(predicate, Mapping):
+        return None
+    if statement.get("predicateType") == DEPENDENCY_PREDICATE_TYPE:
+        return _ingested(predicate)
+    build = predicate.get("buildDefinition")
+    if (
+        not isinstance(build, Mapping)
+        or build.get("buildType") != KNOCK_TRANSFORM_BUILD_TYPE
+    ):
+        return None  # another builder's provenance names no knock source
+    run = predicate.get("runDetails")
+    metadata = run.get("metadata") if isinstance(run, Mapping) else None
+    moment = _moment(
+        metadata.get("startedOn") if isinstance(metadata, Mapping) else None
+    )
+    dependencies = build.get("resolvedDependencies")
+    for dep in dependencies if isinstance(dependencies, list) else []:
+        if isinstance(dep, Mapping) and dep.get("name") == "source":
+            return _Lineage(
+                _strip_oci(dep.get("uri")), _digest(dep.get("digest")), moment
+            )
+    return _Lineage(None, None, moment)
 
 
 def _from_attestation(
@@ -143,29 +224,36 @@ def _from_attestation(
     target = ImageReference(
         registry=image.registry, repository=image.repository, tag=subject
     )
-    try:
-        statements, failures = tools.verified_attestations(
-            target, TRANSFORM_PREDICATE_TYPE
+    statements: list[dict[str, Any]] = []
+    gaps: tuple[str, ...] = ()
+    for predicate_type in LINEAGE_PREDICATE_TYPES:
+        try:
+            verified, failures = tools.verified_attestations(target, predicate_type)
+        except ToolError as exc:
+            gaps = (*gaps, f"lineage attestation verification failed: {exc}")
+            continue
+        statements.extend(verified)
+        gaps = (
+            *gaps,
+            *(f"lineage attestation verification failed: {f}" for f in failures),
         )
-    except ToolError as exc:
-        return Upstream(gaps=(f"transform attestation verification failed: {exc}",))
-    gaps = tuple(f"transform attestation verification failed: {f}" for f in failures)
-    predicates = [
-        s["predicate"] for s in statements if isinstance(s.get("predicate"), Mapping)
-    ]
-    if not predicates:
+    lineages = [line for s in statements if (line := _lineage(s)) is not None]
+    if not lineages:
         return Upstream(gaps=gaps)
-    latest = sorted(predicates, key=_created)[-1]
-    source = latest.get("source")
-    parsed = parse_upstream(source) if isinstance(source, str) else None
+    latest = sorted(lineages, key=lambda line: line.moment)[-1]
+    parsed = parse_upstream(latest.source) if isinstance(latest.source, str) else None
     if parsed is None:
         return Upstream(
-            gaps=(*gaps, f"transform attestation has no usable source: {source!r}")
+            gaps=(
+                *gaps,
+                f"lineage attestation has no usable source: {latest.source!r}",
+            )
         )
-    digest = latest.get("source_digest")
     return Upstream(
         image=parsed,
-        digest=digest if isinstance(digest, str) and digest else None,
+        digest=latest.digest
+        if isinstance(latest.digest, str) and latest.digest
+        else None,
         source="attestation",
         gaps=gaps,
     )
