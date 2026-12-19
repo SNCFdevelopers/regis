@@ -33,10 +33,12 @@ When the image name or the tag does not give them (`myorg/api:2.4.1`), declare t
 - the operator again, with a signed declarations attestation on the digest (see [Analyzer inputs](../../concepts/playbooks.md#analyzer-inputs));
 - the producer, with the manifest annotations or config labels `io.regis.endoflife.product` and `io.regis.endoflife.version`.
 
-`--meta` wins, then the attestation, the annotation, the label, the guess. A value that fails the
+`--meta` wins, then the attestation, the annotation, the label, the guess. For a mirrored image whose
+upstream is known ([Mirrored images](../../concepts/playbooks.md#mirrored-images)), the product is
+guessed from the upstream repository name instead of the mirror's (`product_source: upstream`). A value that fails the
 field's schema is never used, `--meta` included, and is listed in `rejected_inputs`. The report says
 which source was used: `product_source` and `version_source` are `meta`, `attestation`,
-`annotation`, `label` or `guess`. See
+`annotation`, `label`, `upstream` (product only) or `guess`. See
 [Analyzer inputs](../../concepts/playbooks.md#analyzer-inputs) and the
 [`product-not-self-declared`](../rules/endoflife/product-not-self-declared.md) and
 [`version-not-self-declared`](../rules/endoflife/version-not-self-declared.md) criteria.
