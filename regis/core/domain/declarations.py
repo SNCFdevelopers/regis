@@ -11,16 +11,23 @@ The predicate has the shape of the ``--meta`` analyzer inputs::
     {"analyzers": {"endoflife": {"product": "nodejs", "version": "22"}},
      "attested_at": "2026-12-18T10:00:00Z"}
 
-When several verified attestations exist, the one with the latest
-``attested_at`` wins; one without it counts as the oldest.
+The predicate is validated against the published schema
+``regis/schemas/predicate/declarations-v1.schema.json``: one that does not match,
+or whose ``attested_at`` has no UTC offset, is ignored and reported as a gap.
+When several valid attestations exist, the one with the latest ``attested_at`` wins.
 """
 
 from __future__ import annotations
 
+import functools
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime
+from importlib import resources
 from typing import Any
+
+import jsonschema
 
 from regis.core.domain.errors import RegistryError, ToolError
 from regis.core.model.image_reference import ImageReference
@@ -28,8 +35,8 @@ from regis.core.ports.image_inspector import ImageInspector
 from regis.core.ports.tool_runner import ToolRunner
 
 PREDICATE_TYPE = "https://regis.dev/predicate/declarations/v1"
-
-_OLDEST = datetime.min.replace(tzinfo=timezone.utc)
+#: The predicate's published contract, relative to ``regis.schemas``.
+SCHEMA_FILE = "predicate/declarations-v1.schema.json"
 
 
 @dataclass(frozen=True)
@@ -42,29 +49,51 @@ class OperatorDeclarations:
 
     def inputs(self, analyzer: str) -> Mapping[str, Any]:
         """Return what the attestation declares under ``analyzers.<analyzer>``."""
-        values = self.analyzers.get(analyzer)
-        return values if isinstance(values, Mapping) else {}
+        return self.analyzers.get(analyzer, {})
 
 
-def _attested_at(predicate: Mapping[str, Any]) -> datetime:
-    value = predicate.get("attested_at")
-    if not isinstance(value, str):
-        return _OLDEST
-    try:
-        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return _OLDEST
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+@functools.cache
+def _validator() -> jsonschema.Draft202012Validator:
+    text = (
+        resources.files("regis.schemas")
+        .joinpath(SCHEMA_FILE)
+        .read_text(encoding="utf-8")
+    )
+    return jsonschema.Draft202012Validator(json.loads(text))
 
 
-def latest_predicate(statements: list[dict[str, Any]]) -> Mapping[str, Any]:
-    """Return the predicate with the latest ``attested_at``; the last listed on a tie."""
-    predicates = [
-        s["predicate"] for s in statements if isinstance(s.get("predicate"), Mapping)
-    ]
-    if not predicates:
-        return {}
-    return sorted(predicates, key=_attested_at)[-1]
+def _attested_at(value: str) -> datetime:
+    """Parse ``attested_at``; the schema cannot, ``format`` being an annotation here."""
+    moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if moment.tzinfo is None:
+        raise ValueError(f"attested_at {value!r} has no UTC offset")
+    return moment
+
+
+def latest_predicate(
+    statements: list[dict[str, Any]],
+) -> tuple[Mapping[str, Any], tuple[str, ...]]:
+    """Return the predicate with the latest ``attested_at`` (the last listed on a tie),
+    and why each predicate that does not match the published schema was ignored."""
+    dated: list[tuple[datetime, Mapping[str, Any]]] = []
+    gaps: list[str] = []
+    for statement in statements:
+        predicate: Any = statement.get("predicate")
+        error = jsonschema.exceptions.best_match(_validator().iter_errors(predicate))
+        try:
+            if error is not None:
+                raise ValueError(_where(error) + error.message)
+            dated.append((_attested_at(predicate["attested_at"]), predicate))
+        except ValueError as exc:
+            gaps.append(f"declarations predicate ignored: {exc}")
+    if not dated:
+        return {}, tuple(gaps)
+    return sorted(dated, key=lambda d: d[0])[-1][1], tuple(gaps)
+
+
+def _where(error: jsonschema.ValidationError) -> str:
+    path = ".".join(str(p) for p in error.absolute_path)
+    return f"{path}: " if path else ""
 
 
 def operator_declarations(
@@ -97,8 +126,9 @@ def operator_declarations(
         return OperatorDeclarations(
             gaps=(f"declarations attestation verification failed: {exc}",)
         )
-    analyzers = latest_predicate(statements).get("analyzers")
+    predicate, ignored = latest_predicate(statements)
     return OperatorDeclarations(
-        analyzers=analyzers if isinstance(analyzers, Mapping) else {},
-        gaps=tuple(f"declarations attestation verification failed: {g}" for g in gaps),
+        analyzers=predicate.get("analyzers", {}),
+        gaps=tuple(f"declarations attestation verification failed: {g}" for g in gaps)
+        + ignored,
     )
