@@ -47,10 +47,11 @@ _ATTESTATION_NO_MATCH = (
     "none of the attestations matched",
     "no valid bundles",
 )
-# Among those, what cosign says when an attestation of the type IS there but this
-# signer did not sign it (wrong key, other identity): worth a gap when no signer verifies.
+# Among those, what cosign says when an attestation of the type IS there but does not
+# verify for this signer: another key or identity, or a trust root that does not cover
+# it (no SCT, log entry unknown to the trusted root). Worth a gap when no signer verifies.
 _ATTESTATION_REJECTED = (
-    "failed to verify signature",
+    "failed to verify",
     "none of the expected identities matched",
     "no matching CertificateIdentity",
 )

@@ -656,15 +656,30 @@ _REJECTED = (
 )
 
 
-def test_verified_attestations_says_when_no_signer_signed_it(monkeypatch) -> None:
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        _REJECTED,
+        # Seen on a real keyless run: another identity, no CT log, foreign trust root.
+        "Error: no matching attestations: failed to verify certificate identity: no "
+        'matching CertificateIdentity found, last error: expected SAN value "a", got "b"',
+        "Error: no matching attestations: failed to verify signed certificate "
+        "timestamp: only able to verify 0 SCT entries; unable to meet threshold of 1",
+        "Error: no matching attestations: failed to verify log inclusion: not enough "
+        "verified log entries from transparency log: 0 < 1",
+    ],
+)
+def test_verified_attestations_says_when_no_signer_signed_it(
+    monkeypatch, stderr
+) -> None:
     # A wrong key must not look like no attestation at all (seen on a real run).
     _signer_env(monkeypatch, REGIS_DECLARATIONS_IDENTITY="ops@example.org")
-    _fake_cosign(monkeypatch, 1, _REJECTED)
+    _fake_cosign(monkeypatch, 1, stderr)
     statements, gaps = SubprocessToolRunner().verified_attestations(SIGNED, _PTYPE)
     assert statements == []
     assert gaps == [
         "signer ops@example.org: attestation present but not verified: "
-        + _REJECTED.splitlines()[-1]
+        + stderr.splitlines()[-1]
     ]
 
 
