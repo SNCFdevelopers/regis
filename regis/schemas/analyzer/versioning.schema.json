@@ -162,11 +162,11 @@
         "meta",
         "attestation"
       ],
-      "description": "Where the upstream comes from: --meta upstream, or the source of knock's verified transform attestation (https://knock.dev/predicate/transform/v1)."
+      "description": "Where the upstream comes from: --meta upstream, or the source in knock's verified lineage attestation (the source dependency of a SLSA provenance of build type https://knock.dev/buildtypes/transform/v1, or the upstream of a SLSA dependency ingestion statement https://slsa.dev/dependency/v1)."
     },
     "upstream_digest": {
       "type": "string",
-      "description": "The upstream digest the copy or rebuild derived from, as the transform attestation states it."
+      "description": "The upstream digest the copy or rebuild derived from, as knock's lineage attestation states it."
     },
     "upstream_gaps": {
       "type": "array",

@@ -1,4 +1,4 @@
-"""The upstream of a mirrored image: --meta, then knock's transform attestation (#991)."""
+"""The upstream of a mirrored image: --meta, then knock's lineage attestation (#991)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,9 @@ from regis.core.domain.analyzers.versioning import VersioningAnalyzer
 from regis.core.domain.context import AnalysisContext
 from regis.core.domain.errors import RegistryError, ToolError
 from regis.core.domain.upstream import (
-    TRANSFORM_PREDICATE_TYPE,
+    DEPENDENCY_PREDICATE_TYPE,
+    KNOCK_TRANSFORM_BUILD_TYPE,
+    PROVENANCE_PREDICATE_TYPE,
     Upstream,
     UpstreamLookup,
     parse_upstream,
@@ -31,10 +33,46 @@ from tests.fakes import (
 MIRROR = ImageReference(registry="harbor.example", repository="hub/redis", tag="7.2")
 
 
-def _transform(source: object, **extra: object) -> dict:
+def _copy(source: object, created: object = None, source_digest: object = None) -> dict:
+    """A knock dependency ingestion statement (a copy) naming *source* as upstream."""
+    upstream: dict = {"version": "7.2"}
+    if isinstance(source, str):
+        registry, _, name = source.partition("/")
+        upstream.update(registry=f"oci://{registry}", name=name)
+    else:
+        upstream.update(registry=source, name="x")
+    if source_digest is not None:
+        algo, _, hexa = str(source_digest).partition(":")
+        upstream["digest"] = {algo: hexa}
+    predicate: dict = {"upstream": upstream}
+    if created is not None:
+        predicate["ingestion"] = {"timestamp": created, "path": "oci://h/x:1"}
+    return {"predicateType": DEPENDENCY_PREDICATE_TYPE, "predicate": predicate}
+
+
+def _provenance(
+    source: str,
+    digest: dict | None = None,
+    started: str | None = None,
+    build_type: str = KNOCK_TRANSFORM_BUILD_TYPE,
+    name: str = "source",
+) -> dict:
+    run: dict = {"builder": {"id": "https://knock.example/builders/main"}}
+    if started is not None:
+        run["metadata"] = {"startedOn": started}
     return {
-        "predicateType": TRANSFORM_PREDICATE_TYPE,
-        "predicate": {"transformed": False, "source": source, **extra},
+        "predicateType": PROVENANCE_PREDICATE_TYPE,
+        "predicate": {
+            "buildDefinition": {
+                "buildType": build_type,
+                "externalParameters": {"policy": "p"},
+                "resolvedDependencies": [
+                    {"uri": "oci://ghcr.io/o/base", "name": "base"},
+                    {"uri": source, "digest": digest or {}, "name": name},
+                ],
+            },
+            "runDetails": run,
+        },
     }
 
 
@@ -63,6 +101,8 @@ def test_parse_upstream_refuses_a_malformed_reference(reference: str) -> None:
 
 
 class _Recorder(FakeToolRunner):
+    """Answer each predicate type with the statements of that type."""
+
     def __init__(self, statements: list[dict], gaps: list[str] | None = None) -> None:
         super().__init__()
         self.statements = statements
@@ -71,11 +111,17 @@ class _Recorder(FakeToolRunner):
 
     def verified_attestations(self, image, predicate_type):
         self.seen.append((image, predicate_type))
-        return list(self.statements), list(self.gaps)
+        mine = [
+            s
+            for s in self.statements
+            if s.get("predicateType", predicate_type) == predicate_type
+        ]
+        gaps = self.gaps if predicate_type == DEPENDENCY_PREDICATE_TYPE else []
+        return mine, list(gaps)
 
 
 def test_meta_wins_and_verifies_nothing() -> None:
-    tools = _Recorder([_transform("docker.io/library/valkey")])
+    tools = _Recorder([_copy("docker.io/library/valkey")])
     found = resolve_upstream(
         MIRROR, FakeImageInspector(), tools, {"upstream": "docker.io/library/redis"}
     )
@@ -91,12 +137,12 @@ def test_meta_wins_and_verifies_nothing() -> None:
 def test_the_attestation_on_the_digest_gives_source_and_digest() -> None:
     tools = _Recorder(
         [
-            _transform(
+            _copy(
                 "docker.io/library/valkey",
                 created="2026-12-01T00:00:00Z",
                 source_digest="sha256:old",
             ),
-            _transform(
+            _copy(
                 "docker.io/library/redis",
                 created="2026-12-18T10:00:00+00:00",
                 source_digest="sha256:up",
@@ -108,21 +154,18 @@ def test_the_attestation_on_the_digest_gives_source_and_digest() -> None:
     found = resolve_upstream(
         MIRROR, FakeImageInspector(digest="sha256:copy"), tools, {}
     )
+    target = ImageReference(
+        registry="harbor.example", repository="hub/redis", tag="sha256:copy"
+    )
     assert tools.seen == [
-        (
-            ImageReference(
-                registry="harbor.example", repository="hub/redis", tag="sha256:copy"
-            ),
-            TRANSFORM_PREDICATE_TYPE,
-        )
+        (target, PROVENANCE_PREDICATE_TYPE),
+        (target, DEPENDENCY_PREDICATE_TYPE),
     ]
     assert found.fields() == {
         "upstream": "docker.io/library/redis",
         "upstream_source": "attestation",
         "upstream_digest": "sha256:up",
-        "upstream_gaps": [
-            "transform attestation verification failed: key abc: expired"
-        ],
+        "upstream_gaps": ["lineage attestation verification failed: key abc: expired"],
     }
     assert found.on_docker_hub
 
@@ -130,9 +173,9 @@ def test_the_attestation_on_the_digest_gives_source_and_digest() -> None:
 def test_undated_or_garbled_created_counts_as_oldest() -> None:
     tools = _Recorder(
         [
-            _transform("docker.io/library/redis", created="2026-12-18T10:00:00"),
-            _transform("docker.io/library/a", created="yesterday"),
-            _transform("docker.io/library/b"),
+            _copy("docker.io/library/redis", created="2026-12-18T10:00:00"),
+            _copy("docker.io/library/a", created="yesterday"),
+            _copy("docker.io/library/b"),
         ]
     )
     digest_ref = ImageReference(registry="r.example", repository="x", tag="sha256:d")
@@ -141,6 +184,59 @@ def test_undated_or_garbled_created_counts_as_oldest() -> None:
     assert found.digest is None
     # A digest reference is verified as is, without a lookup.
     assert tools.seen[0][0] == digest_ref
+
+
+def test_a_rebuild_provenance_gives_its_source_dependency() -> None:
+    tools = _Recorder(
+        [
+            _provenance(
+                "oci://docker.io/library/redis",
+                {"sha512": "x", "sha256": "up"},
+                "2026-12-18T10:00:00+00:00",
+            ),
+            _copy("docker.io/library/valkey", created="2026-12-01T00:00:00Z"),
+        ]
+    )
+    found = resolve_upstream(MIRROR, FakeImageInspector(), tools, {})
+    assert found.fields() == {
+        "upstream": "docker.io/library/redis",
+        "upstream_source": "attestation",
+        "upstream_digest": "sha256:up",
+    }
+
+
+def test_an_ingestion_statement_without_upstream_is_a_gap() -> None:
+    tools = _Recorder([{"predicateType": DEPENDENCY_PREDICATE_TYPE, "predicate": {}}])
+    assert resolve_upstream(MIRROR, FakeImageInspector(), tools, {}).gaps == (
+        "lineage attestation has no usable source: None",
+    )
+
+
+def test_another_builders_provenance_names_no_upstream() -> None:
+    tools = _Recorder(
+        [_provenance("oci://docker.io/library/redis", build_type="https://other/v1")]
+    )
+    assert resolve_upstream(MIRROR, FakeImageInspector(), tools, {}) == Upstream()
+
+
+def test_a_knock_provenance_without_source_dependency_is_a_gap() -> None:
+    tools = _Recorder([_provenance("oci://docker.io/library/redis", name="base")])
+    assert resolve_upstream(MIRROR, FakeImageInspector(), tools, {}).gaps == (
+        "lineage attestation has no usable source: None",
+    )
+
+
+def test_a_provenance_with_a_digest_of_another_algorithm_or_none() -> None:
+    other = _Recorder([_provenance("docker.io/library/redis", {"sha512": "x"})])
+    assert resolve_upstream(MIRROR, FakeImageInspector(), other, {}).digest == (
+        "sha512:x"
+    )
+    bad = _provenance("docker.io/library/redis")
+    bad["predicate"]["buildDefinition"]["resolvedDependencies"][1]["digest"] = "x"
+    bad["predicate"]["runDetails"] = "garbled"
+    found = resolve_upstream(MIRROR, FakeImageInspector(), _Recorder([bad]), {})
+    assert found.reference == "docker.io/library/redis"
+    assert found.digest is None
 
 
 def test_no_attestation_means_no_upstream() -> None:
@@ -164,23 +260,24 @@ def test_failures_are_gaps() -> None:
     ).gaps == ("registry returned no digest for the reference",)
     broken = FakeToolRunner(verified_attestations=ToolError("cosign missing"))
     assert resolve_upstream(MIRROR, FakeImageInspector(), broken, {}).gaps == (
-        "transform attestation verification failed: cosign missing",
+        "lineage attestation verification failed: cosign missing",
+        "lineage attestation verification failed: cosign missing",
     )
-    unusable = _Recorder([_transform(42)])
+    unusable = _Recorder([_copy(42)])
     assert resolve_upstream(MIRROR, FakeImageInspector(), unusable, {}).gaps == (
-        "transform attestation has no usable source: 42",
+        "lineage attestation has no usable source: None",
     )
 
 
 def test_an_invalid_meta_value_is_set_aside_for_the_attestation() -> None:
-    tools = _Recorder([_transform("docker.io/library/redis")])
+    tools = _Recorder([_copy("docker.io/library/redis")])
     found = resolve_upstream(MIRROR, FakeImageInspector(), tools, {"upstream": 7})
     assert found.source == "attestation"
     assert found.gaps == ("--meta upstream is not a repository: 7",)
 
 
 def test_lookup_resolves_once_and_builds_one_inspector() -> None:
-    tools = _Recorder([_transform("docker.io/library/redis")])
+    tools = _Recorder([_copy("docker.io/library/redis")])
     built: list[ImageReference] = []
 
     def factory(image: ImageReference) -> FakeImageInspector:
@@ -191,7 +288,7 @@ def test_lookup_resolves_once_and_builds_one_inspector() -> None:
     first = lookup.upstream_inspector()
     assert lookup.upstream_inspector() is first
     assert lookup.upstream() is lookup.upstream()
-    assert len(tools.seen) == 1
+    assert len(tools.seen) == 2  # one verification per lineage predicate type
     assert built == [parse_upstream("docker.io/library/redis")]
 
 

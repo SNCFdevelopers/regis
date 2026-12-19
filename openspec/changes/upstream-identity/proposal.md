@@ -8,7 +8,7 @@ Most images judged in a registry pipeline are copies: an importer pulls them fro
 
 ## What Changes
 
-- regis learns the upstream repository of the analyzed image from, in this order, `--meta upstream` and the `source` of knock's transform attestation (`https://knock.dev/predicate/transform/v1`) on the analyzed digest. The attestation is verified for the signers of the declarations attestation (ADR local/0023, `REGIS_DECLARATIONS_*`). knock computes `source` when it copies or rebuilds an image; regis never guesses the upstream and never reads it from a label or an annotation.
+- regis learns the upstream repository of the analyzed image from, in this order, `--meta upstream` and the source in knock's lineage attestation on the analyzed digest: a SLSA provenance of build type `https://knock.dev/buildtypes/transform/v1` for a rebuild, SLSA `https://slsa.dev/dependency/v1` for a copy (knock ADR 0069, knock#390). The attestation is verified for the signers of the declarations attestation (ADR local/0023, `REGIS_DECLARATIONS_*`). knock computes `source` when it copies or rebuilds an image; regis never guesses the upstream and never reads it from a label or an annotation.
 - The upstream is resolved once per run, on first use: a run without a project analyzer verifies nothing more.
 - `popularity` asks Docker Hub about the upstream repository, and reports nothing for an upstream on another registry. `freshness` compares the analyzed tag with the upstream `latest`. `versioning` lists the upstream tags.
 - Their results carry `upstream`, `upstream_source` (`meta` or `attestation`), `upstream_digest` and `upstream_gaps`. These fields are optional, so older reports stay valid.

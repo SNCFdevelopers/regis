@@ -658,5 +658,6 @@ class TestUpstreamGuess:
             "guess",
         )
         assert report["upstream_gaps"] == [
-            "transform attestation verification failed: cosign missing"
+            "lineage attestation verification failed: cosign missing",
+            "lineage attestation verification failed: cosign missing",
         ]
