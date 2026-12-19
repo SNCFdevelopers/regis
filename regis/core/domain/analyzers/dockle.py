@@ -25,17 +25,7 @@ class DockleAnalyzer(BaseAnalyzer):
                 "level": "warning",
                 "tags": ["security"],
                 "params": {"level": "FATAL", "max_count": 0},
-                "condition": {
-                    "<=": [
-                        {
-                            "get": [
-                                {"var": "results.dockle.issues_by_level"},
-                                {"var": "criterion.params.level"},
-                            ]
-                        },
-                        {"var": "criterion.params.max_count"},
-                    ]
-                },
+                "condition": "results.dockle.issues_by_level[criterion.params.level] <= criterion.params.max_count",
                 "messages": {
                     "pass": "Dockle ${criterion.params.level} issues are within limits.",  # nosec B105
                     "fail": "Dockle found ${results.dockle.issues_by_level.${criterion.params.level}} ${criterion.params.level} issues (max allowed: ${criterion.params.max_count}).",

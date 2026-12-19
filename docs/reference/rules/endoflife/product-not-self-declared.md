@@ -23,18 +23,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "!": {
-    "in": [
-      {
-        "var": "results.endoflife.product_source"
-      },
-      [
-        "annotation",
-        "label"
-      ]
-    ]
-  }
-}
+```cel
+!(results.endoflife.product_source in ["annotation", "label"])
 ```

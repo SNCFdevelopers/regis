@@ -23,13 +23,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "==": [
-    {
-      "var": "results.sbom.has_sbom"
-    },
-    true
-  ]
-}
+```cel
+results.sbom.has_sbom == true
 ```

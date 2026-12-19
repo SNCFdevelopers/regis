@@ -77,7 +77,7 @@ def _resolve_checklists(
             show_condition = item_def.get("show_if")
             if show_condition:
                 result = evaluate_condition(show_condition, full_context, label=label)
-                if result is None or not result.passed or result.incomplete:
+                if result is None or not result.holds:
                     continue
 
             # --- checked condition ---
@@ -88,7 +88,7 @@ def _resolve_checklists(
                     checked_condition, full_context, label=label
                 )
                 if result is not None:
-                    checked = result.passed and not result.incomplete
+                    checked = result.holds
 
             resolved_items.append({"label": label, "checked": checked})
 
@@ -122,7 +122,7 @@ def _resolve_templates(
             result = evaluate_condition(condition, full_context, label=label)
             if result is None:
                 pass  # no condition → include
-            elif not result.passed or result.incomplete:
+            elif not result.holds:
                 continue
 
         resolved_tmpl: dict[str, str] = {}

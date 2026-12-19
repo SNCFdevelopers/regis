@@ -148,7 +148,7 @@ def _verdict_markdown(report: dict[str, Any]) -> list[str]:
     if v.badges:
         lines += [" · ".join(f"{badge_emoji(b.klass)} {b.label}" for b in v.badges), ""]
 
-    if v.failures or v.incompletes:
+    if v.failures or v.incompletes or v.errors:
 
         def _cell(value: str) -> str:
             # Rule messages are free-form interpolated text; escape pipes and
@@ -163,6 +163,10 @@ def _verdict_markdown(report: dict[str, Any]) -> list[str]:
         for i in v.incompletes:
             lines.append(
                 f"| ⚠ | {_cell(i.slug)} | {_cell(i.level)} | {_cell(i.message)} |"
+            )
+        for e in v.errors:
+            lines.append(
+                f"| ‼ | {_cell(e.slug)} | {_cell(e.level)} | {_cell(e.message)} |"
             )
         lines.append("")
 
@@ -195,7 +199,8 @@ def _render_markdown(report: dict[str, Any]) -> str:
             failing = sum(
                 1
                 for r in pb.get("rules") or []
-                if not r.get("passed") and r.get("status") != "incomplete"
+                if not r.get("passed")
+                and r.get("status") not in ("incomplete", "error")
             )
             lines.append(f"| {name} | {verdict} | {failing} |")
         lines.append("")

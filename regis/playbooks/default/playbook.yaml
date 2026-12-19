@@ -10,16 +10,13 @@ spec:
   tiers:
     - name: Gold
       icon: 🥇
-      condition:
-        ">": [var: rules_summary.score, 90]
+      condition: rules_summary.score > 90
     - name: Silver
       icon: 🥈
-      condition:
-        ">": [var: rules_summary.score, 70]
+      condition: rules_summary.score > 70
     - name: Bronze
       icon: 🥉
-      condition:
-        ">": [var: rules_summary.score, 50]
+      condition: rules_summary.score > 50
 
   rules:
     # --- Security (Critical) ---
@@ -152,32 +149,28 @@ spec:
     - slug: cve-critical
       scope: CVE
       value: Critical
-      condition:
-        "!": [var: rules.cve-critical.passed]
+      condition: '!rules["cve-critical"].passed'
       class: error
     - slug: cve-high
       scope: CVE
       value: High
-      condition:
-        "!": [var: rules.cve-high.passed]
+      condition: '!rules["cve-high"].passed'
       class: warning
     - slug: freshness-fresh
       scope: Freshness
       value: Fresh
-      condition:
-        "==": [var: rules.age.passed, true]
+      condition: rules.age.passed
       class: success
     - slug: freshness-stale
       scope: Freshness
       value: Stale
-      condition:
-        "!": [var: rules.age.passed]
+      condition: '!rules.age.passed'
       class: warning
 
   links:
     - label: Return to Merge Request
       url: "{{ metadata.gitlab.mr_url }}"
-      condition: { "!!": [var: metadata.gitlab.mr_url] }
+      condition: has(metadata.gitlab) && has(metadata.gitlab.mr_url) && metadata.gitlab.mr_url != ""
   presentation:
     badges:
       - score
@@ -193,11 +186,11 @@ spec:
         items:
           - label: Revue de sécurité réalisée
           - label: Aucune vulnérabilité CRITIQUE détectée
-            show_if: { "!!": [var: rules.cve-critical] }
-            check_if: { var: rules.cve-critical.passed }
+            show_if: '"cve-critical" in rules'
+            check_if: 'rules["cve-critical"].passed'
           - label: Image issue d'un registre de confiance
-            show_if: { "!!": [var: rules.registry-domain-whitelist] }
-            check_if: { var: rules.registry-domain-whitelist.passed }
+            show_if: '"registry-domain-whitelist" in rules'
+            check_if: 'rules["registry-domain-whitelist"].passed'
           - label: Image ne tourne pas en root
-            show_if: { "!!": [var: rules.no-root] }
-            check_if: { var: rules.no-root.passed }
+            show_if: '"no-root" in rules'
+            check_if: 'rules["no-root"].passed'

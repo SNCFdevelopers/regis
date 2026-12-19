@@ -186,25 +186,7 @@ class ProvenanceAnalyzer(BaseAnalyzer):
                 "enable": False,
                 "tags": ["supply-chain", "signature"],
                 "params": {"signers": []},
-                "condition": {
-                    "if": [
-                        {
-                            "intersects": [
-                                {"var": "results.provenance.verified_signers"},
-                                {"var": "criterion.params.signers"},
-                            ]
-                        },
-                        True,
-                        # Reached only when no listed signer matched: a lookup or
-                        # verification gap (None) makes the rule incomplete.
-                        {
-                            "and": [
-                                {"var": "results.provenance.signatures_complete"},
-                                False,
-                            ]
-                        },
-                    ]
-                },
+                "condition": "results.provenance.verified_signers.exists(s, s in criterion.params.signers) || (results.provenance.signatures_complete && false)",
                 "messages": {
                     "pass": "Image is signed by an accepted signer.",
                     "fail": "No verified signature by an accepted signer (found: ${results.provenance.verified_signers}).",

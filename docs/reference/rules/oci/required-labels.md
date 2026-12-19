@@ -32,19 +32,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "contains_all": [
-    {
-      "keys": [
-        {
-          "var": "results.oci.platforms.0.labels"
-        }
-      ]
-    },
-    {
-      "var": "criterion.params.labels"
-    }
-  ]
-}
+```cel
+criterion.params.labels.all(l, l in results.oci.platforms[0].labels)
 ```

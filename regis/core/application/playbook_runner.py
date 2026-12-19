@@ -127,6 +127,8 @@ def run_playbooks(
                 icon = "✅" if r["passed"] else "❌"
                 if r["status"] == "incomplete":
                     icon = "⚠️"
+                elif r["status"] == "error":
+                    icon = "‼️"
                 _progress(f"      {icon} [{r['slug']}] {r['message']}")
             _progress("")
 

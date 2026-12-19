@@ -32,17 +32,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "!": {
-    "intersects": [
-      {
-        "var": "results.oci.platforms_supported"
-      },
-      {
-        "var": "criterion.params.platforms"
-      }
-    ]
-  }
-}
+```cel
+!results.oci.platforms_supported.exists(p, p in criterion.params.platforms)
 ```

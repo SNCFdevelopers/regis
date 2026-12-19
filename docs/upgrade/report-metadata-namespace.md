@@ -8,7 +8,7 @@ it (`request` is `additionalProperties: false`).
 ## What changed
 
 - `report.metadata.*` is the only place user metadata is written.
-- Rules reference it as `{"var": "metadata.<key>"}` (e.g. `metadata.ci.job.url`).
+- Rules reference it as `metadata.<key>` (e.g. `metadata.ci.job.url`).
 - `request.metadata` is gone.
 
 ## Action required

@@ -30,8 +30,8 @@ Future breaking changes to the schema will introduce a new `apiVersion` (e.g.
 `v1beta1`, `v1`). Regis will reject playbooks declaring an unsupported
 `apiVersion` with a clear error.
 
-Purely **additive** changes to the schema (new optional fields, new JSON Logic
-operators) do **not** bump the `apiVersion`.
+Purely **additive** changes to the schema (new optional fields, new CEL
+functions) do **not** bump the `apiVersion`.
 
 ## `metadata.labels["app.kubernetes.io/version"]`
 

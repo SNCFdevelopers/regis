@@ -33,15 +33,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "subset": [
-    {
-      "var": "results.oci.platforms.0.exposed_ports"
-    },
-    {
-      "var": "criterion.params.allowed_ports"
-    }
-  ]
-}
+```cel
+results.oci.platforms[0].exposed_ports.all(p, p in criterion.params.allowed_ports)
 ```

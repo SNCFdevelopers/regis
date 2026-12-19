@@ -1,5 +1,4 @@
 import pytest
-from json_logic import jsonLogic
 
 from regis.core.domain.playbook.engine import NamedList, _resolve_path
 
@@ -58,33 +57,3 @@ def test_resolve_path_with_namedlist():
     # "Mandatory Requirements" -> "mandatory_requirements"
     path = "playbooks.0.pages.compliance.sections.mandatory_requirements.score"
     assert _resolve_path(path, context) == 85
-
-
-def test_jsonlogic_with_namedlist():
-    context = {
-        "playbooks": NamedList(
-            [
-                {
-                    "pages": NamedList(
-                        [
-                            {
-                                "slug": "security",
-                                "sections": NamedList(
-                                    [{"name": "Vulnerabilities", "critical": 0}]
-                                ),
-                            }
-                        ]
-                    )
-                }
-            ]
-        )
-    }
-
-    # jsonLogic uses direct dict/list indexing under the hood
-    condition = {
-        "==": [
-            {"var": "playbooks.0.pages.security.sections.vulnerabilities.critical"},
-            0,
-        ]
-    }
-    assert jsonLogic(condition, context) is True

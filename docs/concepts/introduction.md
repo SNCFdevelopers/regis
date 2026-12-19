@@ -7,7 +7,7 @@
 You use `regis` to:
 
 - Analyze multi-architecture container images.
-- Evaluate custom security and compliance rules using JSON logic.
+- Evaluate custom security and compliance rules written in CEL.
 - Generate human-readable HTML reports and machine-readable JSON reports.
 - Integrate security checks into GitHub Actions or GitLab CI pipelines.
 
@@ -49,7 +49,7 @@ C4Container
     System_Boundary(boundary, "regis") {
         Container(cli, "CLI", "Python · Click", "Entry point: parses arguments and orchestrates the analysis workflow.")
         Container(engine, "Analysis Engine", "Python", "Manages the analyzer lifecycle, shared auth, and result aggregation.")
-        Container(playbook, "Playbook Engine", "Python · JSON Logic", "Evaluates consolidated metadata against user-defined security rules.")
+        Container(playbook, "Playbook Engine", "Python · CEL", "Evaluates consolidated metadata against user-defined security rules.")
         Container(reporting, "Reporting Engine", "Python", "Generates the structured report.json contract and a self-contained report.html.")
         Container(connectors, "Registry Connectors", "Python", "Delegates extraction tasks to external security tools via subprocess.")
     }
@@ -118,7 +118,7 @@ Analyzers are modular components responsible for gathering data from registries 
 
 ### Playbook Engine
 
-The playbook engine evaluates consolidated analyzer results against user-defined rules. These rules use `jsonLogic` to define complex conditional logic for security and compliance checks, such as "no critical vulnerabilities" or "maximum image age."
+The playbook engine evaluates consolidated analyzer results against user-defined rules. These rules use CEL expressions to define conditional logic for security and compliance checks, such as "no critical vulnerabilities" or "maximum image age."
 
 ### Reporting Layer
 

@@ -23,13 +23,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "!=": [
-    {
-      "var": "request.tag"
-    },
-    "latest"
-  ]
-}
+```cel
+request.tag != "latest"
 ```

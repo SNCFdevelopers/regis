@@ -225,6 +225,27 @@ class TestTriage:
         assert [i["slug"] for i in triage["incompletes"]] == ["cve-scan"]
         assert triage["clear"] is False
 
+    def test_not_clear_when_a_condition_errs(self):
+        ctx = _build_context(
+            _report(
+                results={"cve": {}},
+                rules=[
+                    {
+                        "slug": "bad-condition",
+                        "level": "info",
+                        "passed": False,
+                        "status": "error",
+                        "message": "Condition error: x",
+                    }
+                ],
+                score=90,
+            ),
+            "all",
+        )
+        triage = ctx["triage"]
+        assert [e["slug"] for e in triage["errors"]] == ["bad-condition"]
+        assert triage["clear"] is False
+
 
 class TestRefusalFields:
     def test_failure_carries_fact_threshold_and_description(self):

@@ -18,8 +18,11 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.7@sha256:240fb85ab0f263ef12f492d8476aa3a2e
 # build-base: gcc/musl-dev for any source-wheel fallback
 # linux-headers, libffi-dev, openssl-dev: required by cffi/cryptography-style
 # C extensions if PyPI has no musl wheel for the version we resolve.
+# re2-dev, abseil-cpp-dev, py3-pybind11-dev, cmake: google-re2 (a cel-python
+# dependency) publishes no musl wheel and builds from source here.
 # hadolint ignore=DL3018
-RUN apk add --no-cache build-base linux-headers libffi-dev openssl-dev
+RUN apk add --no-cache build-base linux-headers libffi-dev openssl-dev \
+    re2-dev abseil-cpp-dev py3-pybind11-dev cmake
 
 # uv targets /opt/venv directly; UV_PYTHON pins the image's CPython so uv
 # does not fetch a managed interpreter (the repo's .python-version pins 3.13
@@ -125,9 +128,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # ca-certificates for HTTPS to registries / GitHub releases (regis bootstrap
 # tools / lazy ensure_tool fetcher uses urllib from stdlib, which honours
-# /etc/ssl/certs).
+# /etc/ssl/certs). re2 and abseil-cpp: the shared libraries google-re2 links.
 # hadolint ignore=DL3018
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates re2 abseil-cpp
 
 # Non-root user (uid 1001) — matches the previous image's runtime identity so
 # bind-mounts and CI cache permissions don't break.
@@ -170,8 +173,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # gcompat: glibc shim for Alpine — hadolint is a Haskell-compiled binary
 # that depends on glibc's dynamic loader; gcompat provides the shim so it
 # can run on musl. Adds ~500 KB but is required for hadolint to start.
+# re2 and abseil-cpp: the shared libraries google-re2 links.
 # hadolint ignore=DL3018
-RUN apk add --no-cache ca-certificates gcompat
+RUN apk add --no-cache ca-certificates gcompat re2 abseil-cpp
 
 RUN addgroup -g 1001 regis && \
     adduser -D -u 1001 -G regis -h /home/regis regis

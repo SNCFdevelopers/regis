@@ -7,7 +7,7 @@ def _rule(slug, level="critical", condition=None, **extra):
     return {
         "slug": slug,
         "level": level,
-        "condition": condition if condition is not None else {">": [{"var": "x"}, 0]},
+        "condition": condition if condition is not None else "x > 0",
         **extra,
     }
 
@@ -24,8 +24,8 @@ def test_order_independent():
 
 def test_threshold_change_changes_hash():
     # The core guarantee: loosening a threshold inside the condition changes the hash.
-    loose = ruleset_fingerprint([_rule("cve", condition={"<=": [{"var": "n"}, 9999]})])
-    strict = ruleset_fingerprint([_rule("cve", condition={"<=": [{"var": "n"}, 0]})])
+    loose = ruleset_fingerprint([_rule("cve", condition="n <= 9999")])
+    strict = ruleset_fingerprint([_rule("cve", condition="n <= 0")])
     assert loose != strict
 
 

@@ -6,7 +6,6 @@ from pathlib import Path
 import jsonschema
 
 import regis
-from regis.core.domain.playbook.context import MissingDataTracker
 from regis.core.domain.rules.evaluator import _explain, evaluate_rules
 
 
@@ -62,20 +61,29 @@ def test_request_fact_is_observed() -> None:
     assert rule["threshold"] == {}
 
 
-def test_explain_keeps_deepest_keys_and_both_param_aliases() -> None:
+def test_explain_keeps_deepest_keys() -> None:
     context = {
-        "results": {"cve": {"fixed_count": 5}},
-        "criterion": {"params": {"max_count": 0}},
-        "rule": {"params": {"level": "high"}},
+        "results": {"cve": {"fixed_count": 5}, "oci": {"platforms": [{"user": "app"}]}},
+        "criterion": {"params": {"max_count": 0, "level": "high"}},
         "other": {"x": 1},
     }
-    tracker = MissingDataTracker(context)
-    tracker["results"]["cve"]["fixed_count"]
-    tracker["criterion"]["params"]["max_count"]
-    tracker["rule"]["params"]["level"]
-    tracker["other"]["x"]
-    observed, threshold = _explain(tracker, context)
-    assert observed == {"results.cve.fixed_count": 5}
+    read = frozenset(
+        {
+            "results",
+            "results.cve",
+            "results.cve.fixed_count",
+            "results.oci.platforms.0.user",
+            "criterion.params",
+            "criterion.params.max_count",
+            "criterion.params.level",
+            "other.x",
+        }
+    )
+    observed, threshold = _explain(read, context)
+    assert observed == {
+        "results.cve.fixed_count": 5,
+        "results.oci.platforms.0.user": "app",
+    }
     assert threshold == {"max_count": 0, "level": "high"}
 
 
@@ -88,10 +96,8 @@ def test_explain_summarizes_large_values() -> None:
             "obj": {"a": 1, "b": 2},
         }
     }
-    tracker = MissingDataTracker(context)
-    for key in ("few", "many", "nested", "obj"):
-        tracker["results"][key]
-    observed, _ = _explain(tracker, context)
+    read = frozenset(f"results.{key}" for key in ("few", "many", "nested", "obj"))
+    observed, _ = _explain(read, context)
     assert observed == {
         "results.few": ["a", "b"],
         "results.many": "<list of 11>",

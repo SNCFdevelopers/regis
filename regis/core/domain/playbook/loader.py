@@ -13,7 +13,6 @@ and validates the playbook before returning.
 
 from __future__ import annotations
 
-import importlib.resources
 import json
 from pathlib import Path
 from typing import Any
@@ -156,22 +155,8 @@ def _build_validator_registry(schema: dict[str, Any]) -> Registry:
     """
     schema_id = schema.get("$id", "")
     if schema_id not in _registry_cache:
-        pkg_root = importlib.resources.files("regis.schemas.playbook")
-        jsonlogic_schema = json.loads(
-            pkg_root.joinpath("jsonlogic.schema.json").read_text(encoding="utf-8")
-        )
         _registry_cache[schema_id] = Registry().with_resources(
-            [
-                (schema_id, Resource.from_contents(schema)),
-                (
-                    jsonlogic_schema.get("$id", ""),
-                    Resource.from_contents(jsonlogic_schema),
-                ),
-                # v1 schema references jsonlogic.schema.json as "../jsonlogic.schema.json".
-                # Provide both forms so the ref resolves regardless of base URI used by the validator.
-                ("../jsonlogic.schema.json", Resource.from_contents(jsonlogic_schema)),
-                ("jsonlogic.schema.json", Resource.from_contents(jsonlogic_schema)),
-            ]
+            [(schema_id, Resource.from_contents(schema))]
         )
     return _registry_cache[schema_id]
 
@@ -187,6 +172,7 @@ def _validate(
     try:
         validator.validate(raw)
         _check_unique_tier_ids(raw)
+        _check_conditions(raw)
     except jsonschema.ValidationError as exc:
         exc.message = (
             f"playbook '{path}' failed validation against apiVersion={api_version}: "
@@ -204,6 +190,15 @@ def _check_unique_tier_ids(raw: dict[str, Any]) -> None:
             raise jsonschema.ValidationError(f"duplicate tier id '{tier_id}'")
         if tier_id:
             seen.add(tier_id)
+
+
+def _check_conditions(raw: dict[str, Any]) -> None:
+    """Compile every CEL condition and check the analyzer fields it reads."""
+    from regis.core.domain.rules.check import playbook_errors
+
+    errors = playbook_errors(raw.get("spec") or {})
+    if errors:
+        raise jsonschema.ValidationError("invalid condition: " + "; ".join(errors))
 
 
 def is_bundle(path: str | Path) -> bool:

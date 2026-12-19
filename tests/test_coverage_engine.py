@@ -1,11 +1,9 @@
 from regis.core.domain.playbook.engine import (
-    MissingDataTracker,
     _format_date,
     _format_datetime,
     _format_time,
     _resolve_path,
     _resolve_template,
-    _stringify_condition,
     evaluate,
 )
 
@@ -43,36 +41,6 @@ def test_resolve_path_edge_cases():
     assert _resolve_path("a.b.0.deep", context) is None  # too deep on scalar
 
 
-def test_missing_data_tracker_none_and_contains():
-    data = {"a": None}
-    tracker = MissingDataTracker(data)
-
-    # Trigger missing_accessed via None value
-    assert tracker["a"] is None
-    assert tracker.missing_accessed is True
-
-    tracker.missing_accessed = False
-    # Trigger via __contains__
-    assert "b" not in tracker
-    assert tracker.missing_accessed is True
-
-    # Contains with non-string key
-    assert 123 not in tracker
-
-
-def test_stringify_condition_edge_cases():
-    assert _stringify_condition(None, {}) == "MISSING"
-    assert _stringify_condition(123, {}) == "123"
-
-    # Operator with non-list args
-    assert _stringify_condition({">": 10}, {}) == ">(10)"
-
-    # Less common or complex operators
-    assert _stringify_condition({"unknown": [1, 2]}, {}) == "unknown(1, 2)"
-    assert _stringify_condition({"!": [True]}, {}) == "!(True)"
-    assert _stringify_condition({"or": [True, False]}, {}) == "(True) or (False)"
-
-
 def test_evaluate_errors_and_edge_cases(caplog):
     # Exercise the link / sidebar error and edge-case branches of evaluate().
     playbook = {
@@ -81,7 +49,7 @@ def test_evaluate_errors_and_edge_cases(caplog):
         "name": "Test",
         "links": [
             "not a dict",
-            {"label": "Link1", "condition": {"/": [1, 0]}},  # Condition error
+            {"label": "Link1", "condition": "1 / 0 == 0"},  # Condition error
             {"label": "Link2", "url": 123},  # non-string URL
             {"label": "Link3", "url": "{{ 1/0 }}"},  # Template error
         ],

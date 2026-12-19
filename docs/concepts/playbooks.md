@@ -79,13 +79,13 @@ spec:
   tiers:
     - name: Gold
       icon: "🥇" # optional display icon (emoji)
-      condition: { ">": [{ var: rules_summary.score }, 90] }
+      condition: rules_summary.score > 90
     - name: Silver
       icon: "🥈"
-      condition: { ">": [{ var: rules_summary.score }, 70] }
+      condition: rules_summary.score > 70
     - name: Bronze
       icon: "🥉"
-      condition: { ">": [{ var: rules_summary.score }, 50] }
+      condition: rules_summary.score > 50
 ```
 
 The evaluator checks tiers in the order they are defined. The first tier whose condition evaluates to truthy is assigned to the report. The `icon` is surfaced in the analyze verdict block and reports; a tier without an `icon` renders with a neutral marker.
@@ -103,7 +103,7 @@ spec:
       class: information
     - slug: freshness
       scope: Freshness
-      condition: { "==": [{ var: rules.freshness-age.passed }, true] }
+      condition: rules["freshness-age"].passed
       class: success
 ```
 
@@ -112,42 +112,43 @@ spec:
 | `slug`      | A unique machine-readable identifier for the badge (used for lookups and integrations).                                     |
 | `scope`     | The primary label for the badge (e.g., "Score", "CVE").                                                                     |
 | `value`     | The value to display. Can use `${}` interpolation to reference report data.                                                 |
-| `condition` | A JSON Logic expression. If provided, the badge is only displayed when the condition is truthy.                             |
+| `condition` | A CEL expression. If provided, the badge is only displayed when the condition is true.                                      |
 | `class`     | The visual style/color of the badge. Supported: `success` (green), `warning` (yellow), `error` (red), `information` (blue). |
 
 ## Evaluation Mechanism
 
 `regis` uses two powerful technologies to evaluate and present data in playbooks.
 
-### JSON Logic
+### CEL conditions
 
-Scorecard conditions and widget display preferences use **JSON Logic**. This is a lightweight, language-agnostic way to define complex conditional logic as JSON objects.
+Tier, badge, link, checklist and template conditions are written in [CEL](https://cel.dev) (Common Expression Language), as a plain string. regis compiles every condition when it loads the playbook: a syntax error, or a `results.<analyzer>.<field>` path that the analyzer's output schema does not declare, refuses the playbook.
 
-You use JSON Logic to access analysis results and perform comparisons. For example, to check if an image has no critical vulnerabilities, you would use:
+To check that an image has no critical vulnerabilities:
 
-```json
-{ "==": [{ "var": "results.cve.critical_count" }, 0] }
+```cel
+results.cve.critical_count == 0
 ```
 
-Or, to check the overall playbook score:
+To check the overall rules score:
 
-```json
-{
-  ">=": [{ "var": "playbooks.0.score" }, 90]
-}
+```cel
+rules_summary.score >= 90
 ```
 
-Commonly used operators include:
+Commonly used constructs:
 
-- `==`, `!=`: Equality and inequality.
-- `>`, `>=`, `<`, `<=`: Numeric comparisons.
-- `in`: Checks if a value is present in a list.
-- `!`, `!!`: Logical NOT and non-null checks.
-- `and`, `or`: Logical combinations.
+- `==`, `!=`, `<`, `<=`, `>`, `>=`: comparisons. CEL does not compare an integer with a double: write `90.0` when the field is a double.
+- `&&`, `||`, `!`: logical combinations.
+- `x in list`, `"key" in map`: membership.
+- `has(a.b)`: true when the field `b` is present. Use it for optional data such as metadata.
+- `list.all(x, ...)`, `list.exists(x, ...)`, `size(list)`: list checks.
+- `rules["cve-critical"].passed`: the outcome of an evaluated rule, by slug.
+
+A condition that reads data that is not there (an analyzer that did not run, a missing field) is **incomplete**, never true. A condition that fails for another reason (a type mismatch, a result that is not a boolean) is a playbook error. See [CEL conditions](rules.md#cel-conditions) for the functions regis adds.
 
 ### Template Interpolation (Jinja2)
 
-While JSON Logic handles the evaluation "truth," `regis` uses **Jinja2** for dynamic data interpolation within the report. You can use Jinja2 expressions within widgets to format values or calculate percentages directly from the analysis context.
+While CEL handles the evaluation "truth," `regis` uses **Jinja2** for dynamic data interpolation within the report. You can use Jinja2 expressions within widgets to format values or calculate percentages directly from the analysis context.
 
 Templates render in Jinja2's immutable sandbox: they can read the context, format it
 and call filters, but cannot reach Python internals (`__class__`, `__globals__`…) or
@@ -191,8 +192,8 @@ Each checklist can have a `title` and a list of `items`. Each item has a mandato
 
 | Field      | Description                                                                                                                                                             |
 | :--------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `show_if`  | A JSON Logic expression. If provided, the item is only added to the checklist when the expression evaluates to truthy. Items referencing unavailable data are excluded. |
-| `check_if` | A JSON Logic expression. If provided and truthy, the checkbox renders pre-checked (`- [x]`). Otherwise it renders unchecked (`- [ ]`).                                  |
+| `show_if`  | A CEL expression. If provided, the item is only added to the checklist when the expression is true. Items referencing unavailable data are excluded.                    |
+| `check_if` | A CEL expression. If provided and true, the checkbox renders pre-checked (`- [x]`). Otherwise it renders unchecked (`- [ ]`).                                           |
 
 ```yaml
 spec:
@@ -202,21 +203,13 @@ spec:
         items:
           - label: Security review completed # <1>
           - label: No critical vulnerabilities found
-            show_if: { "==": [{ var: results.cve.critical_count }, 0] } # <2>
-            check_if: { "==": [{ var: results.cve.critical_count }, 0] } # <3>
+            show_if: results.cve.critical_count == 0 # <2>
+            check_if: results.cve.critical_count == 0 # <3>
       - title: 🚀 Compliance checks
         items:
           - label: Image from a trusted registry
-            show_if:
-              {
-                "in":
-                  [{ var: request.registry }, [docker.io, quay.io, ghcr.io]],
-              }
-            check_if:
-              {
-                "in":
-                  [{ var: request.registry }, [docker.io, quay.io, ghcr.io]],
-              }
+            show_if: request.registry in ["docker.io", "quay.io", "ghcr.io"]
+            check_if: request.registry in ["docker.io", "quay.io", "ghcr.io"]
 ```
 
 (1) Unconditional item — always included, always unchecked.
@@ -238,7 +231,7 @@ Each item must have a `url` and an optional `condition`:
 | :---------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `url`       | The HTTP URL or local path to a Cookiecutter template folder or repository.                                                                              |
 | `directory` | If `url` points to an overarching Git repository containing multiple environments, this specifies the subdirectory containing the Cookiecutter template. |
-| `condition` | A JSON Logic expression. If provided, the template is only evaluated and generated when the condition evaluates to truthy.                               |
+| `condition` | A CEL expression. If provided, the template is only evaluated and generated when the condition is true.                                                  |
 
 ```yaml
 spec:
@@ -246,7 +239,7 @@ spec:
     templates:
       - url: "https://github.com/my-org/security-evidence-template"
         directory: "templates/my-evidence" # optional
-        condition: { ">": [{ var: results.cve.critical_count }, 0] }
+        condition: results.cve.critical_count > 0
 ```
 
 > [!IMPORTANT]
@@ -479,7 +472,7 @@ regis analyze myimage:latest \
   -m ci.platform=github
 ```
 
-Metadata is stored in the report under the top-level `metadata` namespace, making it accessible in all rule conditions, badges, and template expressions (for example `{"var": "metadata.ci.platform"}`).
+Metadata is stored in the report under the top-level `metadata` namespace, making it accessible in all rule conditions, badges, and template expressions (for example `metadata.ci.platform`).
 
 ### Deferred metadata (--rerun)
 
@@ -500,7 +493,7 @@ The `--rerun` path updates `report.json` in place and replays the full playbook 
 
 ### Using metadata in rules, badges, and checklists
 
-Metadata values are accessible under `metadata.*` via JSON Logic `var`:
+Metadata values are accessible under `metadata.*`. A key may be absent, so test it with `has()` first: reading an absent key makes the condition incomplete.
 
 **Rule — require PROJECT_ID before granting a compliance tier:**
 
@@ -511,8 +504,7 @@ spec:
       criterion: metadata
       slug: project-registered
       level: critical
-      condition:
-        "!!": [{ var: "metadata.PROJECT_ID" }]
+      condition: has(metadata.PROJECT_ID) && metadata.PROJECT_ID != ""
       messages:
         pass: "Project ID provided: ${metadata.PROJECT_ID}"
         fail: "PROJECT_ID is required for compliance reporting"
@@ -526,8 +518,7 @@ spec:
     - slug: project-id
       scope: Project
       value: "${metadata.PROJECT_ID}"
-      condition:
-        "!!": [{ var: "metadata.PROJECT_ID" }]
+      condition: has(metadata.PROJECT_ID) && metadata.PROJECT_ID != ""
       class: information
 ```
 
@@ -540,10 +531,10 @@ spec:
       - title: 📋 Security Evidence
         items:
           - label: Security validation document submitted
-            show_if: { "!!": [{ var: "metadata.SEC_DOC_URL" }] }
-            check_if: { "!!": [{ var: "metadata.SEC_DOC_URL" }] }
+            show_if: has(metadata.SEC_DOC_URL)
+            check_if: has(metadata.SEC_DOC_URL) && is_url(metadata.SEC_DOC_URL)
           - label: "Review document: ${metadata.SEC_DOC_URL}"
-            show_if: { "!!": [{ var: "metadata.SEC_DOC_URL" }] }
+            show_if: has(metadata.SEC_DOC_URL)
 ```
 
 **Tier condition — gate Gold tier on CI platform:**
@@ -552,10 +543,9 @@ spec:
 spec:
   tiers:
     - name: Gold
-      condition:
-        and:
-          - { ">": [{ var: rules_summary.score }, 90] }
-          - { "==": [{ var: "metadata.ci.platform" }, "github"] }
+      condition: >-
+        rules_summary.score > 90 &&
+        has(metadata.ci) && has(metadata.ci.platform) && metadata.ci.platform == "github"
 ```
 
 ---
@@ -586,11 +576,11 @@ metadata:
 spec:
   tiers:
     - name: Gold
-      condition: { ">": [{ var: rules_summary.score }, 90] }
+      condition: rules_summary.score > 90
     - name: Silver
-      condition: { ">": [{ var: rules_summary.score }, 70] }
+      condition: rules_summary.score > 70
     - name: Bronze
-      condition: { ">": [{ var: rules_summary.score }, 50] }
+      condition: rules_summary.score > 50
   rules:
     - provider: oci
       criterion: user-blacklist

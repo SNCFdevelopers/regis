@@ -631,20 +631,21 @@ Must be one of:
 | **Type**                  | `object`                                                                    |
 | **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
 
-| Property                                                     | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                             |
-| ------------------------------------------------------------ | ------- | ---------------- | ---------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| + [slug](#playbooks_items_rules_items_slug )                 | No      | string           | No         | -          | Unique identifier for the rule.                                                                                               |
-| + [description](#playbooks_items_rules_items_description )   | No      | string           | No         | -          | Human-readable name of the rule.                                                                                              |
-| - [level](#playbooks_items_rules_items_level )               | No      | string           | No         | -          | Severity level of the rule (e.g. critical, warning, info). Distinct from the playbook tier.                                   |
-| - [tags](#playbooks_items_rules_items_tags )                 | No      | array of string  | No         | -          | Associated metadata tags.                                                                                                     |
-| + [passed](#playbooks_items_rules_items_passed )             | No      | boolean          | No         | -          | Whether the rule criteria were met.                                                                                           |
-| + [status](#playbooks_items_rules_items_status )             | No      | enum (of string) | No         | -          | Detailed execution status.                                                                                                    |
-| + [message](#playbooks_items_rules_items_message )           | No      | string           | No         | -          | Reasoning or details for the rule result.                                                                                     |
-| - [analyzers](#playbooks_items_rules_items_analyzers )       | No      | array of string  | No         | -          | List of analyzers that contributed data to this rule.                                                                         |
-| - [criterion](#playbooks_items_rules_items_criterion )       | No      | string           | No         | -          | Slug of the criterion template this rule instantiated, when applicable.                                                       |
-| - [observed](#playbooks_items_rules_items_observed )         | No      | object           | No         | -          | Image facts the rule's condition read, keyed by dotted path (results.* or request.*). Large lists and objects are summarized. |
-| - [threshold](#playbooks_items_rules_items_threshold )       | No      | object           | No         | -          | Rule parameters the condition read, keyed by parameter name. Empty when the condition hard-codes its threshold.               |
-| - [missing_keys](#playbooks_items_rules_items_missing_keys ) | No      | array of string  | No         | -          | Data keys the condition needed but could not read. Empty unless status is incomplete.                                         |
+| Property                                                     | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                                                                       |
+| ------------------------------------------------------------ | ------- | ---------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [slug](#playbooks_items_rules_items_slug )                 | No      | string           | No         | -          | Unique identifier for the rule.                                                                                                                                                                         |
+| + [description](#playbooks_items_rules_items_description )   | No      | string           | No         | -          | Human-readable name of the rule.                                                                                                                                                                        |
+| - [level](#playbooks_items_rules_items_level )               | No      | string           | No         | -          | Severity level of the rule (e.g. critical, warning, info). Distinct from the playbook tier.                                                                                                             |
+| - [tags](#playbooks_items_rules_items_tags )                 | No      | array of string  | No         | -          | Associated metadata tags.                                                                                                                                                                               |
+| + [passed](#playbooks_items_rules_items_passed )             | No      | boolean          | No         | -          | Whether the rule criteria were met.                                                                                                                                                                     |
+| + [status](#playbooks_items_rules_items_status )             | No      | enum (of string) | No         | -          | passed or failed: the condition was computed. incomplete: it read data that is missing. error: it could not be computed (a type error, a bad call), a playbook error that breaches at any --fail-level. |
+| + [message](#playbooks_items_rules_items_message )           | No      | string           | No         | -          | Reasoning or details for the rule result.                                                                                                                                                               |
+| - [analyzers](#playbooks_items_rules_items_analyzers )       | No      | array of string  | No         | -          | List of analyzers that contributed data to this rule.                                                                                                                                                   |
+| - [criterion](#playbooks_items_rules_items_criterion )       | No      | string           | No         | -          | Slug of the criterion template this rule instantiated, when applicable.                                                                                                                                 |
+| - [observed](#playbooks_items_rules_items_observed )         | No      | object           | No         | -          | Image facts the rule's condition read, keyed by dotted path (results.* or request.*). Large lists and objects are summarized.                                                                           |
+| - [threshold](#playbooks_items_rules_items_threshold )       | No      | object           | No         | -          | Rule parameters the condition read, keyed by parameter name. Empty when the condition hard-codes its threshold.                                                                                         |
+| - [missing_keys](#playbooks_items_rules_items_missing_keys ) | No      | array of string  | No         | -          | Data keys the condition needed but could not read. Empty unless status is incomplete.                                                                                                                   |
+| - [error](#playbooks_items_rules_items_error )               | No      | string           | No         | -          | Why the condition could not be computed. Present only when status is error.                                                                                                                             |
 
 ###### <a name="playbooks_items_rules_items_slug"></a>11.1.10.1.1. Property `slug`
 
@@ -710,12 +711,13 @@ Must be one of:
 | -------- | ------------------ |
 | **Type** | `enum (of string)` |
 
-**Description:** Detailed execution status.
+**Description:** passed or failed: the condition was computed. incomplete: it read data that is missing. error: it could not be computed (a type error, a bad call), a playbook error that breaches at any --fail-level.
 
 Must be one of:
 * "passed"
 * "failed"
 * "incomplete"
+* "error"
 
 ###### <a name="playbooks_items_rules_items_message"></a>11.1.10.1.7. Property `message`
 
@@ -802,6 +804,14 @@ Must be one of:
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
+
+###### <a name="playbooks_items_rules_items_error"></a>11.1.10.1.13. Property `error`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+**Description:** Why the condition could not be computed. Present only when status is error.
 
 #### <a name="playbooks_items_rules_summary"></a>11.1.11. Property `rules_summary`
 
@@ -1217,17 +1227,17 @@ Must be one of:
 | **Type**                  | `object`                                                                    |
 | **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
 
-| Property                                   | Pattern | Type             | Deprecated | Definition | Title/Description                                                                           |
-| ------------------------------------------ | ------- | ---------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------- |
-| + [slug](#rules_items_slug )               | No      | string           | No         | -          | Unique identifier for the rule.                                                             |
-| + [description](#rules_items_description ) | No      | string           | No         | -          | Human-readable name of the rule.                                                            |
-| - [level](#rules_items_level )             | No      | string           | No         | -          | Severity level of the rule (e.g. critical, warning, info). Distinct from the playbook tier. |
-| - [tags](#rules_items_tags )               | No      | array of string  | No         | -          | Associated metadata tags.                                                                   |
-| + [passed](#rules_items_passed )           | No      | boolean          | No         | -          | Whether the rule criteria were met.                                                         |
-| + [status](#rules_items_status )           | No      | enum (of string) | No         | -          | Detailed execution status.                                                                  |
-| + [message](#rules_items_message )         | No      | string           | No         | -          | Reasoning or details for the rule result.                                                   |
-| - [analyzers](#rules_items_analyzers )     | No      | array of string  | No         | -          | List of analyzers that contributed data to this rule.                                       |
-| - [criterion](#rules_items_criterion )     | No      | string           | No         | -          | Slug of the criterion template this rule instantiated, when applicable.                     |
+| Property                                   | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                                                                       |
+| ------------------------------------------ | ------- | ---------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [slug](#rules_items_slug )               | No      | string           | No         | -          | Unique identifier for the rule.                                                                                                                                                                         |
+| + [description](#rules_items_description ) | No      | string           | No         | -          | Human-readable name of the rule.                                                                                                                                                                        |
+| - [level](#rules_items_level )             | No      | string           | No         | -          | Severity level of the rule (e.g. critical, warning, info). Distinct from the playbook tier.                                                                                                             |
+| - [tags](#rules_items_tags )               | No      | array of string  | No         | -          | Associated metadata tags.                                                                                                                                                                               |
+| + [passed](#rules_items_passed )           | No      | boolean          | No         | -          | Whether the rule criteria were met.                                                                                                                                                                     |
+| + [status](#rules_items_status )           | No      | enum (of string) | No         | -          | passed or failed: the condition was computed. incomplete: it read data that is missing. error: it could not be computed (a type error, a bad call), a playbook error that breaches at any --fail-level. |
+| + [message](#rules_items_message )         | No      | string           | No         | -          | Reasoning or details for the rule result.                                                                                                                                                               |
+| - [analyzers](#rules_items_analyzers )     | No      | array of string  | No         | -          | List of analyzers that contributed data to this rule.                                                                                                                                                   |
+| - [criterion](#rules_items_criterion )     | No      | string           | No         | -          | Slug of the criterion template this rule instantiated, when applicable.                                                                                                                                 |
 
 #### <a name="rules_items_slug"></a>13.1.1. Property `slug`
 
@@ -1293,12 +1303,13 @@ Must be one of:
 | -------- | ------------------ |
 | **Type** | `enum (of string)` |
 
-**Description:** Detailed execution status.
+**Description:** passed or failed: the condition was computed. incomplete: it read data that is missing. error: it could not be computed (a type error, a bad call), a playbook error that breaches at any --fail-level.
 
 Must be one of:
 * "passed"
 * "failed"
 * "incomplete"
+* "error"
 
 #### <a name="rules_items_message"></a>13.1.7. Property `message`
 

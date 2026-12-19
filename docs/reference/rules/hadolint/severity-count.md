@@ -33,22 +33,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "<=": [
-    {
-      "get": [
-        {
-          "var": "results.hadolint.issues_by_level"
-        },
-        {
-          "var": "criterion.params.level"
-        }
-      ]
-    },
-    {
-      "var": "criterion.params.max_count"
-    }
-  ]
-}
+```cel
+results.hadolint.issues_by_level[criterion.params.level] <= criterion.params.max_count
 ```

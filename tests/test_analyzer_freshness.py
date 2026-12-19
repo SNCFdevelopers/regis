@@ -121,18 +121,18 @@ class TestReproducibleBuild:
         assert report["age_days"] > 0
 
     def test_age_rule_passes_for_reproducible_and_fails_for_stale(self):
-        from regis.core.domain.rules.evaluator import jsonLogic
+        from regis.core.domain.rules import cel
 
         cond = FreshnessAnalyzer.default_criteria()[0]["condition"]
 
         def ok(results):
-            return jsonLogic(
+            return cel.evaluate(
                 cond,
                 {
                     "results": {"freshness": results},
                     "criterion": {"params": {"max_days": 90}},
                 },
-            )
+            ).passed
 
         assert ok({"reproducible_build": True, "age_days": None})
         assert ok({"reproducible_build": False, "age_days": 1})

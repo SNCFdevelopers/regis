@@ -6,18 +6,14 @@ import logging
 import re
 import warnings
 from datetime import datetime, timezone
+from collections.abc import Callable
 from typing import Any
 
-import json_logic
-from json_logic import jsonLogic
+from celpy.evaluation import CELEvalError
 
-from regis.core.domain.playbook.context import (
-    MissingDataTracker,
-    _build_context,
-    _TrackedList,
-)
+from regis.core.domain.playbook.context import _build_context
+from regis.core.domain.rules import cel
 from regis.core.domain.rules.fingerprint import ruleset_fingerprint
-from regis.utils.predicates import is_empty, is_falsy, is_truthy, is_url, matches
 
 logger = logging.getLogger(__name__)
 
@@ -105,12 +101,7 @@ def get_criterion_templates(analyzers_present: list[str]) -> list[dict[str, Any]
             "params": {
                 "domains": ["docker.io", "registry-1.docker.io", "quay.io", "ghcr.io"]
             },
-            "condition": {
-                "in": [
-                    {"var": "request.registry"},
-                    {"var": "criterion.params.domains"},
-                ]
-            },
+            "condition": "request.registry in criterion.params.domains",
             "messages": {
                 "pass": "Image registry domain '${request.registry}' is in the domains list.",  # nosec B105
                 "fail": "Image registry domain '${request.registry}' is not in the domains list.",
@@ -292,7 +283,11 @@ def resolve_rules(
     return list(final_dict.values())
 
 
-def cve_count(targets: Any, params: Any) -> int | None:
+def cve_count(
+    targets: Any,
+    params: Any,
+    on_missing: Callable[[int, int, str], None] | None = None,
+) -> int | None:
     """Count the vulnerabilities of ``results.cve.targets`` that match a rule's scope.
 
     Scope: ``level`` (case-insensitive severity, or ``any``), ``package_types`` with
@@ -301,8 +296,9 @@ def cve_count(targets: Any, params: Any) -> int | None:
     ``yes``, ``no``: in CISA KEV) and ``min_epss`` (an EPSS score from 0 to 1; an
     entry without a score, such as a GHSA-only advisory, counts as 0).
     With a fix or KEV restriction, an entry without the field it reads marks the
-    rule incomplete. Returns ``None`` when there are no targets (the scan did not
-    run or failed), so a ``<=`` limit fails closed, as ``cve-count`` does.
+    rule incomplete: *on_missing* receives its target index, vulnerability index
+    and field. Returns ``None`` when there are no targets (the scan did not run
+    or failed), so a ``<=`` limit fails closed, as ``cve-count`` does.
     """
     if not isinstance(targets, list):
         return None
@@ -320,13 +316,11 @@ def cve_count(targets: Any, params: Any) -> int | None:
     def has(vuln: dict[str, Any], key: str, i: int, j: int) -> bool:
         if key in vuln:
             return True
-        if isinstance(targets, _TrackedList):
-            targets.root._mark_missing(f"{targets.path}.{i}.Vulnerabilities.{j}.{key}")
+        if on_missing:
+            on_missing(i, j, key)
         return False
 
-    # Plain iteration reads the raw entries: tracking every vulnerability would
-    # flood the rule's explanation. A missing field is reported by hand.
-    for i, target in enumerate(list.__iter__(targets)):
+    for i, target in enumerate(targets):
         if not isinstance(target, dict):
             continue
         if (target.get("Target") in types) == exclude:
@@ -368,96 +362,50 @@ def days_until(value: Any) -> int | None:
     return (when.date() - datetime.now(timezone.utc).date()).days
 
 
-def _add_custom_operations():
-    """Add custom regis-specific operations to jsonLogic."""
-    # intersects: any element of a is in b
-    # Usage: {"intersects": [["val1", "val2"], ["val2", "val3"]]} -> True
-    json_logic.add_operation(
-        "intersects",
-        lambda a, b: (
-            any(x in b for x in a)
-            if isinstance(a, list) and isinstance(b, list)
-            else False
-        ),
-    )
+def _cel_cve_count(targets: Any, params: Any) -> Any:
+    """``cve_count(results.cve.targets, criterion.params)`` in a condition.
 
-    # contains_all: all elements of b are in a
-    # Usage: {"contains_all": [["val1", "val2", "val3"], ["val1", "val2"]]} -> True
-    json_logic.add_operation(
-        "contains_all",
-        lambda a, b: (
-            all(x in a for x in b)
-            if isinstance(a, list) and isinstance(b, list)
-            else False
-        ),
-    )
+    Reads plain copies, so the thousands of vulnerabilities do not flood the
+    rule's explanation; a missing field is reported by hand.
+    """
 
-    # subset: all elements of a are in b
-    # Usage: {"subset": [["val1", "val2"], ["val1", "val2", "val3"]]} -> True
-    json_logic.add_operation(
-        "subset",
-        lambda a, b: (
-            all(x in b for x in a)
-            if isinstance(a, list) and isinstance(b, list)
-            else False
-        ),
-    )
+    def missing(i: int, j: int, key: str) -> None:
+        cel.mark_missing(targets, i, "Vulnerabilities", j, key)
 
-    # keys: get keys of a dictionary
-    # Usage: {"keys": [{"var": "labels"}]} -> ["key1", "key2"]
-    json_logic.add_operation(
-        "keys", lambda a: list(a.keys()) if isinstance(a, dict) else []
-    )
-
-    # get: get a value from a dictionary by key
-    # Usage: {"get": [{"var": "results.cve"}, "critical_count"]}
-    json_logic.add_operation(
-        "get",
-        lambda data, key: data.get(key) if isinstance(data, dict) else None,
-    )
-
-    # env_contains: any string in b is a substring of any string in a
-    # Usage: {"env_contains": [{"var": "results.oci.platforms.0.env"}, ["DEBUG", "SECRET"]]}
-    json_logic.add_operation(
-        "env_contains",
-        lambda a, b: (
-            any(any(sub in s for s in a) for sub in b)
-            if isinstance(a, list) and isinstance(b, list)
-            else False
-        ),
-    )
-
-    # Meta/string helpers — meta values arrive as strings, so these make rule
-    # conditions over `metadata.*` ergonomic. All are defensive (falsy on
-    # unexpected input). See regis/utils/predicates.py.
-    # days_until: days from today to an ISO date (document:fact-not-before)
-    json_logic.add_operation("days_until", days_until)
-
-    json_logic.add_operation("is_true", is_truthy)
-    json_logic.add_operation("is_false", is_falsy)
-    json_logic.add_operation("is_url", is_url)
-    json_logic.add_operation("is_empty", is_empty)
-    json_logic.add_operation("is_set", lambda a: not is_empty(a))
-    json_logic.add_operation("matches", matches)
-    json_logic.add_operation("cve_count", cve_count)
+    count = cve_count(cel.to_python(targets), cel.to_python(params), missing)
+    if count is None:
+        return CELEvalError("cve_count: results.cve.targets is not a list")
+    return cel.ct.IntType(count)
 
 
-_add_custom_operations()
+def _cel_days_until(value: Any) -> Any:
+    """``days_until(date) >= 30`` in a condition."""
+    days = days_until(cel.to_python(value))
+    if days is None:
+        return CELEvalError(f"days_until: {value!r} is not an ISO date")
+    return cel.ct.IntType(days)
+
+
+cel.register_function("cve_count", _cel_cve_count)
+cel.register_function("days_until", _cel_days_until)
 
 
 _FACT_PREFIXES = ("results.", "request.")
-_PARAM_PREFIXES = ("criterion.params.", "rule.params.")
+_PARAM_PREFIXES = ("criterion.params.",)
 _MAX_LISTED = 10
 _ABSENT = object()
 
 
 def _resolve(context: dict[str, Any], dotted: str) -> Any:
-    """Walk a dotted path through nested dicts; ``_ABSENT`` if it does not resolve."""
+    """Walk a dotted path through nested dicts and lists; ``_ABSENT`` if it does not resolve."""
     value: Any = context
     for part in dotted.split("."):
-        if not isinstance(value, dict) or part not in value:
+        if isinstance(value, dict) and part in value:
+            value = value[part]
+        elif isinstance(value, list) and part.isdigit() and int(part) < len(value):
+            value = value[int(part)]
+        else:
             return _ABSENT
-        value = value[part]
     return value
 
 
@@ -476,7 +424,7 @@ def _summarize(value: Any) -> Any:
 
 
 def _explain(
-    tracker: MissingDataTracker, context: dict[str, Any]
+    read: frozenset[str], context: dict[str, Any]
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Read the observed facts and the threshold from the keys a condition accessed.
 
@@ -484,7 +432,7 @@ def _explain(
     ``results.cve.fixed_count``, not a fact). Missing keys are left out: they are
     reported in ``missing_keys``.
     """
-    keys = sorted(tracker.accessed_keys)
+    keys = sorted(read)
     leaves = [k for k in keys if not any(o.startswith(k + ".") for o in keys)]
     observed: dict[str, Any] = {}
     threshold: dict[str, Any] = {}
@@ -508,6 +456,20 @@ def _incomplete_message(missing_keys: list[str]) -> str:
     if not missing_keys:
         return "Not evaluated: the condition could not be computed."
     return f"Not evaluated: missing {', '.join(missing_keys)}."
+
+
+#: Top-level report keys a criterion condition can read, besides `criterion`.
+_CEL_ROOTS = ("request", "results", "metadata")
+
+
+def _evaluate_rule(rule: dict[str, Any], base: dict[str, Any]) -> cel.Outcome:
+    """Evaluate one rule's condition against the converted report."""
+    source = rule.get("condition")
+    try:
+        condition = cel.compile_condition(source)  # type: ignore[arg-type]
+    except cel.ConditionSyntaxError as exc:
+        return cel.Outcome(cel.ERROR, error=str(exc))
+    return condition.evaluate({**base, "criterion": cel.to_cel(rule, "criterion")})
 
 
 def evaluate_rules(
@@ -537,55 +499,44 @@ def evaluate_rules(
     # Filter out disabled rules first
     enabled_rules = [r for r in final_rules if r.get("enable", True)]
 
+    # The report is converted to CEL once; each rule only adds its criterion.
+    base = {key: cel.to_cel(report.get(key) or {}, key) for key in _CEL_ROOTS}
+
     for rule in enabled_rules:
-        # Inject the current rule into the flattened context under both keys.
-        # `criterion` is the new vocabulary; `rule` is kept as a legacy alias so
-        # existing conditions/messages referencing {"var": "rule.params.x"}
-        # keep working. Both point at the same object.
+        # `criterion` is the current rule: conditions and messages read their
+        # parameters as `criterion.params.<name>`.
         flat_context["criterion"] = rule
-        flat_context["rule"] = rule
+        outcome = _evaluate_rule(rule, base)
+        status = outcome.status
+        passed = status == cel.PASSED
 
-        condition = rule.get("condition", {})
-        tracker = MissingDataTracker(flat_context)
-        try:
-            passed = bool(jsonLogic(condition, tracker))
-        except Exception as exc:  # noqa: BLE001
-            logger.warning(
-                "Rule '%s' evaluation error: %s", rule.get("slug", "unknown"), exc
-            )
-            passed = False
-
-        # A rule that read missing data never passes, whatever its condition
-        # returned: a negated condition (``not in blocklist``) is true on an
-        # absent value, so an analyzer that failed or did not run would let
-        # the rule through and ``--fail`` exit 0 (#980, generalises #903).
-        if tracker.missing_accessed:
-            passed = False
-
-        status = (
-            "incomplete"
-            if tracker.missing_accessed
-            else ("passed" if passed else "failed")
-        )
-
-        if status == "incomplete":
+        if status == cel.INCOMPLETE:
             # Neither the pass nor the fail message holds: the rule was not
             # checked. "Blocked license(s) detected" when the SBOM did not run
             # would be false.
-            message_resolved = _incomplete_message(tracker.missing_keys)
+            message_resolved = _incomplete_message(list(outcome.missing))
+        elif status == cel.ERROR:
+            # The condition is wrong (a type error, a bad call): a playbook
+            # error, not a verdict on the image.
+            logger.warning(
+                "Rule '%s' condition error: %s",
+                rule.get("slug", "unknown"),
+                outcome.error,
+            )
+            message_resolved = f"Condition error: {outcome.error}"
         else:
             messages = rule.get("messages", {})
             message_tmpl = messages.get("pass" if passed else "fail", "")
             message_resolved = _interpolate_string(message_tmpl, flat_context)
 
         involved_analyzers = set()
-        for key in tracker.accessed_keys:
+        for key in outcome.read:
             if key.startswith("results."):
                 parts = key.split(".")
                 if len(parts) > 1:
                     involved_analyzers.add(parts[1])
 
-        observed, threshold = _explain(tracker, flat_context)
+        observed, threshold = _explain(outcome.read, {**report, "criterion": rule})
 
         entry = {
             "slug": rule.get("slug", ""),
@@ -598,10 +549,10 @@ def evaluate_rules(
             "analyzers": sorted(involved_analyzers),
             "observed": observed,
             "threshold": threshold,
-            "missing_keys": list(tracker.missing_keys)
-            if status == "incomplete"
-            else [],
+            "missing_keys": list(outcome.missing),
         }
+        if outcome.error:
+            entry["error"] = outcome.error
         if rule.get("criterion"):
             entry["criterion"] = rule["criterion"]
         results.append(entry)

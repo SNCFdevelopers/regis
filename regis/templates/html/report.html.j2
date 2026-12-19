@@ -224,6 +224,16 @@
             <td>Could not be evaluated: data missing{% if i.analyzers %} from {{ i.analyzers | join(', ') }}{% endif %}.</td>
           </tr>
           {% endfor %}
+          {% for e in triage.errors %}
+          <tr class="rule-error">
+            <td>‼</td>
+            <td><span class="mono">{{ e.slug }}</span>{% if e.description %}<br><span class="muted">{{ e.description }}</span>{% endif %}</td>
+            <td>{{ e.level }}</td>
+            <td><span class="badge badge-incomplete">Condition error</span></td>
+            <td>{{ kv(e.threshold) }}</td>
+            <td>{{ e.message }}</td>
+          </tr>
+          {% endfor %}
         </tbody>
       </table>
       {% endif %}

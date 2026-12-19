@@ -17,15 +17,8 @@ def _load_schema() -> dict:
 
 def _validator() -> jsonschema.Draft202012Validator:
     schema = _load_schema()
-    pb_root = importlib.resources.files("regis.schemas.playbook")
-    jsonlogic = json.loads(
-        pb_root.joinpath("jsonlogic.schema.json").read_text(encoding="utf-8")
-    )
     registry = Registry().with_resources(
-        [
-            (schema["$id"], Resource.from_contents(schema)),
-            ("../jsonlogic.schema.json", Resource.from_contents(jsonlogic)),
-        ]
+        [(schema["$id"], Resource.from_contents(schema))]
     )
     return jsonschema.Draft202012Validator(schema, registry=registry)
 

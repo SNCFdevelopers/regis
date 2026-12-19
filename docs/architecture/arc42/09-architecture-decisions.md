@@ -11,11 +11,12 @@ ADR-0001 to ADR-0028, imported from the ontrack-engineering track and ruled for 
 | ADR | Decision | Status | Quality goals |
 | --- | --- | --- | --- |
 | [0015](../../adr/local/0015-analyzers-discovered-through-entry-points.md) | Analyzers are discovered through Python entry points | in force | 4 |
-| [0016](../../adr/local/0016-rules-in-json-logic.md) | Rules are JSON Logic, with custom operators | in force | 1, 2 |
+| [0016](../../adr/local/0016-rules-in-json-logic.md) | Rules are JSON Logic, with custom operators | superseded by 0024 | 1, 2 |
 | [0017](../../adr/local/0017-parallel-analysis-one-client-per-thread.md) | Analyzers run in a thread pool, one registry client per thread | in force | 3 |
 | [0018](../../adr/local/0018-external-tools-as-subprocesses.md) | External tools are called as subprocesses, versions pinned | in force | 1 |
 | [0020](../../adr/local/0020-drop-the-shared-ci-socle.md) | No CI socle shared with `knock` and `uske`: `regis` owns its `.github/` | in force | 3 |
 | [0022](../../adr/local/0022-mise-lock-single-source-for-tools.md) | `mise.lock` is the single source of the tools regis runs; Renovate moves it | in force | 1 |
+| [0024](../../adr/local/0024-conditions-in-cel.md) | Playbook conditions are written in CEL, missing data stays incomplete | in force | 1, 2 |
 | SDR-0001 to SDR-0011 | The first rulings on the conventions | superseded by ADR-0001 to ADR-0012 | |
 | SDR-0000, SDR-0013, SDR-0014 | No service principles, no frontend framework, no Jira | rejected (0013 and 0014 also superseded) | |
 

@@ -31,15 +31,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "<=": [
-    {
-      "var": "results.cve.fixed_count"
-    },
-    {
-      "var": "criterion.params.max_count"
-    }
-  ]
-}
+```cel
+results.cve.fixed_count <= criterion.params.max_count
 ```

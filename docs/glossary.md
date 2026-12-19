@@ -9,7 +9,7 @@ The word "rule" used to mean four things. It is split into four layers: **findin
 | analyzer | a plugin (`BaseAnalyzer`) that inspects an image and produces findings, metrics and default criteria; registered under the `regis.analyzers` entry-point group |
 | check | the `regis check` command only; never a synonym for criterion |
 | component | an item of an SBOM's inventory; not a finding |
-| criterion | a reusable, parameterised condition an analyzer ships, such as `cve-count`; its parameters are `criterion.params` in JSON Logic. Formerly "default rule" or "template" |
+| criterion | a reusable, parameterised condition an analyzer ships, such as `cve-count`; its parameters are `criterion.params` in CEL conditions. Formerly "default rule" or "template" |
 | finding | a problem an analyzer detects locally |
 | integration | a project outside this repository that runs regis or reads its report, such as `regis-gitlab`, `regis-action` or `regis-backstage` |
 | metric | a value an analyzer exposes under `results.*`, which criteria read |

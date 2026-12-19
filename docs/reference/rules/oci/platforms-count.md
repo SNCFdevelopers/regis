@@ -31,28 +31,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  ">=": [
-    {
-      "reduce": [
-        {
-          "var": "results.oci.platforms"
-        },
-        {
-          "+": [
-            1,
-            {
-              "var": "accumulator"
-            }
-          ]
-        },
-        0
-      ]
-    },
-    {
-      "var": "criterion.params.min_platforms"
-    }
-  ]
-}
+```cel
+size(results.oci.platforms) >= criterion.params.min_platforms
 ```

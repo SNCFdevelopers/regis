@@ -3,10 +3,10 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-from json_logic import jsonLogic
 
 from regis.core.domain.analyzers.secrets import SecretsAnalyzer, _scanner_version
 from regis.core.domain.context import AnalysisContext
+from regis.core.domain.rules import cel
 from regis.core.domain.errors import ToolError
 from regis.core.model.image_reference import ImageReference
 from tests.fakes import FakeImageInspector, FakeToolRunner
@@ -72,10 +72,12 @@ class TestSecretsAnalyzer:
             }
         }
         assert (
-            bool(jsonLogic(criteria["verified-secrets"]["condition"], ctx))
+            cel.evaluate(criteria["verified-secrets"]["condition"], ctx).passed
             is verified_pass
         )
-        assert bool(jsonLogic(criteria["secret-scan"]["condition"], ctx)) is scan_pass
+        assert (
+            cel.evaluate(criteria["secret-scan"]["condition"], ctx).passed is scan_pass
+        )
 
     @patch(
         "regis.core.domain.analyzers.secrets._scanner_version", return_value="3.95.3"

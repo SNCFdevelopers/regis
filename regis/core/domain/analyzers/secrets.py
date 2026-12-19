@@ -57,7 +57,7 @@ class SecretsAnalyzer(BaseAnalyzer):
                 ),
                 "level": "critical",
                 "tags": ["security"],
-                "condition": {"==": [{"var": "results.secrets.verified_count"}, 0]},
+                "condition": "results.secrets.verified_count == 0",
                 "messages": {
                     "pass": "No verified secrets detected in the image.",  # nosec B105
                     "fail": (
@@ -73,7 +73,7 @@ class SecretsAnalyzer(BaseAnalyzer):
                 ),
                 "level": "warning",
                 "tags": ["security"],
-                "condition": {"==": [{"var": "results.secrets.secrets_count"}, 0]},
+                "condition": "results.secrets.secrets_count == 0",
                 "messages": {
                     "pass": "No secrets detected in the image.",  # nosec B105
                     "fail": (

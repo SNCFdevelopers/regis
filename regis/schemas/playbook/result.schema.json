@@ -98,8 +98,8 @@
           },
           "status": {
             "type": "string",
-            "enum": ["passed", "failed", "incomplete"],
-            "description": "Detailed execution status."
+            "enum": ["passed", "failed", "incomplete", "error"],
+            "description": "passed or failed: the condition was computed. incomplete: it read data that is missing. error: it could not be computed (a type error, a bad call), a playbook error that breaches at any --fail-level."
           },
           "message": {
             "type": "string",
@@ -126,6 +126,10 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "Data keys the condition needed but could not read. Empty unless status is incomplete."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the condition could not be computed. Present only when status is error."
           }
         }
       }

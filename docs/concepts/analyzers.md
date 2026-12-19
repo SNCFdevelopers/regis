@@ -65,7 +65,7 @@ graph TD
     G --> H
 
     H --> I[Execute Playbook Engine]
-    I --> J[Evaluate Policies via jsonLogic]
+    I --> J[Evaluate Policies via CEL]
     J --> K[Generate Interactive HTML Report]
     J --> L[Output Machine-readable JSON]
     K --> M[End]
