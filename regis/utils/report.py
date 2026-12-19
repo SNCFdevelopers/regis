@@ -173,6 +173,51 @@ def _verdict_markdown(report: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _cve_markdown(report: dict[str, Any]) -> list[str]:
+    """Render the CVE triage view (fix state, KEV, EPSS, no CVE id) as md lines."""
+    from regis.core.domain.cve_signals import cve_signals
+
+    result = (report.get("results") or {}).get("cve")
+    if not isinstance(result, dict) or "error" in result:
+        return []
+    signals = cve_signals(result)
+    if signals.empty:
+        return []
+    lines = ["## Vulnerability triage", ""]
+    lines += ["| Fix state | Matches |", "| --- | --- |"]
+    lines += [f"| {state} | {n} |" for state, n in signals.fix_states.items()]
+    lines.append("")
+    if signals.known_exploited:
+        lines += ["**Known exploited (CISA KEV):**", ""]
+        lines += [
+            f"- {k['id']} in {k['package']}"
+            + (f", listed {k['date_added']}" if k["date_added"] else "")
+            for k in signals.known_exploited
+        ]
+    else:
+        lines.append("**Known exploited (CISA KEV):** none.")
+    lines.append("")
+    if signals.top_epss:
+        lines += ["**Most likely exploited (EPSS):**", ""]
+        lines += [
+            f"- {e['id']} in {e['package']}: {e['epss']:.1%}"
+            + (
+                f" (percentile {e['percentile']:.0%})"
+                if isinstance(e["percentile"], (int, float))
+                else ""
+            )
+            for e in signals.top_epss
+        ]
+        lines.append("")
+    if signals.without_cve_id:
+        lines.append(
+            f"**Without a CVE identifier ({len(signals.without_cve_id)}), never in "
+            "CISA KEV:** " + ", ".join(signals.without_cve_id)
+        )
+        lines.append("")
+    return lines
+
+
 def _render_markdown(report: dict[str, Any]) -> str:
     """Render a Markdown summary from a regis report dict."""
     request = report.get("request", {})
@@ -205,4 +250,5 @@ def _render_markdown(report: dict[str, Any]) -> str:
             lines.append(f"| {name} | {verdict} | {failing} |")
         lines.append("")
 
+    lines += _cve_markdown(report)
     return "\n".join(lines)

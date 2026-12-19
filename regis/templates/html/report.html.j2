@@ -14,12 +14,15 @@
 {%- endmacro -%}
 
 {%- macro render_list_of_dicts(items) -%}
-  {%- set cols = items[0].keys() | list -%}
+  {#- Every key of every row: an optional field (EPSS) may be absent from the first. -#}
+  {%- set ns = namespace(cols=[]) -%}
+  {%- for row in items -%}{%- for c in row.keys() -%}{%- if c not in ns.cols -%}{%- set ns.cols = ns.cols + [c] -%}{%- endif -%}{%- endfor -%}{%- endfor -%}
+  {%- set cols = ns.cols -%}
   <table>
     <thead><tr>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
     <tbody>
       {% for row in items %}
-      <tr>{% for c in cols %}<td>{{ render_scalar(row[c] if c in row else none) }}</td>{% endfor %}</tr>
+      <tr>{% for c in cols %}<td>{% if c in row and (row[c] is mapping or (row[c] is iterable and row[c] is not string)) %}{{ render_detail(row[c]) }}{% else %}{{ render_scalar(row[c] if c in row else none) }}{% endif %}</td>{% endfor %}</tr>
       {% endfor %}
     </tbody>
   </table>
@@ -245,6 +248,46 @@
       {% for s in severity %}
       <div class="cell {{ s.css }}"><span class="n">{{ s.count }}</span><span class="l">{{ s.label }}</span></div>
       {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if cve_signals %}
+    <section id="cve-triage">
+      <h2 class="section-title">Vulnerability triage</h2>
+      <table>
+        <thead><tr><th>Fix state</th><th>Matches</th></tr></thead>
+        <tbody>
+          {% for state, n in cve_signals.fix_states.items() %}
+          <tr><td class="mono">{{ state }}</td><td>{{ n }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <h3>Known exploited (CISA KEV)</h3>
+      {% if cve_signals.known_exploited %}
+      <table>
+        <thead><tr><th>Vulnerability</th><th>Package</th><th>Listed</th></tr></thead>
+        <tbody>
+          {% for k in cve_signals.known_exploited %}
+          <tr><td class="mono">{{ k.id }}</td><td>{{ k.package }}</td><td>{{ k.date_added or '—' }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="muted">None.</p>{% endif %}
+      {% if cve_signals.top_epss %}
+      <h3>Most likely exploited (EPSS)</h3>
+      <table>
+        <thead><tr><th>Vulnerability</th><th>Package</th><th>EPSS</th><th>Percentile</th></tr></thead>
+        <tbody>
+          {% for e in cve_signals.top_epss %}
+          <tr><td class="mono">{{ e.id }}</td><td>{{ e.package }}</td><td>{{ '%.1f' | format(e.epss * 100) }}&nbsp;%</td><td>{% if e.percentile is number %}{{ '%.0f' | format(e.percentile * 100) }}&nbsp;%{% else %}—{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+      {% if cve_signals.without_cve_id %}
+      <p><strong>Without a CVE identifier ({{ cve_signals.without_cve_id | length }}), never in CISA KEV:</strong>
+        {% for i in cve_signals.without_cve_id %}<span class="mono">{{ i }}</span>{{ ', ' if not loop.last }}{% endfor %}</p>
+      {% endif %}
     </section>
     {% endif %}
 
