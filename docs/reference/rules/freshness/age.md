@@ -31,22 +31,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "or": [
-    {
-      "var": "results.freshness.reproducible_build"
-    },
-    {
-      "<": [
-        {
-          "var": "results.freshness.age_days"
-        },
-        {
-          "var": "criterion.params.max_days"
-        }
-      ]
-    }
-  ]
-}
+```cel
+results.freshness.reproducible_build || results.freshness.age_days < criterion.params.max_days
 ```

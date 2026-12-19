@@ -10,7 +10,7 @@ A layer may import only the layers below it. import-linter enforces it (`[tool.i
 | --- | --- | --- |
 | Driving adapter | `regis/adapters/driving/cli/` | `cli.py`, `commands/`, and `composition.py`, the composition root that wires use cases to driven adapters |
 | Application | `regis/core/application/` | the use cases `AnalyzeImage` and `Evaluate`, which own the analyzer loop, the playbooks and the output, and `playbook_runner` |
-| Domain | `regis/core/domain/` | `analyzers/` (`BaseAnalyzer`, discovery, 14 analyzers), `playbook/` (loader, evaluator, verdict), `rules/` (JSON Logic and custom operators), `context.py` (`AnalysisContext`), `manifest.py`, `errors.py` |
+| Domain | `regis/core/domain/` | `analyzers/` (`BaseAnalyzer`, discovery, 14 analyzers), `playbook/` (loader, evaluator, verdict), `rules/` (CEL engine, load-time checks, regis functions), `context.py` (`AnalysisContext`), `manifest.py`, `errors.py` |
 | Ports | `regis/core/ports/` | `ImageInspector`, `ToolRunner`, `ReportSink`, `PresentationRenderer`, `AnalyzerProvider` |
 | Model | `regis/core/model/` | value objects `ImageReference`, `Report`, `REPORT_SCHEMA_VERSION` |
 | Driven adapters | `regis/adapters/driven/` | `registry/` (HTTP and regctl inspectors, auth, URL parser), `tools/` (subprocess runner, tool fetching, `manifest.yaml`), `report/` (file sink, Cookiecutter renderer, HTML), `analyzers/` (`EntryPointAnalyzerProvider`) |

@@ -31,15 +31,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  ">=": [
-    {
-      "var": "results.scorecarddev.score"
-    },
-    {
-      "var": "criterion.params.min_score"
-    }
-  ]
-}
+```cel
+results.scorecarddev.score >= criterion.params.min_score
 ```

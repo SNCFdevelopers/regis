@@ -31,36 +31,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "!": {
-    "or": [
-      {
-        "!": {
-          "is_set": {
-            "var": "results.oci.platforms.0.user"
-          }
-        }
-      },
-      {
-        "matches": [
-          {
-            "var": "results.oci.platforms.0.user"
-          },
-          "^(root|0)(:.*)?$"
-        ]
-      },
-      {
-        "==": [
-          {
-            "var": "results.oci.platforms.0.user"
-          },
-          {
-            "var": "criterion.params.forbidden_user"
-          }
-        ]
-      }
-    ]
-  }
-}
+```cel
+results.oci.platforms[0].user != "" && !results.oci.platforms[0].user.matches("^(root|0)(:.*)?$") && results.oci.platforms[0].user != criterion.params.forbidden_user
 ```

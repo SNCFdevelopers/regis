@@ -11,7 +11,6 @@ import click
 # Token matched only as the *prefix* of a dotted path (e.g. ``rule.params.x``),
 # never inside another identifier such as ``rules_summary`` or ``ruler``.
 _LEGACY_VAR_PREFIX = "rule."
-_NEW_VAR_PREFIX = "criterion."
 
 # Matches an innermost ``${...}`` interpolation span (no nested braces/dollars),
 # mirroring the evaluator's multi-pass resolution of nested patterns. Rewriting
@@ -21,52 +20,21 @@ _NEW_VAR_PREFIX = "criterion."
 _INTERPOLATION_RE = re.compile(r"\$\{([^${}]+)\}")
 
 
-def _migrate_var_path(path: str) -> str:
-    """Rewrite a JSON-Logic ``var`` path from the ``rule.`` namespace.
+# ``rule`` as a CEL identifier: not a member (``x.rule``), not part of a longer
+# name (``rules``, ``ruler``), not a function call.
+_LEGACY_CEL_NAME = re.compile(r"(?<![\w.])rule\b(?!\s*\()")
 
-    Only a path that *starts* with ``rule.`` is rewritten; ``results.*`` and
-    unrelated identifiers (``rules_summary``, ``ruler``) are left untouched.
-    Idempotent: an already-``criterion.`` path is returned unchanged.
+
+def _migrate_condition(source: object) -> object:
+    """Rewrite the legacy ``rule`` name of a CEL condition to ``criterion``.
+
+    ``rule.params.x`` and a bare ``rule`` become ``criterion.params.x`` and
+    ``criterion``; ``rules``, ``rules_summary`` and ``x.rule`` are left alone.
+    Idempotent. A condition that is not a string is returned unchanged.
     """
-    if path == "rule":
-        # Bare operand: ``{"var": "rule"}`` binds the whole criterion object via
-        # the engine's dual-bind. It must become ``criterion`` (no trailing dot),
-        # otherwise ``{"var": "criterion."}`` resolves to ``None`` and migration
-        # would change evaluation.
-        return "criterion"
-    if path.startswith(_LEGACY_VAR_PREFIX):
-        return _NEW_VAR_PREFIX + path[len(_LEGACY_VAR_PREFIX) :]
-    return path
-
-
-def _migrate_condition_tree(node: Any) -> Any:
-    """Recursively rewrite ``rule.`` references in a JSON-Logic condition tree.
-
-    Performs a structured walk of the dict/list tree. For any ``{"var": "..."}``
-    operand whose string path starts with ``rule.`` the path is rewritten to the
-    ``criterion.`` namespace. ``results.*`` metric paths are preserved. The walk
-    is non-mutating and idempotent.
-    """
-    if isinstance(node, dict):
-        out: dict[Any, Any] = {}
-        for key, value in node.items():
-            if key == "var" and isinstance(value, str):
-                out[key] = _migrate_var_path(value)
-            elif key == "var" and isinstance(value, list) and value:
-                # `var` may take the form ["path", default]; rewrite the path.
-                new_value = list(value)
-                if isinstance(new_value[0], str):
-                    new_value[0] = _migrate_var_path(new_value[0])
-                else:
-                    new_value[0] = _migrate_condition_tree(new_value[0])
-                new_value[1:] = [_migrate_condition_tree(v) for v in new_value[1:]]
-                out[key] = new_value
-            else:
-                out[key] = _migrate_condition_tree(value)
-        return out
-    if isinstance(node, list):
-        return [_migrate_condition_tree(item) for item in node]
-    return node
+    if not isinstance(source, str):
+        return source
+    return _LEGACY_CEL_NAME.sub("criterion", source)
 
 
 def _migrate_message(template: str) -> str:
@@ -123,9 +91,9 @@ def _migrate_rule_entry(entry: Any) -> None:
             entry.clear()
             entry.update(rebuilt)
 
-    # 2. Condition tree.
+    # 2. Condition.
     if "condition" in entry:
-        entry["condition"] = _migrate_condition_tree(entry["condition"])
+        entry["condition"] = _migrate_condition(entry["condition"])
 
     # 3. Messages.
     messages = entry.get("messages")
@@ -332,7 +300,7 @@ def migrate_playbook(path: Path, in_place: bool) -> None:
     Rewrites two surfaces of the playbook:
 
     1. each rule entry's template-reference key ``rule:`` → ``criterion:``;
-    2. ``rule.`` references in JSON-Logic ``condition`` trees and ``${rule.…}``
+    2. ``rule.`` references in CEL ``condition`` strings and ``${rule.…}``
        interpolations in ``messages`` → ``criterion`` (``results.*`` metric
        paths are left untouched).
     3. ``spec.integrations.gitlab`` → platform-neutral ``spec.presentation``
@@ -348,6 +316,8 @@ def migrate_playbook(path: Path, in_place: bool) -> None:
     yaml = YAML()
     yaml.preserve_quotes = True
     yaml.indent(mapping=2, sequence=4, offset=2)
+    # A CEL condition is one line: never fold it.
+    yaml.width = 4096
 
     try:
         with open(path, encoding="utf-8") as f:

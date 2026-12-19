@@ -55,7 +55,7 @@ regis/
     domain/
       analyzers/        #     BaseAnalyzer + discovery.py (entry-point loader) + 14 analyzers
       playbook/         #     playbook engine (loader, evaluator, conditions, context, verdict)
-      rules/            #     JSON Logic criterion evaluation and merging
+      rules/            #     CEL conditions (cel.py), load-time checks, criterion evaluation and merging
       manifest.py · context.py (AnalysisContext) · errors.py
     application/        #   use-cases: AnalyzeImage, Evaluate, playbook_runner
   adapters/
@@ -76,7 +76,7 @@ regis/
 
 - **Analyzer plugins**: subclass `BaseAnalyzer` (in `regis/core/domain/analyzers/`), implement `analyze(self, ctx: AnalysisContext)` (external access via `ctx.tools` / `ctx.inspector`), `validate()`, `default_criteria()`. Register via `[project.entry-points."regis.analyzers"]` in `pyproject.toml` pointing at `regis.core.domain.analyzers.<mod>:<Cls>` — re-run `uv sync` after changing entry points (the group key `"regis.analyzers"` is the discovery contract, not a module path).
 - **Rule templates**: `default_criteria()` can return both concrete criteria and slug-identified templates; playbooks instantiate them via `criterion: <slug>` + `options:`.
-- **JSON Logic operators**: custom ops (`intersects`, `contains_all`, `subset`, `keys`, `get`, `env_contains`) registered in `core/domain/rules/evaluator.py`.
+- **CEL conditions**: the engine is `core/domain/rules/cel.py` (read tracking, `has()`, regis functions); `cve_count` and `days_until` are registered in `core/domain/rules/evaluator.py`; `core/domain/rules/check.py` checks a playbook's conditions against the analyzer schemas when it loads.
 - **Parallel analysis**: `ThreadPoolExecutor`, default 4 workers (`--max-workers` overrides). Each thread gets its own `RegistryClient`.
 - **Test patch targets**: patch at the _new_ module location after the CLI split — `regis.adapters.driving.cli.commands.analyze.{RegistryClient,_discover_analyzers}`, `regis.adapters.driving.cli.commands.check.{RegistryClient,version}`, `regis.utils.process.{shutil,subprocess}`, `regis.utils.report.jsonschema`. **Not** `regis.adapters.driving.cli.cli.*`.
 - **Lazy imports**: `from module import X` inside a function body — patch at the source (`module.X`), not the importing module.
@@ -85,7 +85,7 @@ regis/
 
 - **Spec-based programming with stacked skills.** This project favors composable, spec-driven workflows on two levels:
   - **Methodology**: use skills as stacked building blocks — [Superpowers](https://claude.com/plugins/superpowers) for engineering discipline (`/brainstorming`, `/execute-plan`, TDD, systematic debugging) composed with project skills (`/verify`, `/code-review`, `/init`). Each skill encodes a reviewed spec; chaining them produces predictable, auditable workflows. When a recurring task has no skill, author one (`/skill-authoring`) rather than re-improvising.
-  - **Architecture**: prefer declarative specs (JSON Schemas, playbook YAML, JSON Logic rules) over imperative code paths. Extend existing schemas before adding ad-hoc Python logic.
+  - **Architecture**: prefer declarative specs (JSON Schemas, playbook YAML, CEL conditions) over imperative code paths. Extend existing schemas before adding ad-hoc Python logic.
 - Prefer established, state-of-the-art libraries over starting from scratch.
 - Prefer Python over ECMAScript languages when possible.
 - Type hints required for all new functions and classes.
@@ -148,6 +148,18 @@ operator_declarations:
 ```
 
 - Never treat a manifest annotation as the operator's word: an analyzer input counts as the operator's only when it comes from `--meta` or from a declarations attestation that cosign verified for the configured signer.
+
+### Playbook conditions are written in CEL (local/0024-conditions-in-cel)
+
+```yaml
+conditions:
+  language: cel
+  engine: cel-python
+  missing_data: incomplete
+  evaluation_error: error
+```
+
+- Write a playbook or criterion condition as a CEL string that reads `criterion.params`, never `rule.params`; test an analyzer that may not have run with `has()`, never by relying on `||` to absorb a missing field.
 
 ### Record architecture decisions (ontrack-engineering/ADR-0001-record-architecture-decisions)
 

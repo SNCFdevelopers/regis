@@ -29,6 +29,7 @@ from regis.core.domain.analyzers.document import DocumentAnalyzer
 from regis.core.domain.analyzers.metadata import MetadataAnalyzer
 from regis.core.domain.context import AnalysisContext
 from regis.core.domain.errors import AnalyzerError, RegistryError, ToolError
+from regis.core.domain.producers import inputs_digest
 from regis.core.domain.rules.breach import breached_slugs
 from regis.core.domain.upstream import UpstreamLookup
 from regis.core.model.image_reference import ImageReference
@@ -157,11 +158,18 @@ class AnalyzeImage:
             image, inspector, tools, metadata or {}, self._upstream_inspector_factory
         )
 
-    def producer_of(self, analyzer_cls: type, report: dict[str, Any]) -> dict[str, Any]:
-        """Say what produced *report*: what it depends on, the tool and its version.
+    def producer_of(
+        self,
+        analyzer_cls: type,
+        report: dict[str, Any],
+        metadata: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Say what produced *report*: what it depends on, the tool, its version, its inputs.
 
         Read from what the analyzer class declares, so no analyzer writes it and
         none can forget it. A class that declares nothing depends on ``time``.
+        *metadata* is the run's ``--meta``; an analyzer that reads inputs gets the
+        digest of those it used.
         """
         # A plugin may declare anything: an unknown value falls back to ``time``,
         # which allows no reuse, so the report always validates.
@@ -179,7 +187,32 @@ class AnalyzeImage:
         database = self._database_of(analyzer_cls, report)
         if database:
             entry["database"] = database
+        digest = self._inputs_digest(analyzer_cls, report, metadata or {})
+        if digest:
+            entry["inputs_digest"] = digest
         return entry
+
+    @staticmethod
+    def _inputs_digest(
+        analyzer_cls: type, report: dict[str, Any], metadata: Mapping[str, Any]
+    ) -> str | None:
+        """Return the digest of the inputs an analyzer used, ``None`` when it reads none."""
+        name = getattr(analyzer_cls, "name", "")
+        analyzers = metadata.get("analyzers")
+        declared = analyzers.get(name) if isinstance(analyzers, Mapping) else None
+        inputs_of = getattr(analyzer_cls, "inputs_of", None)
+        try:
+            inputs = (
+                inputs_of(report, declared if isinstance(declared, Mapping) else {})
+                if callable(inputs_of)
+                else None
+            )
+            if not isinstance(inputs, Mapping):
+                return None
+            return inputs_digest(inputs)
+        # Recording an origin must never fail a run that succeeded.
+        except Exception:  # noqa: BLE001
+            return None
 
     @staticmethod
     def _database_of(analyzer_cls: type, report: dict[str, Any]) -> dict[str, str]:
@@ -441,7 +474,7 @@ class AnalyzeImage:
             },
             "results": reports,
             "producers": {
-                name: self.producer_of(selected[name], reports[name])
+                name: self.producer_of(selected[name], reports[name], metadata)
                 for name in sorted(reports)
                 if name in selected
             },

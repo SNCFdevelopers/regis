@@ -23,13 +23,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "==": [
-    {
-      "var": "results.secrets.secrets_count"
-    },
-    0
-  ]
-}
+```cel
+results.secrets.secrets_count == 0
 ```

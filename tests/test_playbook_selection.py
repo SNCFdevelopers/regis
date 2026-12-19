@@ -41,9 +41,9 @@ def test_disabled_rule_does_not_count() -> None:
 @pytest.mark.parametrize(
     "spec",
     [
-        {"badges": [{"slug": "b", "condition": {"var": "results.size.total_bytes"}}]},
+        {"badges": [{"slug": "b", "condition": "results.size.total_bytes > 0"}]},
         {"links": [{"label": "l", "url": "https://x.test/{{ results.size.id }}"}]},
-        {"tiers": [{"name": "Gold", "condition": {"!!": [{"var": "results.size"}]}}]},
+        {"tiers": [{"name": "Gold", "condition": "has(results.size)"}]},
         {"rules": [{"provider": "oci", "messages": {"fail": "${results.size.mb}"}}]},
     ],
 )
@@ -59,8 +59,8 @@ def test_criterion_template_can_pull_another_analyzer() -> None:
     playbook = _playbook(rules=[{"provider": "cve", "criterion": "fix-available"}])
     criteria = {
         "cve": [
-            {"slug": "fix-available", "condition": {"var": "results.sbom.total"}},
-            {"slug": "cve-count", "condition": {"var": "results.secrets.total"}},
+            {"slug": "fix-available", "condition": "results.sbom.total > 0"},
+            {"slug": "cve-count", "condition": "results.secrets.total > 0"},
         ]
     }
     assert analyzers_read_by([playbook], criteria) == {"cve", "sbom"}
@@ -68,9 +68,7 @@ def test_criterion_template_can_pull_another_analyzer() -> None:
 
 def test_legacy_rule_key_finds_its_template() -> None:
     playbook = _playbook(rules=[{"provider": "cve", "rule": "fix-available"}])
-    criteria = {
-        "cve": [{"slug": "fix-available", "condition": {"var": "results.sbom.x"}}]
-    }
+    criteria = {"cve": [{"slug": "fix-available", "condition": "results.sbom.x"}]}
     assert analyzers_read_by([playbook], criteria) == {"cve", "sbom"}
 
 
@@ -116,9 +114,7 @@ def test_disabled_entry_merged_with_an_enabled_one_counts() -> None:
             {"slug": "sbom.no-gpl", "enable": True},
         ]
     )
-    criteria = {
-        "sbom": [{"slug": "license-blocklist", "condition": {"var": "results.oci.x"}}]
-    }
+    criteria = {"sbom": [{"slug": "license-blocklist", "condition": "results.oci.x"}]}
     assert analyzers_read_by([playbook], criteria) == {"sbom", "oci"}
 
 

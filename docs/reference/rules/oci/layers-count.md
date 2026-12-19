@@ -31,15 +31,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "<=": [
-    {
-      "var": "results.oci.platforms.0.layers_count"
-    },
-    {
-      "var": "criterion.params.max_layers"
-    }
-  ]
-}
+```cel
+results.oci.platforms[0].layers_count <= criterion.params.max_layers
 ```

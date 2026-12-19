@@ -3,11 +3,11 @@
 Le codemod réécrit deux surfaces d'un playbook utilisateur :
 
 1. la clé de référence de template ``rule:`` → ``criterion:`` ;
-2. les références ``rule.`` (conditions JSON-Logic) et ``${rule.…}`` (messages)
+2. les références ``rule.`` (conditions CEL) et ``${rule.…}`` (messages)
    → ``criterion.`` / ``${criterion.…}``.
 
-Invariant de sûreté : parce que le moteur fait du *dual-bind*, un playbook
-pré-migration et son jumeau migré doivent produire un rapport IDENTIQUE.
+Les conditions CEL ne connaissent que ``criterion`` : avant migration, une
+condition qui lit ``rule.`` est incomplète.
 """
 
 from __future__ import annotations
@@ -20,10 +20,9 @@ import yaml
 from click.testing import CliRunner
 
 from regis.adapters.driving.cli.commands.playbook import (
-    _migrate_condition_tree,
+    _migrate_condition,
     _migrate_message,
     _migrate_playbook_data,
-    _migrate_var_path,
     playbook_group,
 )
 from regis.core.domain.rules.evaluator import evaluate_rules
@@ -56,23 +55,15 @@ spec:
       options:
         level: critical
         max_count: 0
-    # A fully custom rule referencing rule.params in condition + messages.
-    # The condition also references the BARE `{"var": "rule"}` operand, which the
-    # engine dual-binds to the whole criterion object — exercising the bare-token
-    # migration path (`rule` -> `criterion`, no trailing dot).
+    # A fully custom rule referencing rule.params in condition + messages,
+    # and the BARE `rule` name (the whole criterion object).
     - slug: custom-cve-gate
       provider: custom
       level: warning
       params:
         level: critical
         threshold: 0
-      condition:
-        and:
-          - "!!":
-              var: rule          # <- bare operand: whole criterion object
-          - ">":
-              - var: results.cve.critical_count
-              - var: rule.params.threshold
+      condition: has(rule.params) && results.cve.critical_count > rule.params.threshold
       messages:
         pass: "OK: ${results.cve.${rule.params.level}_count} <= ${rule.params.threshold}"
         fail: "FAIL: ${results.cve.${rule.params.level}_count} > ${rule.params.threshold}"
@@ -101,67 +92,25 @@ def _write(tmp_path: Path, text: str) -> Path:
 # --------------------------------------------------------------------------- #
 
 
-def test_migrate_var_path_bare_rule_has_no_trailing_dot() -> None:
-    # Bare operand must become `criterion` (no trailing dot): the engine
-    # dual-binds {"var": "rule"} / {"var": "criterion"} to the whole criterion
-    # object, whereas {"var": "criterion."} would resolve to None and change
-    # evaluation.
-    assert _migrate_var_path("rule") == "criterion"
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("rule.params.x > 0", "criterion.params.x > 0"),
+        ("has(rule)", "has(criterion)"),
+        ("criterion.params.x > 0", "criterion.params.x > 0"),
+        ("rules_summary.score > 90", "rules_summary.score > 90"),
+        ('rules["age"].passed', 'rules["age"].passed'),
+        ("results.x.rule == 1", "results.x.rule == 1"),
+        ("ruler > 1", "ruler > 1"),
+    ],
+)
+def test_migrate_condition(source: str, expected: str) -> None:
+    assert _migrate_condition(source) == expected
+    assert _migrate_condition(expected) == expected  # idempotent
 
 
-def test_migrate_var_path_dotted_and_untouched() -> None:
-    # Dotted legacy path is rewritten.
-    assert _migrate_var_path("rule.params.x") == "criterion.params.x"
-    # Already-migrated path is idempotent.
-    assert _migrate_var_path("criterion.params.x") == "criterion.params.x"
-    # Identifiers that merely start with `rule` are left untouched.
-    assert _migrate_var_path("rules_summary") == "rules_summary"
-    assert _migrate_var_path("ruler") == "ruler"
-    assert _migrate_var_path("results.cve.critical_count") == (
-        "results.cve.critical_count"
-    )
-
-
-def test_migrate_condition_tree_rewrites_var_paths() -> None:
-    tree = {
-        ">": [
-            {"var": "results.cve.critical_count"},
-            {"var": "rule.params.threshold"},
-        ]
-    }
-    out = _migrate_condition_tree(tree)
-    assert out == {
-        ">": [
-            {"var": "results.cve.critical_count"},
-            {"var": "criterion.params.threshold"},
-        ]
-    }
-    # results.* untouched.
-    assert out[">"][0] == {"var": "results.cve.critical_count"}
-
-
-def test_migrate_condition_tree_nested_and_lists() -> None:
-    tree = {
-        "and": [
-            {"<": [{"var": "rule.params.a"}, 1]},
-            {"or": [{"==": [{"var": "rule.params.b"}, {"var": "results.x.y"}]}]},
-        ]
-    }
-    out = _migrate_condition_tree(tree)
-    assert out["and"][0]["<"][0] == {"var": "criterion.params.a"}
-    assert out["and"][1]["or"][0]["=="][0] == {"var": "criterion.params.b"}
-    assert out["and"][1]["or"][0]["=="][1] == {"var": "results.x.y"}
-
-
-def test_migrate_condition_tree_idempotent() -> None:
-    tree = {">": [{"var": "criterion.params.threshold"}, 0]}
-    assert _migrate_condition_tree(tree) == tree
-
-
-def test_migrate_condition_tree_does_not_touch_rule_prefixed_other_keys() -> None:
-    # `ruler.x` and `rules_summary.score` must not be touched (only `rule.`).
-    tree = {">": [{"var": "rules_summary.score"}, 90]}
-    assert _migrate_condition_tree(tree) == tree
+def test_migrate_condition_leaves_non_strings() -> None:
+    assert _migrate_condition(None) is None
 
 
 def test_migrate_message_simple() -> None:
@@ -203,10 +152,9 @@ def test_migrate_playbook_data_renames_key_and_refs() -> None:
     assert rules[0]["slug"] == "cve-critical"
     # 2. condition + messages rewritten.
     custom = rules[1]
-    cond = custom["condition"]
-    # Bare `{"var": "rule"}` -> `{"var": "criterion"}` (no trailing dot).
-    assert cond["and"][0]["!!"] == {"var": "criterion"}
-    assert cond["and"][1][">"][1] == {"var": "criterion.params.threshold"}
+    assert custom["condition"] == (
+        "has(criterion.params) && results.cve.critical_count > criterion.params.threshold"
+    )
     assert "${criterion.params.level}" in custom["messages"]["pass"]
     assert (
         "${results.cve.${criterion.params.level}_count}" in custom["messages"]["fail"]
@@ -218,62 +166,41 @@ def test_migrate_playbook_data_renames_key_and_refs() -> None:
 # --------------------------------------------------------------------------- #
 
 
-def test_migration_preserves_evaluation(tmp_path: Path) -> None:
-    """Pre- and post-migration playbooks evaluate to identical verdicts.
+def _status(result: dict, slug: str) -> str:
+    return next(r["status"] for r in result["rules"] if r["slug"] == slug)
 
-    The ``ruleset_hash`` fingerprint differs by design: migration rewrites
-    ``rule.``->``criterion.`` inside conditions, changing the resolved ruleset's
-    representation, not its enforcement.
-    """
+
+def test_migration_makes_legacy_conditions_evaluate(tmp_path: Path) -> None:
+    """CEL conditions know `criterion` only: a legacy `rule.` condition reads a
+    missing name, so the rule is incomplete until the playbook is migrated."""
     pb = _write(tmp_path, _LEGACY_PLAYBOOK)
 
     before = yaml.safe_load(pb.read_text(encoding="utf-8"))
-    # Custom rules live under spec.rules; evaluate_rules reads `rules`.
     res_before = evaluate_rules(_SAMPLE_REPORT, {"rules": before["spec"]["rules"]})
+    assert _status(res_before, "custom-cve-gate") == "incomplete"
 
     CliRunner().invoke(playbook_group, ["migrate", "-i", str(pb)])
 
     after = yaml.safe_load(pb.read_text(encoding="utf-8"))
     res_after = evaluate_rules(_SAMPLE_REPORT, {"rules": after["spec"]["rules"]})
-
-    # ruleset_hash pins the resolved condition representation, which migration
-    # rewrites (`rule.`->`criterion.`); verdicts are what must be preserved.
-    res_after.pop("ruleset_hash", None)
-    res_before.pop("ruleset_hash", None)
-    assert res_after == res_before
+    assert _status(res_after, "custom-cve-gate") == "passed"
+    assert _status(res_after, "cve-critical") == _status(res_before, "cve-critical")
 
 
 def test_migration_silences_deprecation_warning(tmp_path: Path) -> None:
-    """Migrating the file closes the deprecation seam end to end.
-
-    BEFORE migration the legacy ``rule:`` template-reference key makes the
-    engine emit a ``DeprecationWarning`` on every evaluation; AFTER running
-    ``migrate`` the migrated playbook evaluates with ZERO deprecation warnings,
-    while producing identical verdicts (the ``ruleset_hash`` fingerprint differs
-    by design — migration rewrites conditions).
-    """
+    """The legacy ``rule:`` key warns on every evaluation until it is migrated."""
     pb = _write(tmp_path, _LEGACY_PLAYBOOK)
     before = yaml.safe_load(pb.read_text(encoding="utf-8"))
 
-    # BEFORE: the legacy `rule:` key triggers a DeprecationWarning.
     with pytest.warns(DeprecationWarning):
-        res_before = evaluate_rules(_SAMPLE_REPORT, {"rules": before["spec"]["rules"]})
+        evaluate_rules(_SAMPLE_REPORT, {"rules": before["spec"]["rules"]})
 
     CliRunner().invoke(playbook_group, ["migrate", "-i", str(pb)])
 
     after = yaml.safe_load(pb.read_text(encoding="utf-8"))
-
-    # AFTER: zero deprecation warnings — promote any to an error so a single
-    # stray warning fails the test.
     with warnings.catch_warnings():
         warnings.simplefilter("error", DeprecationWarning)
-        res_after = evaluate_rules(_SAMPLE_REPORT, {"rules": after["spec"]["rules"]})
-
-    # The whole point of the dual-bind migration: identical verdicts. The
-    # ruleset_hash fingerprint legitimately differs (conditions were rewritten).
-    res_after.pop("ruleset_hash", None)
-    res_before.pop("ruleset_hash", None)
-    assert res_after == res_before
+        evaluate_rules(_SAMPLE_REPORT, {"rules": after["spec"]["rules"]})
 
 
 def test_migrate_idempotent(tmp_path: Path) -> None:
@@ -361,13 +288,7 @@ spec:
       params:
         level: critical
         threshold: 0
-      condition:
-        and:
-          - "!!":
-              var: criterion
-          - ">":
-              - var: results.cve.critical_count
-              - var: criterion.params.threshold
+      condition: has(criterion.params) && results.cve.critical_count > criterion.params.threshold
       messages:
         pass: "OK: ${results.cve.${criterion.params.level}_count} <= ${criterion.params.threshold}"
         fail: "FAIL: ${results.cve.${criterion.params.level}_count} > ${criterion.params.threshold}"

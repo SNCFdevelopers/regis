@@ -128,25 +128,6 @@ class DocumentAnalyzer(BaseAnalyzer):
     @classmethod
     def default_criteria(cls) -> list[dict[str, Any]]:
         base = "results.document.sources.${criterion.params.source}"
-        status = {
-            "var": {
-                "cat": [
-                    "results.document.sources.",
-                    {"var": "criterion.params.source"},
-                    ".status",
-                ]
-            }
-        }
-        fact = {
-            "var": {
-                "cat": [
-                    "results.document.sources.",
-                    {"var": "criterion.params.source"},
-                    ".facts.",
-                    {"var": "criterion.params.fact"},
-                ]
-            }
-        }
         return [
             {
                 "slug": "document-found",
@@ -154,7 +135,7 @@ class DocumentAnalyzer(BaseAnalyzer):
                 "level": "critical",
                 "tags": ["compliance"],
                 "params": {"source": ""},
-                "condition": {"==": [status, "found"]},
+                "condition": 'results.document.sources[criterion.params.source].status == "found"',
                 "messages": {
                     "pass": "Source ${criterion.params.source} has its document.",  # nosec B105
                     "fail": f"Source ${{criterion.params.source}}: status is ${{{base}.status}}, expected found.",
@@ -166,7 +147,7 @@ class DocumentAnalyzer(BaseAnalyzer):
                 "level": "critical",
                 "tags": ["compliance"],
                 "params": {"source": "", "fact": "", "values": []},
-                "condition": {"in": [fact, {"var": "criterion.params.values"}]},
+                "condition": "results.document.sources[criterion.params.source].facts[criterion.params.fact] in criterion.params.values",
                 "messages": {
                     "pass": "${criterion.params.fact} from ${criterion.params.source} is allowed.",  # nosec B105
                     "fail": f"${{criterion.params.fact}} from ${{criterion.params.source}} is ${{{base}.facts.${{criterion.params.fact}}}}, expected one of ${{criterion.params.values}}.",
@@ -178,12 +159,7 @@ class DocumentAnalyzer(BaseAnalyzer):
                 "level": "critical",
                 "tags": ["compliance"],
                 "params": {"source": "", "fact": "", "margin_days": 0},
-                "condition": {
-                    ">=": [
-                        {"days_until": [fact]},
-                        {"var": "criterion.params.margin_days"},
-                    ]
-                },
+                "condition": "days_until(results.document.sources[criterion.params.source].facts[criterion.params.fact]) >= criterion.params.margin_days",
                 "messages": {
                     "pass": "${criterion.params.fact} from ${criterion.params.source} is at least ${criterion.params.margin_days} days away.",  # nosec B105
                     "fail": f"${{criterion.params.fact}} from ${{criterion.params.source}} is ${{{base}.facts.${{criterion.params.fact}}}}, less than ${{criterion.params.margin_days}} days away or not a date.",

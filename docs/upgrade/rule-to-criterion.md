@@ -9,7 +9,7 @@ criteria](../concepts/rules.md) for the full four-layer model.
 This rename touched two surfaces of a playbook:
 
 - the **template-reference key** in each rule entry: `rule:` → `criterion:`;
-- **JSON Logic and message references** to the bound condition's parameters:
+- **condition and message references** to the bound condition's parameters:
   `rule.params.*` → `criterion.params.*` (and bare `${rule.…}` interpolations →
   `${criterion.…}`).
 
@@ -17,12 +17,14 @@ Analyzer **metrics** under the `results.*` namespace are unchanged.
 
 ## Deprecation window
 
-The legacy forms still work, so existing playbooks keep evaluating:
+The `rule:` key still works:
 
 - A playbook entry that uses the `rule:` key is still accepted, but emits a
   deprecation warning. Prefer `criterion:`.
-- Inside conditions and messages, `rule.params.*` (and bare `rule`) still resolve
-  through a dual-bind, but are deprecated. Prefer `criterion.params.*`.
+- Inside conditions and messages, `rule` no longer resolves since conditions
+  moved to CEL (see [Conditions in CEL](conditions-in-cel.md)): a condition
+  that reads `rule.params.*` is incomplete. Use `criterion.*`, or run the
+  codemod below.
 
 Migrate at your convenience before the legacy forms are removed in a future
 release.
@@ -51,7 +53,7 @@ regis playbook migrate playbook.yaml --in-place
 The command:
 
 - Renames the `rule:` template-reference key to `criterion:` in every rule entry.
-- Rewrites `rule.` references in JSON Logic `condition` trees and `${rule.…}`
+- Rewrites `rule.` references in CEL `condition` strings and `${rule.…}`
   interpolations in `messages` to `criterion`. `results.*` metric paths are left
   untouched.
 - Preserves comments, ordering, and formatting (round-trip YAML).

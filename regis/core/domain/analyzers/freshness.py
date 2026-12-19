@@ -57,17 +57,7 @@ class FreshnessAnalyzer(BaseAnalyzer):
                 "level": "warning",
                 "tags": ["freshness"],
                 "params": {"max_days": 30},
-                "condition": {
-                    "or": [
-                        {"var": "results.freshness.reproducible_build"},
-                        {
-                            "<": [
-                                {"var": "results.freshness.age_days"},
-                                {"var": "criterion.params.max_days"},
-                            ]
-                        },
-                    ]
-                },
+                "condition": "results.freshness.reproducible_build || results.freshness.age_days < criterion.params.max_days",
                 "messages": {
                     "pass": "Image is less than ${criterion.params.max_days} days old, or its build date is pinned (reproducible build).",  # nosec B105
                     "fail": "Image is older than ${criterion.params.max_days} days (${results.freshness.age_days} days).",

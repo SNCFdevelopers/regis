@@ -18,6 +18,9 @@ or ``"none"`` fail level yields no threshold, so nothing breaches.
     warning          2       critical, warning
     info             3       critical, warning, info (any breach)
     none / other    --       never (no breach)
+
+A rule whose condition is in ``error`` breaches at any threshold: the playbook
+is wrong, so its verdict cannot be trusted.
 """
 
 from __future__ import annotations
@@ -42,6 +45,11 @@ def breached_slugs(rules: list[dict[str, Any]], fail_level: str) -> list[str]:
         rule.get("slug", "unknown")
         for rule in rules
         if not rule.get("passed", False)
-        and _LEVEL_RANK.get(str(rule.get("level", "info")).lower(), _RULE_LEVEL_DEFAULT)
-        <= threshold
+        and (
+            rule.get("status") == "error"
+            or _LEVEL_RANK.get(
+                str(rule.get("level", "info")).lower(), _RULE_LEVEL_DEFAULT
+            )
+            <= threshold
+        )
     ]

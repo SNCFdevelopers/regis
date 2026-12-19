@@ -64,7 +64,7 @@ def invoke(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 # A badge condition is enough to read analyzer ``a``; it needs no criterion template.
 _READS_A = (
     "  badges:\n    - slug: b\n      scope: A\n      value: x\n      class: success\n"
-    "      condition: {'!!': [{var: results.a.repository}]}\n"
+    "      condition: has(results.a.repository)\n"
 )
 
 

@@ -31,21 +31,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "==": [
-    {
-      "var": {
-        "cat": [
-          "results.document.sources.",
-          {
-            "var": "criterion.params.source"
-          },
-          ".status"
-        ]
-      }
-    },
-    "found"
-  ]
-}
+```cel
+results.document.sources[criterion.params.source].status == "found"
 ```

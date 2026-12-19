@@ -33,22 +33,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "<=": [
-    {
-      "get": [
-        {
-          "var": "results.dockle.issues_by_level"
-        },
-        {
-          "var": "criterion.params.level"
-        }
-      ]
-    },
-    {
-      "var": "criterion.params.max_count"
-    }
-  ]
-}
+```cel
+results.dockle.issues_by_level[criterion.params.level] <= criterion.params.max_count
 ```

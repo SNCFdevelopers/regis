@@ -12,7 +12,7 @@ enter a catalogue, and lets a person understand that decision afterwards.
 - Analyse an image by digest with pluggable analyzers: vulnerabilities, secrets,
   SBOM, Dockerfile and image linting, freshness, end of life, size, popularity,
   provenance, OpenSSF Scorecard, metadata.
-- Evaluate the analysis against a playbook: JSON Logic criteria, rule templates
+- Evaluate the analysis against a playbook: CEL criteria, rule templates
   instantiated with options, a verdict per rule and for the image.
 - Produce a JSON report validated by a versioned schema, plus a Markdown and an
   interactive HTML report that explain each refusal.

@@ -83,8 +83,7 @@
                 "description": "URL template which can use {metadata[key]} placeholders or Jinja2 syntax."
               },
               "condition": {
-                "description": "Optional JsonLogic expression to determine if the link should be displayed.",
-                "$ref": "../jsonlogic.schema.json"
+                "$ref": "#/$defs/condition"
               }
             }
           }
@@ -139,8 +138,7 @@
                     "description": "Subdirectory containing the template (relative to the repo for 'url', or to the package root for 'package')."
                   },
                   "condition": {
-                    "description": "JSON Logic expression to conditionally surface the template.",
-                    "$ref": "../jsonlogic.schema.json"
+                    "$ref": "#/$defs/condition"
                   }
                 }
               }
@@ -250,7 +248,7 @@
         },
         "tiers": {
           "type": "array",
-          "description": "Compliance tier thresholds. Each tier is awarded when its JsonLogic condition evaluates to true, evaluated in order.",
+          "description": "Compliance tier thresholds. Each tier is awarded when its CEL condition is true, evaluated in order.",
           "items": {
             "type": "object",
             "required": ["name", "condition"],
@@ -270,15 +268,14 @@
                 "description": "Optional display icon (emoji) for the tier."
               },
               "condition": {
-                "description": "JsonLogic expression evaluated against the report context.",
-                "$ref": "../jsonlogic.schema.json"
+                "$ref": "#/$defs/condition"
               }
             }
           }
         },
         "badges": {
           "type": "array",
-          "description": "Dynamic status badges displayed in the report header. Each badge is conditionally rendered based on a JsonLogic expression.",
+          "description": "Dynamic status badges displayed in the report header. Each badge is shown when its CEL condition is true.",
           "items": {
             "type": "object",
             "required": ["slug", "scope", "value", "condition", "class"],
@@ -297,8 +294,7 @@
                 "description": "Value displayed on the right part of the badge."
               },
               "condition": {
-                "description": "JsonLogic expression. The badge is shown when this evaluates to truthy.",
-                "$ref": "../jsonlogic.schema.json"
+                "$ref": "#/$defs/condition"
               },
               "class": {
                 "type": "string",
@@ -312,6 +308,11 @@
     }
   },
   "$defs": {
+    "condition": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A CEL expression (https://cel.dev) that returns a bool. It reads `request`, `results`, `metadata`, and in a rule `criterion`; tiers, badges, links and presentation also read `rules` (by slug) and `rules_summary`. It is compiled, and its `results.<analyzer>` fields checked, when the playbook loads. A condition that reads a missing field is `incomplete`; `has(x.y)` tests presence."
+    },
     "checklist_item": {
       "type": "object",
       "required": ["label"],
@@ -322,12 +323,12 @@
           "description": "Text of the checkbox item."
         },
         "show_if": {
-          "type": "object",
-          "description": "Optional JsonLogic expression. If provided, the item is only included when the expression evaluates to truthy."
+          "$ref": "#/$defs/condition",
+          "description": "Optional CEL condition. The item is included only when it is true."
         },
         "check_if": {
-          "type": "object",
-          "description": "Optional JsonLogic expression. If provided and evaluates to truthy, the checkbox renders pre-checked (- [x]). Otherwise it renders unchecked (- [ ])."
+          "$ref": "#/$defs/condition",
+          "description": "Optional CEL condition. When it is true, the checkbox renders checked (- [x]); otherwise unchecked (- [ ])."
         }
       }
     }

@@ -29,17 +29,7 @@ class HadolintAnalyzer(BaseAnalyzer):
                 "level": "warning",
                 "tags": ["best-practices"],
                 "params": {"level": "error", "max_count": 0},
-                "condition": {
-                    "<=": [
-                        {
-                            "get": [
-                                {"var": "results.hadolint.issues_by_level"},
-                                {"var": "criterion.params.level"},
-                            ]
-                        },
-                        {"var": "criterion.params.max_count"},
-                    ]
-                },
+                "condition": "results.hadolint.issues_by_level[criterion.params.level] <= criterion.params.max_count",
                 "messages": {
                     "pass": "Hadolint ${criterion.params.level} issues are within limits.",  # nosec B105
                     "fail": "Hadolint found ${results.hadolint.issues_by_level.${criterion.params.level}} ${criterion.params.level} issues (max allowed: ${criterion.params.max_count}).",

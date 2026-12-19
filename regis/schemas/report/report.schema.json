@@ -153,6 +153,11 @@
               "version": { "type": "string", "description": "Schema version of the database." },
               "checksum": { "type": "string", "description": "Checksum of the database archive." }
             }
+          },
+          "inputs_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "SHA-256 of the inputs the analyzer used, in canonical JSON (sorted keys, no spaces). Present only for an analyzer that reads inputs, such as `endoflife`. Two results for the same digest with different values had different inputs."
           }
         }
       }
@@ -207,8 +212,8 @@
           },
           "status": {
             "type": "string",
-            "enum": ["passed", "failed", "incomplete"],
-            "description": "Detailed execution status."
+            "enum": ["passed", "failed", "incomplete", "error"],
+            "description": "passed or failed: the condition was computed. incomplete: it read data that is missing. error: it could not be computed (a type error, a bad call), a playbook error that breaches at any --fail-level."
           },
           "message": {
             "type": "string",

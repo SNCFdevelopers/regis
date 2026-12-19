@@ -35,30 +35,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  ">=": [
-    {
-      "days_until": [
-        {
-          "var": {
-            "cat": [
-              "results.document.sources.",
-              {
-                "var": "criterion.params.source"
-              },
-              ".facts.",
-              {
-                "var": "criterion.params.fact"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "var": "criterion.params.margin_days"
-    }
-  ]
-}
+```cel
+days_until(results.document.sources[criterion.params.source].facts[criterion.params.fact]) >= criterion.params.margin_days
 ```

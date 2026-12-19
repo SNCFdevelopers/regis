@@ -216,14 +216,7 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
                 # product endoflife.date does not know, and so dodge the check
                 # (ADR local/0023: an annotation is the producer's word too). A
                 # playbook that trusts only the operator raises this level.
-                "condition": {
-                    "!": {
-                        "in": [
-                            {"var": "results.endoflife.product_source"},
-                            list(_IMAGE_SOURCES),
-                        ]
-                    }
-                },
+                "condition": '!(results.endoflife.product_source in ["annotation", "label"])',
                 "messages": {
                     "pass": "The product checked is named by the operator or guessed from the image name.",  # nosec B105
                     "fail": "The product checked (${results.endoflife.product}) is named by the image itself (${results.endoflife.product_source} io.regis.endoflife.product).",
@@ -237,20 +230,30 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
                 "params": {},
                 # A label io.regis.endoflife.version=22 on a Node 14 image matches a
                 # supported cycle: the simplest way around the check.
-                "condition": {
-                    "!": {
-                        "in": [
-                            {"var": "results.endoflife.version_source"},
-                            list(_IMAGE_SOURCES),
-                        ]
-                    }
-                },
+                "condition": '!(results.endoflife.version_source in ["annotation", "label"])',
                 "messages": {
                     "pass": "The version checked is named by the operator or guessed from the tag.",  # nosec B105
                     "fail": "The version checked (${results.endoflife.version}) is named by the image itself (${results.endoflife.version_source} io.regis.endoflife.version).",
                 },
             },
         ]
+
+    @classmethod
+    def inputs_of(
+        cls, report: dict[str, Any], declared: Mapping[str, Any]
+    ) -> Mapping[str, Any] | None:
+        """Return the product and version checked, and where each came from.
+
+        They may come from ``--meta``, the declarations attestation, an annotation,
+        a label or a guess: the report says which, so that is what is digested. A
+        result without them (an error stub) falls back on the ``--meta`` values.
+        """
+        if "product" not in report:
+            return super().inputs_of(report, declared)
+        return {
+            key: report.get(key)
+            for key in ("product", "product_source", "version", "version_source")
+        }
 
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]:
         """Fetch lifecycle data and match against the image tag."""

@@ -14,15 +14,8 @@ def _schema_validator() -> jsonschema.Draft202012Validator:
     schema = json.loads(
         pkg.joinpath("playbook.schema.json").read_text(encoding="utf-8")
     )
-    pb_root = importlib.resources.files("regis.schemas.playbook")
-    jsonlogic = json.loads(
-        pb_root.joinpath("jsonlogic.schema.json").read_text(encoding="utf-8")
-    )
     registry = Registry().with_resources(
-        [
-            (schema["$id"], Resource.from_contents(schema)),
-            ("../jsonlogic.schema.json", Resource.from_contents(jsonlogic)),
-        ]
+        [(schema["$id"], Resource.from_contents(schema))]
     )
     return jsonschema.Draft202012Validator(schema, registry=registry)
 
@@ -44,7 +37,7 @@ def test_evaluator_emits_tier_icon():
             {
                 "name": "Gold",
                 "icon": "🥇",
-                "condition": {">": [{"var": "rules_summary.score"}, -1]},
+                "condition": "rules_summary.score > -1",
             },
         ],
         "rules": [],
@@ -59,7 +52,7 @@ def test_evaluator_tier_without_icon_emits_none():
         "name": "p",
         "apiVersion": "regis.io/v1alpha1",
         "tiers": [
-            {"name": "Plain", "condition": {">": [{"var": "rules_summary.score"}, -1]}},
+            {"name": "Plain", "condition": "rules_summary.score > -1"},
         ],
         "rules": [],
     }
@@ -73,11 +66,7 @@ def test_schema_accepts_optional_tier_icon():
         "apiVersion": "regis.io/v1alpha1",
         "kind": "Playbook",
         "metadata": {"name": "t", "labels": {"app.kubernetes.io/version": "1.0.0"}},
-        "spec": {
-            "tiers": [
-                {"name": "Gold", "icon": "🥇", "condition": {">": [{"var": "x"}, 1]}}
-            ]
-        },
+        "spec": {"tiers": [{"name": "Gold", "icon": "🥇", "condition": "x > 1"}]},
     }
     _schema_validator().validate(pb)  # must not raise
 

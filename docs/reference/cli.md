@@ -133,6 +133,7 @@ _Options:_
 - `-p, --playbook PATH`: Path or https:// URL to custom playbook YAML/JSON file(s).
 - `--html`: Generate a self-contained single-file `report.html`.
 - `--sarif`: Also emit a SARIF report of playbook verdicts (`report.sarif`).
+- `--max-age DURATION`: Warn about each replayed result that depends on the date, or on a database, older than this (default: `24h`; units `s`, `m`, `h`, `d`). A date-dependent result ages from the analysis date, a `cve` result from the build date of its vulnerability database. The replay goes on and the exit code is unchanged. See [Result producers](../upgrade/result-producers.md).
 
 ### `check`
 
@@ -175,7 +176,7 @@ regis rules show <slug> [OPTIONS]
 _Options:_
 
 - `-r, --rules PATH`: Path to an optional `rules.yaml` file to merge overrides.
-- `-f, --format [json|yaml]`: Output format (default: `json`). YAML is rendered via `yaml.safe_dump` and is significantly easier to read for nested JSON Logic conditions.
+- `-f, --format [json|yaml]`: Output format (default: `json`). YAML is rendered via `yaml.safe_dump` and is significantly easier to read for long CEL conditions.
 
 ### `rules evaluate`
 

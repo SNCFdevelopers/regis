@@ -33,17 +33,6 @@ rules:
 
 ## Condition
 
-```json
-{
-  "!": {
-    "env_contains": [
-      {
-        "var": "results.oci.platforms.0.env"
-      },
-      {
-        "var": "criterion.params.keys"
-      }
-    ]
-  }
-}
+```cel
+!results.oci.platforms[0].env.exists(e, criterion.params.keys.exists(k, e.contains(k)))
 ```
