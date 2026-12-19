@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.context import AnalysisContext
+from regis.core.domain.cve_signals import without_cve_id
 
 logger = logging.getLogger(__name__)
 
@@ -161,6 +162,7 @@ class CveAnalyzer(BaseAnalyzer):
         counts = {field: 0 for field in _SEVERITY_FIELD.values()}
         fixed_count = 0
         grouped: dict[str, list[dict[str, Any]]] = {}
+        advisory_ids: set[str] = set()
 
         for match in data.get("matches", []):
             vuln = match.get("vulnerability", {})
@@ -185,6 +187,7 @@ class CveAnalyzer(BaseAnalyzer):
                 "Description": vuln.get("description", ""),
             }
             entry.update(self._exploitation(vuln))
+            advisory_ids.add(entry["VulnerabilityID"])
             atype = artifact.get("type", "unknown")
             grouped.setdefault(atype, []).append(entry)
 
@@ -203,6 +206,11 @@ class CveAnalyzer(BaseAnalyzer):
             "vulnerability_count": sum(counts.values()),
             **counts,
             "fixed_count": fixed_count,
+            # A GHSA-only advisory cannot match CISA KEV: a KEV-based rule passes
+            # it silently, so the report says how many there are (#906).
+            "without_cve_id_count": len(
+                {vid for vid in advisory_ids if vid and without_cve_id(vid)}
+            ),
             "targets": targets,
             "source": self._source_from_descriptor(data.get("descriptor", {})),
         }

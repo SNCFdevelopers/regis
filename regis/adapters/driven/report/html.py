@@ -131,6 +131,13 @@ def _build_context(report: dict[str, Any], sections: str) -> dict[str, Any]:
             for label, key in _SEVERITY_SPEC
         ]
 
+    signals = None
+    if isinstance(cve_result, dict) and "error" not in cve_result:
+        from regis.core.domain.cve_signals import cve_signals
+
+        computed = cve_signals(cve_result)
+        signals = None if computed.empty else computed
+
     return {
         "report": report,
         "image_ref": image_ref,
@@ -143,6 +150,7 @@ def _build_context(report: dict[str, Any], sections: str) -> dict[str, Any]:
         "toc": toc,
         "failing_analyzers": failing_analyzers,
         "severity": severity,
+        "cve_signals": signals,
     }
 
 

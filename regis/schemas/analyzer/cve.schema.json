@@ -35,6 +35,11 @@
     "negligible_count": { "type": "integer", "minimum": 0 },
     "unknown_count": { "type": "integer", "minimum": 0 },
     "fixed_count": { "type": "integer", "minimum": 0 },
+    "without_cve_id_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Distinct advisories without a CVE identifier (GHSA-only, for example). They cannot match CISA KEV, so a rule on KnownExploited never counts them."
+    },
     "targets": {
       "type": "array",
       "items": {
