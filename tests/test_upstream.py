@@ -302,6 +302,27 @@ class TestProjectAnalyzers:
         assert report["upstream"] == "docker.io/library/redis"
         FreshnessAnalyzer().validate(report)
 
+    def test_freshness_says_when_the_upstream_latest_is_unreadable(self) -> None:
+        # Docker Hub answers 429 past its anonymous quota (seen on a real run).
+        mirror = FakeImageInspector(
+            manifest={"mediaType": "single", "config": {"digest": "sha256:c"}},
+            blob={"created": "2026-11-01T00:00:00Z"},
+        )
+
+        class RateLimited(FakeImageInspector):
+            def get_manifest(self, reference: str) -> dict:
+                raise RegistryError("rate limit exceeded [http 429]")
+
+        report = FreshnessAnalyzer().analyze(
+            _ctx(mirror=mirror, upstream=RateLimited(), metadata={"upstream": "redis"})
+        )
+        assert report["latest_created"] is None
+        assert report["behind_latest_days"] is None
+        assert report["upstream_gaps"] == [
+            "upstream latest unreadable: rate limit exceeded [http 429]"
+        ]
+        FreshnessAnalyzer().validate(report)
+
     def test_versioning_lists_upstream_tags(self) -> None:
         mirror = FakeImageInspector(tags=["7.2"])
         upstream = FakeImageInspector(tags=["7", "7.2", "7.2.4", "7.4.1", "alpine"])

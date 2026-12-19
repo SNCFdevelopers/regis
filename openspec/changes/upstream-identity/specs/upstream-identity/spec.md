@@ -3,7 +3,15 @@
 ## ADDED Requirements
 
 ### Requirement: The project analyzers judge the upstream of a mirrored image
-regis SHALL take the upstream repository of the analyzed image from `--meta upstream`, else from the `source` of the latest verified in-toto attestation of predicate type `https://knock.dev/predicate/transform/v1` on the analyzed digest, verified for the signers configured for the declarations attestation. regis SHALL NOT take the upstream from a manifest annotation or a config label. When an upstream is known, `popularity` SHALL query Docker Hub for the upstream repository, or report itself unavailable when the upstream is on another registry; `freshness` SHALL compare the analyzed tag with the upstream `latest`; `versioning` SHALL classify the upstream tags. Their results SHALL carry `upstream` and `upstream_source`, and `upstream_digest` when attested. Without an upstream, these analyzers SHALL behave as before. A failure to read the attestation SHALL be reported in `upstream_gaps` and SHALL NOT fail the analyzer.
+regis SHALL take the upstream repository of the analyzed image from `--meta upstream`, else from the `source` of the latest verified in-toto attestation of predicate type `https://knock.dev/predicate/transform/v1` on the analyzed digest, verified for the signers configured for the declarations attestation. regis SHALL NOT take the upstream from a manifest annotation or a config label. When an upstream is known, `popularity` SHALL query Docker Hub for the upstream repository, or report itself unavailable when the upstream is on another registry; `freshness` SHALL compare the analyzed tag with the upstream `latest`; `versioning` SHALL classify the upstream tags. Their results SHALL carry `upstream` and `upstream_source`, and `upstream_digest` when attested. Without an upstream, these analyzers SHALL behave as before. A failure to read the attestation SHALL be reported in `upstream_gaps` and SHALL NOT fail the analyzer, and so SHALL an attestation of the type that is present but that no configured signer verifies. When `freshness` cannot read the upstream `latest`, it SHALL say why in `upstream_gaps`.
+
+#### Scenario: Attestation signed with another key
+- **WHEN** the analyzed digest carries a transform attestation that no configured signer verifies
+- **THEN** the project analyzers read the analyzed repository and `upstream_gaps` says the attestation is present but not verified
+
+#### Scenario: Docker Hub rate limit
+- **WHEN** the upstream is on Docker Hub and its `latest` manifest answers `429`
+- **THEN** `freshness` reports `latest_created: null` and `upstream_gaps` names the error
 
 #### Scenario: Image copied by knock
 - **WHEN** the analyzed digest carries a verified transform attestation with `source: docker.io/library/redis`
@@ -22,8 +30,12 @@ regis SHALL take the upstream repository of the analyzed image from `--meta upst
 - **THEN** the project analyzers read the analyzed repository and their results carry no `upstream` field
 
 ### Requirement: The upstream registry never receives the analyzed registry's credentials
-regis SHALL read the upstream repository without the `--username` and `--password` given for the analyzed registry.
+regis SHALL read the upstream repository without the `--username` and `--password` given for the analyzed registry. It SHALL use the credentials resolved for the upstream's own host (`--auth`, domain environment variables, Docker config), and none otherwise.
 
 #### Scenario: Mirror with credentials
 - **WHEN** regis analyzes a private mirror with `--username` and `--password` and the upstream is on Docker Hub
 - **THEN** the upstream tags and manifests are read without those credentials
+
+#### Scenario: Docker Hub credentials
+- **WHEN** the run has `--auth docker.io=user:token` and the upstream is on Docker Hub
+- **THEN** the upstream is read with `user:token`

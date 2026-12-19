@@ -24,7 +24,7 @@
 | - [upstream](#upstream )                     | No      | string           | No         | -          | The upstream repository this analyzer read instead of the analyzed one, e.g. docker.io/library/redis (#991). Absent when the image has no known upstream.                 |
 | - [upstream_source](#upstream_source )       | No      | enum (of string) | No         | -          | Where the upstream comes from: --meta upstream, or the source of knock's verified transform attestation (https://knock.dev/predicate/transform/v1).                       |
 | - [upstream_digest](#upstream_digest )       | No      | string           | No         | -          | The upstream digest the copy or rebuild derived from, as the transform attestation states it.                                                                             |
-| - [upstream_gaps](#upstream_gaps )           | No      | array of string  | No         | -          | Why the upstream could not be read; the analyzer then read the analyzed repository.                                                                                       |
+| - [upstream_gaps](#upstream_gaps )           | No      | array of string  | No         | -          | Why the upstream could not be read (the analyzer then read the analyzed repository), or why its \`latest\` could not (\`latest_created\` is then null).                   |
 
 ## <a name="analyzer"></a>1. ![Required](https://img.shields.io/badge/Required-blue) Property `analyzer`
 
@@ -182,7 +182,7 @@ Must be one of:
 | -------- | ----------------- |
 | **Type** | `array of string` |
 
-**Description:** Why the upstream could not be read; the analyzer then read the analyzed repository.
+**Description:** Why the upstream could not be read (the analyzer then read the analyzed repository), or why its `latest` could not (`latest_created` is then null).
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |

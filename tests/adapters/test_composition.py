@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from regis.adapters.driven.registry.caching_image_inspector import (
     CachingImageInspector,
 )
@@ -34,6 +36,23 @@ def test_inspector_factory_builds_caching_regctl_inspector_for_image():
     assert isinstance(inspector._delegate, RegctlImageInspector)
 
 
+@pytest.fixture
+def no_ambient_credentials(monkeypatch, tmp_path):
+    """Hide the workstation's Docker config and registry variables."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    for var in (
+        "DOCKER_AUTH_CONFIG",
+        "DOCKER_HUB_USERNAME",
+        "DOCKER_HUB_PASSWORD",
+        "DOCKER_USERNAME",
+        "DOCKER_PASSWORD",
+        "REGIS_USERNAME",
+        "REGIS_PASSWORD",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+
+@pytest.mark.usefixtures("no_ambient_credentials")
 def test_upstream_inspector_never_gets_the_analyzed_registry_credentials():
     uc = build_analyze_image("user", "pass")
     upstream = ImageReference(
@@ -45,6 +64,18 @@ def test_upstream_inspector_never_gets_the_analyzed_registry_credentials():
     assert (client.registry, client.repository) == ("docker.io", "library/redis")
     assert client.username is None
     assert client.password is None
+
+
+@pytest.mark.usefixtures("no_ambient_credentials")
+def test_upstream_inspector_gets_the_credentials_of_its_own_registry():
+    uc = build_analyze_image(
+        "user", "pass", auths=["harbor.example=user:pass", "docker.io=hub:token"]
+    )
+    upstream = ImageReference(
+        registry="docker.io", repository="library/redis", tag="latest"
+    )
+    client = uc._upstream_inspector_factory(upstream)._delegate._client
+    assert (client.username, client.password) == ("hub", "token")
 
 
 def test_build_wires_file_report_sink_with_default_template():
