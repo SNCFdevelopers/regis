@@ -1,0 +1,51 @@
+# Temporary trial of docs/usage/publish-a-playbook-from-ci.md (PR #1012); never merged.
+name: playbook-publish-trial
+on:
+  push:
+    branches: [claude/playbook-publish-trial]
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+      id-token: write # keyless signature
+    env:
+      REPOSITORY: ghcr.io/sncfdevelopers/regis-playbook-trial
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Install regis from this branch (stands in for the regis:0.46-full image)
+        run: uv tool install . && regis --help >/dev/null
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | cosign login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Push, sign, check
+        env:
+          REGIS_PLAYBOOK_ISSUER: https://token.actions.githubusercontent.com
+          REGIS_PLAYBOOK_IDENTITY: https://github.com/${{ github.workflow_ref }}
+        run: |
+          REF=$(regis playbook push regis/playbooks/default "oci://$REPOSITORY:trial-${GITHUB_RUN_NUMBER}")
+          echo "pushed $REF"
+          cosign sign --yes "${REF#oci://}"
+          regis evaluate tests/fixtures/report.v3.json -p "$REF" -D out
+          python3 -c "import json; print(json.dumps(json.load(open('out/report.json'))['playbook']['source'], indent=2))"
+      - name: An image signer does not count
+        env:
+          REGIS_PLAYBOOK_ISSUER: https://token.actions.githubusercontent.com
+          REGIS_PLAYBOOK_IDENTITY: https://github.com/someone-else/repo/.github/workflows/x.yml@refs/heads/main
+        run: |
+          set +e
+          regis evaluate tests/fixtures/report.v3.json -p "oci://$REPOSITORY:trial-${GITHUB_RUN_NUMBER}" -D out2
+          code=$?
+          echo "exit code: $code"
+          test "$code" = 4
