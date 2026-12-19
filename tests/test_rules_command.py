@@ -8,16 +8,36 @@ from click.testing import CliRunner
 
 from regis.adapters.driving.cli.cli import main
 
-# Minimal analysis report that satisfies the evaluator
+# Minimal analysis report that satisfies the report schema
 _MINIMAL_REPORT = {
+    "schemaVersion": 1,
+    "version": "0.1.0",
     "request": {
+        "url": "docker.io/library/nginx:latest",
         "registry": "docker.io",
         "repository": "library/nginx",
         "tag": "latest",
         "analyzers": [],
+        "timestamp": "2026-12-19T00:00:00+00:00",
     },
     "results": {},
 }
+
+_PLAYBOOK_HEAD = (
+    "apiVersion: regis.io/v1alpha1\n"
+    "kind: Playbook\n"
+    "metadata:\n"
+    "  name: rules-under-test\n"
+    "  labels:\n"
+    '    app.kubernetes.io/version: "1.0.0"\n'
+)
+
+
+def _playbook(tmp_path: Path, rules: str = "  rules: []\n") -> Path:
+    """A v1alpha1 playbook whose ``spec`` holds *rules* (YAML, indented two spaces)."""
+    p = tmp_path / "playbook.yaml"
+    p.write_text(_PLAYBOOK_HEAD + "spec:\n" + rules, encoding="utf-8")
+    return p
 
 
 class TestRulesShow:
@@ -35,7 +55,7 @@ class TestRulesShow:
         assert result.exit_code != 0
         assert "not found" in result.output.lower()
 
-    def test_show_with_nonexistent_rules_file(self, tmp_path):
+    def test_show_with_nonexistent_rules_file_fails(self, tmp_path):
         runner = CliRunner()
         result = runner.invoke(
             main,
@@ -47,8 +67,9 @@ class TestRulesShow:
                 str(tmp_path / "missing.yaml"),
             ],
         )
-        # Should still work — missing file is silently ignored
-        assert result.exit_code == 0
+        # A playbook that cannot be read is an error, not an empty one
+        assert result.exit_code != 0
+        assert "Failed to load playbook" in result.output
 
     def test_show_yaml_format(self):
         import yaml
@@ -95,16 +116,30 @@ class TestRulesList:
         # registry-domain-whitelist has params.domains
         assert "domains" in result.output
 
-    def test_nonexistent_rules_file_ignored(self, tmp_path):
-        """Passing a non-existent --rules file should not crash."""
+    def test_nonexistent_rules_file_fails(self, tmp_path):
+        """A --rules file that does not exist is an error, not the catalogue."""
         runner = CliRunner()
         result = runner.invoke(
             main,
             ["rules", "list", "--rules", str(tmp_path / "ghost.yaml")],
         )
-        assert result.exit_code == 0
-        # Default rules still shown
-        assert "registry-domain-whitelist" in result.output
+        assert result.exit_code != 0
+        assert "Failed to load playbook" in result.output
+
+    def test_lists_the_rules_of_a_v1alpha1_playbook(self, tmp_path):
+        """The rules under ``spec`` are read: a bare ``rules:`` key was, silently not."""
+        playbook = _playbook(
+            tmp_path,
+            "  rules:\n"
+            "    - provider: core\n"
+            "      criterion: registry-domain-whitelist\n"
+            "      slug: only-this-one\n",
+        )
+        runner = CliRunner()
+        result = runner.invoke(main, ["rules", "list", "--rules", str(playbook)])
+        assert result.exit_code == 0, result.output
+        assert "only-this-one" in result.output
+        assert "cve-count" not in result.output
 
 
 class TestRulesEvaluate:
@@ -136,8 +171,7 @@ class TestRulesEvaluate:
 
     def test_with_rules_yaml(self, tmp_path):
         report_file = self._write_report(tmp_path)
-        rules_yaml = tmp_path / "rules.yaml"
-        rules_yaml.write_text("rules: []\n", encoding="utf-8")
+        rules_yaml = _playbook(tmp_path)
         runner = CliRunner()
         result = runner.invoke(
             main,
@@ -163,7 +197,25 @@ class TestRulesEvaluate:
             ["rules", "evaluate", str(report_file), "--rules", str(bad_rules)],
         )
         assert result.exit_code != 0
-        assert "Failed to load rules file" in result.output
+        assert "Failed to load playbook" in result.output
+
+    def test_report_off_the_schema_fails(self, tmp_path):
+        report_file = self._write_report(tmp_path, {"results": {}})
+        runner = CliRunner()
+        result = runner.invoke(main, ["rules", "evaluate", str(report_file)])
+        assert result.exit_code != 0
+        assert "Report schema validation failed" in result.output
+
+    def test_rules_off_the_playbook_schema_fail(self, tmp_path):
+        report_file = self._write_report(tmp_path)
+        rules_yaml = _playbook(tmp_path, "  rules: nope\n")
+        runner = CliRunner()
+        result = runner.invoke(
+            main,
+            ["rules", "evaluate", str(report_file), "--rules", str(rules_yaml)],
+        )
+        assert result.exit_code != 0
+        assert "spec.rules" in result.output
 
     def test_fail_flag_exits_nonzero_on_breach(self, tmp_path):
         """--fail exits 1 when a failing rule meets the fail-level threshold.
@@ -181,13 +233,12 @@ class TestRulesEvaluate:
                 },
             },
         )
-        rules_yaml = tmp_path / "rules.yaml"
-        rules_yaml.write_text(
-            "rules:\n"
-            "  - provider: core\n"
-            "    criterion: registry-domain-whitelist\n"
-            "    slug: registry-domain-whitelist\n",
-            encoding="utf-8",
+        rules_yaml = _playbook(
+            tmp_path,
+            "  rules:\n"
+            "    - provider: core\n"
+            "      criterion: registry-domain-whitelist\n"
+            "      slug: registry-domain-whitelist\n",
         )
         runner = CliRunner()
         result = runner.invoke(

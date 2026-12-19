@@ -8,6 +8,7 @@ Sources live in a YAML file given with `--source` (or `REGIS_SOURCES`), never in
 
 ```yaml
 # sources.yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/document/sources.schema.json
 sources:
   security-approval:
     url: "https://graph.microsoft.com/v1.0/sites/<site-id>/lists/<list-id>/items?$expand=fields&$filter=fields/Product eq '${metadata.product}'"
@@ -20,6 +21,7 @@ sources:
     timeout: 30                              # seconds, default 30
 ```
 
+- The file is checked against the published schema [`sources`](../reference/schemas/document/sources.schema.md); the comment on its second line lets an editor check it as you type.
 - `${metadata.<key>}` takes a `--meta` value. In the URL it is URL-encoded, and it cannot appear in the host.
 - Paths are dotted keys, with numbers for list indexes: `fields.Verdict`, `value.0.id`.
 - The token is read from the environment variable named in `auth.env`. It is never written to the report. Give regis a read-only token scoped to the one list.
