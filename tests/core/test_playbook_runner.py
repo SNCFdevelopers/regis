@@ -10,6 +10,7 @@ import responses
 
 from regis.core.application.playbook_runner import (
     SCHEMAS_BASE_URI,
+    load_playbooks,
     run_playbooks,
     validate_report,
 )
@@ -79,9 +80,25 @@ def test_run_playbooks_refuses_plain_http_before_any_request():
 
 
 @responses.activate
-def test_run_playbooks_download_failure_is_a_playbook_error():
-    """A 404 on a remote playbook is a user-facing error, not a traceback."""
-    url = "https://example.com/missing.yaml"
-    responses.add(responses.GET, url, status=404)
-    with pytest.raises(PlaybookError, match="Failed to download playbook from"):
-        run_playbooks((url,), _envelope())
+def test_run_playbooks_refuses_a_url():
+    """An https:// playbook is refused: it brings no integrity nor publisher."""
+    with pytest.raises(PlaybookError, match="regis playbook push"):
+        run_playbooks(("https://example.com/playbook.yaml",), _envelope())
+    assert not responses.calls
+
+
+def test_load_playbooks_attaches_the_source_of_a_pulled_playbook(tmp_path):
+    """A playbook pulled from a registry carries where it came from to its result."""
+    import shutil
+    from importlib import resources
+
+    bundle = tmp_path / "sha256-abc"
+    shutil.copytree(str(resources.files("regis") / "playbooks" / "default"), bundle)
+    source = {
+        "uri": "oci://r.example/p:1",
+        "digest": "sha256:" + "a" * 64,
+        "signer": {"key": "sha256:" + "b" * 64},
+    }
+    loaded = load_playbooks((str(bundle),), {str(bundle): source})
+    report = run_playbooks((str(bundle),), _envelope(), preloaded=loaded)
+    assert report["playbook"]["source"] == source

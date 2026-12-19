@@ -22,7 +22,11 @@ from regis.core.application.playbook_runner import (
     load_playbooks as _load_playbooks,
 )
 from regis.core.domain.analyzers.base import BaseAnalyzer
-from regis.core.domain.errors import AnalyzerError, PlaybookError
+from regis.core.domain.errors import (
+    AnalyzerError,
+    PlaybookError,
+    UntrustedPlaybookError,
+)
 from regis.core.domain.producers import parse_duration
 from regis.core.domain.rules.breach import breached_slugs
 from regis.core.model.image_reference import ImageReference
@@ -150,6 +154,66 @@ def _parse_meta(meta: tuple[str, ...]) -> dict[str, Any]:
 # openspec/changes/metadata-validation-enforcement/design.md § Regulation analysis.
 EXIT_METADATA_INVALID = 3
 
+#: Exit code for a playbook pulled from a registry that no trusted playbook signer
+#: signed: the rule that would judge the image cannot be trusted, so nothing is judged.
+EXIT_PLAYBOOK_UNTRUSTED = 4
+
+_ALLOW_UNSIGNED_HELP = (
+    "Load an oci:// playbook that no trusted playbook signer signed. For "
+    "development only: the report says it was used."
+)
+
+
+def _prepare_playbooks(
+    playbook_paths: tuple[str, ...],
+    *,
+    allow_unsigned: bool,
+    quiet: bool,
+) -> tuple[tuple[str, ...], dict[str, dict[str, Any]]]:
+    """Pull the oci:// playbooks, then load every playbook once.
+
+    Return the local paths the playbooks were loaded from, in the given order (an
+    oci:// reference becomes its cached bundle directory), and the loaded
+    playbooks by local path. A playbook pulled from a registry carries its
+    ``source``. Exit 4 when a registry playbook is not signed by a trusted signer.
+    """
+    from regis.adapters.driven.playbook.oci import is_oci
+    from regis.adapters.driving.cli.composition import build_playbook_store
+
+    local: list[str] = []
+    sources: dict[str, dict[str, Any]] = {}
+    store = None
+    for path in playbook_paths:
+        if not is_oci(path):
+            local.append(path)
+            continue
+        store = store or build_playbook_store()
+        _info(f"  Pulling playbook: {path}...", quiet=quiet)
+        try:
+            fetched = store.fetch(path, allow_unsigned=allow_unsigned)
+        except UntrustedPlaybookError as exc:
+            click.echo(f"Error: {exc}", err=True)
+            sys.exit(EXIT_PLAYBOOK_UNTRUSTED)
+        except PlaybookError as exc:
+            raise click.ClickException(str(exc)) from exc
+        signer = fetched.source["signer"]
+        if signer is None:
+            _info(
+                f"  Warning: {path} ({fetched.source['digest']}) is not signed by a "
+                f"trusted playbook signer; loaded because of --allow-unsigned-playbook.",
+                quiet=quiet,
+            )
+        else:
+            who = signer.get("key") or signer.get("identity")
+            _info(f"    {fetched.source['digest']}, signed by {who}", quiet=quiet)
+        local.append(str(fetched.path))
+        sources[str(fetched.path)] = fetched.source
+    paths = tuple(local)
+    try:
+        return paths, _load_playbooks(paths, sources)
+    except PlaybookError as exc:
+        raise click.ClickException(str(exc)) from exc
+
 
 def _resolve_meta_schemas(
     playbook_paths: tuple[str, ...],
@@ -161,7 +225,7 @@ def _resolve_meta_schemas(
     """Collect the metadata schemas in force, bundle schemas first.
 
     Warns when metadata was supplied but no schema can be loaded — a playbook passed
-    as a file or a URL cannot carry a ``meta.schema.json``, which would otherwise
+    as a file cannot carry a ``meta.schema.json``, which would otherwise
     disable a declared requirement without a word.
     """
     from regis.core.domain.playbook.loader import bundle_meta_schema_path, is_bundle
@@ -463,7 +527,20 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     multiple=True,
     envvar="REGIS_PLAYBOOK",
     show_envvar=True,
-    help="Path or https:// URL to custom playbook YAML/JSON file(s). Can be repeated. Default: built-in playbook.",
+    help=(
+        "Playbook to evaluate: a local YAML/JSON file or bundle directory, or a "
+        "signed oci://<registry>/<repository>:<tag> (or @sha256:<digest>) artifact. "
+        "Can be repeated. Default: built-in playbook."
+    ),
+)
+@click.option(
+    "--allow-unsigned-playbook",
+    "allow_unsigned_playbook",
+    is_flag=True,
+    default=False,
+    envvar="REGIS_ALLOW_UNSIGNED_PLAYBOOK",
+    show_envvar=True,
+    help=_ALLOW_UNSIGNED_HELP,
 )
 @click.option(
     "-o",
@@ -671,6 +748,7 @@ def analyze(
     sarif: bool = False,
     merge_meta: bool = False,
     allow_remote_templates: bool = False,
+    allow_unsigned_playbook: bool = False,
 ) -> None:
     """Analyze a Docker image and evaluate playbooks.
 
@@ -685,6 +763,12 @@ def analyze(
         raise click.UsageError("--rerun requires --report")
     if report_dir and not rerun:
         raise click.UsageError("--report requires --rerun")
+
+    # Pulled, verified and loaded once: the copy that selects the analyzers is the
+    # copy that judges, and an oci:// reference becomes its local bundle.
+    playbook_paths, playbooks = _prepare_playbooks(
+        playbook_paths, allow_unsigned=allow_unsigned_playbook, quiet=quiet
+    )
 
     # --rerun: patch an existing report and replay playbook evaluation
     if rerun and report_dir:
@@ -797,6 +881,7 @@ def analyze(
             output_template="report.{format}",
             formats=formats,
             playbook_paths=playbook_paths,
+            playbooks=playbooks,
             show_rules=evaluate,
             pretty=pretty,
             allow_remote_templates=allow_remote_templates,
@@ -849,11 +934,6 @@ def analyze(
     dir_tmpl = output_dir_template or "reports/{registry}/{repository}/{digest}"
     file_tmpl = output_template or "report.{format}"
 
-    # Loaded once: the copy that selects the analyzers is the copy that judges.
-    try:
-        playbooks = _load_playbooks(playbook_paths)
-    except PlaybookError as exc:
-        raise click.ClickException(str(exc)) from exc
     selected = _select_analyzers(analyzer_names, skip_analyzers, playbooks, quiet=quiet)
     # The cache is keyed by digest alone. A report cached under another playbook, or
     # with fewer analyzers, may lack what the playbooks about to judge it read. It
@@ -1025,7 +1105,19 @@ def analyze(
     "--playbook",
     "playbook_paths",
     multiple=True,
-    help="Path or https:// URL to custom playbook YAML/JSON file(s).",
+    help=(
+        "Playbook to evaluate: a local YAML/JSON file or bundle directory, or a "
+        "signed oci:// artifact. Can be repeated."
+    ),
+)
+@click.option(
+    "--allow-unsigned-playbook",
+    "allow_unsigned_playbook",
+    is_flag=True,
+    default=False,
+    envvar="REGIS_ALLOW_UNSIGNED_PLAYBOOK",
+    show_envvar=True,
+    help=_ALLOW_UNSIGNED_HELP,
 )
 @click.option(
     "-o",
@@ -1111,6 +1203,7 @@ def evaluate_cmd(
     sarif: bool = False,
     allow_remote_templates: bool = False,
     max_age: str = "24h",
+    allow_unsigned_playbook: bool = False,
 ) -> None:
     """Evaluate playbooks against an existing analysis report (dry-run).
 
@@ -1145,6 +1238,9 @@ def evaluate_cmd(
     if sections != "all" and not html_single:
         click.echo("  Warning: --sections has no effect without --html.", err=True)
 
+    playbook_paths, playbooks = _prepare_playbooks(
+        playbook_paths, allow_unsigned=allow_unsigned_playbook, quiet=False
+    )
     try:
         build_evaluate(
             output_dir_template=output_dir_template or "reports/dry-run/{timestamp}",
@@ -1157,6 +1253,7 @@ def evaluate_cmd(
             analysis_report,
             formats=formats,
             playbook_paths=playbook_paths,
+            playbooks=playbooks,
             on_playbook_progress=_echo_progress,
             max_age=max_age_delta,
             on_warning=lambda message: click.echo(f"  Warning: {message}", err=True),

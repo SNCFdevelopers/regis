@@ -13,6 +13,7 @@ from typing import cast
 import click
 
 from regis.adapters.driven.http.document_fetcher import RequestsDocumentFetcher
+from regis.adapters.driven.playbook.oci import OciPlaybookStore
 from regis.adapters.driven.registry.auth import resolve_credentials
 from regis.adapters.driven.registry.caching_image_inspector import (
     CachingImageInspector,
@@ -144,3 +145,8 @@ def build_evaluate(
         output_dir_template=output_dir_template, allow_remote=allow_remote_templates
     )
     return Evaluate(sink=sink, presentation=presentation)
+
+
+def build_playbook_store() -> OciPlaybookStore:
+    """Wire the store that pulls signed playbooks from a registry and pushes them."""
+    return OciPlaybookStore()

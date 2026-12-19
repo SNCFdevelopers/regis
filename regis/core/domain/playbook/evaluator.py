@@ -99,6 +99,8 @@ def evaluate(
         "slug": playbook.get("slug"),
         "ruleset_hash": rules_results["ruleset_hash"],
     }
+    if playbook.get("source"):
+        result["source"] = playbook["source"]
 
     # Build the full context that includes the evaluation result itself (for badges
     # and links that reference playbook-level scores).

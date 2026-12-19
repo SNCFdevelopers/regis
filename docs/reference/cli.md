@@ -26,7 +26,8 @@ _Selection options:_
 
 - `-a, --analyzer NAME`: Run only the specified analyzer(s). Repeatable. Default: the analyzers the `--playbook` files read (see [Playbook customisation](../usage/custom-playbook.md#only-the-analyzers-your-playbook-reads-are-run)), or all without `--playbook`.
 - `--skip NAME`: Exclude the specified analyzer(s) from the run. Repeatable. Run `regis list` to see available names.
-- `-p, --playbook PATH`: Path or https:// URL to custom playbook YAML/JSON file(s). Repeatable. Falls back to the built-in default playbook when omitted.
+- `-p, --playbook PATH`: Local playbook YAML/JSON file or bundle directory, or a signed `oci://<registry>/<repository>:<tag>` (or `@sha256:<digest>`) artifact. Repeatable. Falls back to the built-in default playbook when omitted. See [Playbooks from a registry](../usage/playbooks-from-a-registry.md).
+- `--allow-unsigned-playbook`: Load an `oci://` playbook that no trusted playbook signer signed (development only; the report says so). Without it, such a playbook exits `4`.
 - `--auth REGISTRY=USER:PASS`: Provide registry credentials. Repeatable.
 - `--platform PLATFORM`: Target platform for multi-arch images (e.g. `linux/amd64`).
 
@@ -99,6 +100,7 @@ _Exit codes:_
 | `1`  | Rules breached with `--fail`, or regis could not complete the run (unreadable playbook or metadata schema, no analyzer succeeded).              |
 | `2`  | Usage error (unknown option, missing argument, a `--meta-schema` path that does not exist).                                                     |
 | `3`  | **Malformed call**: the `--meta` values violate a schema the caller opted into. Independent of `--fail`; the report is written before the exit. |
+| `4`  | **Untrusted playbook**: an `oci://` playbook is not signed by a trusted playbook signer. Nothing is analyzed or written. `evaluate` exits `4` too. |
 
 Code `3` separates "the call was wrong" from "the image was refused" (`1`), so an
 orchestrator can react to each without parsing the report. It is raised only when a schema
@@ -130,7 +132,8 @@ regis evaluate [OPTIONS] INPUT_PATH
 
 _Options:_
 
-- `-p, --playbook PATH`: Path or https:// URL to custom playbook YAML/JSON file(s).
+- `-p, --playbook PATH`: Local playbook file or bundle directory, or a signed `oci://` artifact. Repeatable.
+- `--allow-unsigned-playbook`: As for `analyze`.
 - `--html`: Generate a self-contained single-file `report.html`.
 - `--sarif`: Also emit a SARIF report of playbook verdicts (`report.sarif`).
 - `--max-age DURATION`: Warn about each replayed result that depends on the date, or on a database, older than this (default: `24h`; units `s`, `m`, `h`, `d`). A date-dependent result ages from the analysis date, a `cve` result from the build date of its vulnerability database. The replay goes on and the exit code is unchanged. See [Result producers](../upgrade/result-producers.md).
@@ -207,6 +210,14 @@ $ regis playbook validate my-playbook.yaml
 $ regis playbook validate broken-playbook.yaml
   ✗ broken-playbook.yaml is invalid:
     - rules.2.level: 'high' is not one of ['info', 'warning', 'critical']
+```
+
+### `playbook push`
+
+Validate a bundle directory and push it to a registry as a playbook artifact. It prints the pushed reference, pinned by digest, on stdout, and its progress on stderr. It does not sign: sign that digest with cosign. See [Publish a playbook](../usage/publish-a-playbook.md).
+
+```bash
+regis playbook push <DIRECTORY> oci://<registry>/<repository>:<tag>
 ```
 
 <a id="bootstrap"></a>

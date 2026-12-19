@@ -223,3 +223,19 @@ def test_run_regctl_copy_omits_platform_when_none(monkeypatch):
         "ocidir:///tmp/l:regis",
     ]
     assert captured["timeout"] == 300
+
+
+@patch("regis.adapters.driven.tools.regctl.subprocess.run")
+def test_run_regctl_bytes_keeps_stdout_as_served(mock_run):
+    mock_run.return_value = MagicMock(stdout=b"\x00\xff")
+    assert mod.run_regctl_bytes(_client(), ["blob", "get", "r", "d"]) == b"\x00\xff"
+    assert mock_run.call_args.kwargs["text"] is False
+
+
+@patch("regis.adapters.driven.tools.regctl.subprocess.run")
+def test_run_regctl_bytes_decodes_stderr_on_failure(mock_run):
+    mock_run.side_effect = subprocess.CalledProcessError(
+        1, ["regctl"], stderr=b"denied"
+    )
+    with pytest.raises(RegistryError, match="regctl failed: denied"):
+        mod.run_regctl_bytes(_client(), ["blob", "get", "r", "d"])

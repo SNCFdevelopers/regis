@@ -1,10 +1,10 @@
 """Playbook loading utilities.
 
-Supports loading playbook definitions from:
-- Local YAML or JSON files
-- Local bundle directories (containing playbook.yaml)
-- Remote HTTPS URLs (plain HTTP is refused: a playbook decides the verdict and
-  its templates are rendered by regis, so it must not be swappable in transit)
+Loads playbook definitions from local YAML or JSON files and local bundle
+directories (containing playbook.yaml). A playbook published to a registry
+(``oci://``) is pulled and its signature verified by a driven adapter, which
+hands its bundle to this loader as a local directory. No other URL is read:
+an ``https://`` URL brings neither integrity nor a publisher identity.
 
 Every playbook must declare ``apiVersion`` and ``kind: Playbook`` at the top level.
 The loader dispatches to the matching JSON Schema via the schema registry
@@ -30,7 +30,7 @@ class PlaybookVersionError(ValueError):
 
 
 def load_playbook(path: str | Path) -> dict[str, Any]:
-    """Load and validate a playbook from a file, bundle dir, or URL."""
+    """Load and validate a playbook from a local file or bundle directory."""
     raw = _read_raw(path)
     api_version = _extract_api_version(raw, path)
     schema = _get_schema_or_raise(api_version, path)
@@ -63,42 +63,19 @@ def normalize_playbook(raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def remote_url(path: str | Path) -> str | None:
-    """Return *path* when it is an HTTPS URL, ``None`` for a local path.
-
-    Raises:
-        PlaybookError: for a plain ``http://`` URL. Whoever controls the
-            transport would control the verdict and the templates regis renders.
-    """
-    if not isinstance(path, str) or not path.startswith(("http://", "https://")):
-        return None
-    if path.startswith("http://"):
-        raise PlaybookError(
-            f"refusing to load playbook '{path}' over plain HTTP: a playbook "
-            f"decides the verdict, so serve it over https:// or use a local path."
-        )
-    return path
-
-
 def _read_raw(path: str | Path) -> dict[str, Any]:
-    if (url := remote_url(path)) is not None:
-        import requests
-
-        try:
-            response = requests.get(url, timeout=30)
-            response.raise_for_status()
-            text = response.text
-            if url.lower().endswith(".json"):
-                return json.loads(text)
-            return yaml.safe_load(text)
-        except Exception as exc:
-            raise PlaybookError(
-                f"Failed to download playbook from {path}: {exc}"
-            ) from exc
-
+    if isinstance(path, str) and "://" in path:
+        raise PlaybookError(
+            f"cannot load playbook '{path}': load it from a local path, or publish "
+            f"it with `regis playbook push` and pass its oci:// reference."
+        )
     path = Path(path)
     if path.is_dir():
+        # A bundle holds playbook.yaml, or playbook.json when it has no YAML.
+        json_path = path / "playbook.json"
         path = path / "playbook.yaml"
+        if not path.exists() and json_path.exists():
+            path = json_path
     text = path.read_text(encoding="utf-8")
     if path.suffix in (".yaml", ".yml"):
         return yaml.safe_load(text)

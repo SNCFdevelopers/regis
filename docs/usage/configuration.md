@@ -26,7 +26,9 @@ The most frequently repeated `regis analyze` flags can be set via the environmen
 
 | Variable               | Equivalent flag                                                                                                              |
 | :--------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| `REGIS_PLAYBOOK`       | `-p, --playbook` — path or https:// URL to a custom playbook.                                                                         |
+| `REGIS_PLAYBOOK`       | `-p, --playbook` — path or signed `oci://` reference to a custom playbook. See [Playbooks from a registry](./playbooks-from-a-registry.md). |
+| `REGIS_ALLOW_UNSIGNED_PLAYBOOK` | `--allow-unsigned-playbook` — load an `oci://` playbook no trusted signer signed (development only). |
+| `REGIS_PLAYBOOK_ISSUER`, `REGIS_PLAYBOOK_IDENTITY`, `REGIS_PLAYBOOK_IDENTITY_REGEXP`, `REGIS_PLAYBOOK_PUBLIC_KEYS` | Who may sign a playbook, apart from image signers. See [Playbooks from a registry](./playbooks-from-a-registry.md#trust). |
 | `REGIS_PLATFORM`       | `--platform` — target platform for multi-arch images (e.g. `linux/amd64`).                                                   |
 | `REGIS_OUTPUT`         | `-o, --output` — output filename template.                                                                                   |
 | `REGIS_OUTPUT_DIR`     | `-D, --output-dir` — base directory template for output files.                                                               |

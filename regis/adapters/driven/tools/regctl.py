@@ -15,7 +15,7 @@ import shutil
 import subprocess  # nosec B404
 import tempfile
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from regis.core.domain.errors import RegistryError, ToolError
 from regis.adapters.driven.tools.resolver import ensure_tool
@@ -95,6 +95,24 @@ def run_regctl(
         RegistryError: if regctl is not installed, the call times out, or exits
             non-zero.
     """
+    return _invoke(client, args, timeout, text=True)
+
+
+def run_regctl_bytes(
+    client: _RegistryCredentials,
+    args: list[str],
+    timeout: int = DEFAULT_TIMEOUT,
+) -> bytes:
+    """Run regctl like :func:`run_regctl`, returning stdout as bytes.
+
+    For output that must be hashed as served: a raw manifest, a blob.
+    """
+    return _invoke(client, args, timeout, text=False)
+
+
+def _invoke(
+    client: _RegistryCredentials, args: list[str], timeout: int, *, text: bool
+) -> Any:
     try:
         regctl_bin = ensure_tool("regctl")
     except ToolError as exc:
@@ -113,7 +131,7 @@ def run_regctl(
         result = subprocess.run(  # nosec B603
             cmd,
             capture_output=True,
-            text=True,
+            text=text,
             check=True,
             timeout=timeout,
             env=env,
@@ -128,7 +146,10 @@ def run_regctl(
     except subprocess.CalledProcessError as exc:
         # ``from None``: CalledProcessError.__str__ embeds the full argv, which
         # must never surface in a chained traceback.
-        raise RegistryError(f"regctl failed: {exc.stderr}") from None
+        stderr = exc.stderr
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode("utf-8", errors="replace")
+        raise RegistryError(f"regctl failed: {stderr}") from None
     finally:
         if docker_config_dir is not None:
             shutil.rmtree(docker_config_dir, ignore_errors=True)

@@ -91,7 +91,7 @@ jobs:
 | ----------------- | -------- | ----------------------- | ------------------------------------------------------------------------------- |
 | `image-url`       | Yes      | —                       | Container image URL to analyze.                                                 |
 | `auth`            | No       | —                       | Registry credentials as `registry=user:pass`.                                   |
-| `playbook`        | No       | —                       | https:// URL or path to a custom playbook YAML file.                            |
+| `playbook`        | No       | —                       | Path or signed `oci://` reference to a custom playbook.                         |
 | `report-url`      | No       | —                       | URL to a hosted report (used as a link in the PR comment).                      |
 | `github-token`    | No       | `${{ github.token }}`   | Token used to post PR comments (`pull-requests: write` required).               |
 | `pr-url`          | No       | —                       | PR URL to post results on. Defaults to the current PR on `pull_request` events. |

@@ -29,3 +29,7 @@ class ReportError(RegisError):
 
 class PlaybookError(RegisError):
     """Raised when a playbook cannot be loaded, validated, or evaluated."""
+
+
+class UntrustedPlaybookError(PlaybookError):
+    """Raised when a playbook from a registry carries no signature from a trusted signer."""
