@@ -63,6 +63,46 @@ rules:
 
 `cve-known-exploited` is the same count with the filter `v.KnownExploited`.
 
+## OpenVEX statements
+
+A team that knows a vulnerability does not affect its image says so in an
+[OpenVEX](https://github.com/openvex/spec) document. regis takes two sources, both the operator's
+word (ADR local/0023):
+
+| `VexSource` | Where from |
+| :--- | :--- |
+| `file` | `regis analyze --vex FILE` (repeatable, `REGIS_VEX`). A file that is not OpenVEX stops the run. |
+| `attestation` | An attestation of predicate type `https://openvex.dev/ns` (`cosign attest --type openvex`) on the analyzed digest, verified for the declarations signers (`REGIS_DECLARATIONS_*`). One that no trusted signer verified is not used: `vex.gaps` says why. |
+
+A statement applies to a finding when it names the finding's identifier (or one of grype's related
+identifiers, the CVE of a GHSA advisory) and a product that is this image: `pkg:oci/<name>`, with
+`repository_url` and a digest version checked when given. Its subcomponents, compared with each
+finding's `Purl`, narrow it to some packages. A package as the product covers every image that ships
+it. When several statements apply, the latest wins.
+
+- `not_affected` and `fixed` set the finding aside: it moves to `results.cve.suppressed`, with
+  `VexStatus`, `VexJustification`, `VexSource`, `VexDocument`, `VexAuthor` and `VexTimestamp`. The
+  counts and `vulnerabilities` leave it out. The reports list it under **Set aside by OpenVEX**.
+- `affected` and `under_investigation` keep the finding and annotate it.
+- `vex.documents` lists each document applied with its digest, so a cached result tells apart a
+  run with other statements.
+
+The `vex-suppressed` criterion judges what was set aside, with a CEL predicate `where`:
+
+```yaml
+rules:
+  # Only a signed attestation may set a finding aside.
+  - provider: cve
+    criterion: vex-suppressed
+    slug: vex-attested-only
+    options: { where: 'v.VexSource != "attestation"' }
+  # A statement older than six months must be renewed.
+  - provider: cve
+    criterion: vex-suppressed
+    slug: vex-recent
+    options: { where: 'days_until(v.VexTimestamp) < -180' }
+```
+
 ## Default Rules
 
 The following rule templates are provided by default:

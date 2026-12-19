@@ -288,6 +288,17 @@
       <p><strong>Without a CVE identifier ({{ cve_signals.without_cve_id | length }}), never in CISA KEV:</strong>
         {% for i in cve_signals.without_cve_id %}<span class="mono">{{ i }}</span>{{ ', ' if not loop.last }}{% endfor %}</p>
       {% endif %}
+      {% if cve_signals.set_aside %}
+      <h3>Set aside by OpenVEX</h3>
+      <table>
+        <thead><tr><th>Vulnerability</th><th>Package</th><th>Status</th><th>Reason</th><th>Source</th></tr></thead>
+        <tbody>
+          {% for v in cve_signals.set_aside %}
+          <tr><td class="mono">{{ v.id }}</td><td>{{ v.package }}</td><td class="mono">{{ v.status }}</td><td>{{ v.reason or '—' }}</td><td>{{ v.source }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
     </section>
     {% endif %}
 

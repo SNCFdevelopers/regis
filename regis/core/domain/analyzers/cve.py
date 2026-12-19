@@ -4,12 +4,21 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
+from collections.abc import Mapping
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.context import AnalysisContext
 from regis.core.domain.cve_signals import without_cve_id
+from regis.core.domain.vex import (
+    SUPPRESSING,
+    Image,
+    attested_documents,
+    decide,
+    parse_purl,
+    statements_of,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +91,28 @@ class CveAnalyzer(BaseAnalyzer):
                 },
             },
             {
+                "slug": "vex-suppressed",
+                "description": (
+                    "Max allowed findings set aside by an OpenVEX statement that match "
+                    "a CEL predicate on one of them, `v`. For example, refuse a "
+                    'statement given as a file: `v.VexSource != "attestation"`, or '
+                    "one older than six months: "
+                    "`days_until(v.VexTimestamp) < -180`."
+                ),
+                "level": "warning",
+                "tags": ["security"],
+                "params": {"max_count": 0},
+                "expression_params": ["where"],
+                "condition": (
+                    "results.cve.suppressed.filter(v, ${criterion.params.where})"
+                    ".size() <= criterion.params.max_count"
+                ),
+                "messages": {
+                    "pass": "No more than ${criterion.params.max_count} findings set aside by VEX match ${criterion.params.where}.",  # nosec B105
+                    "fail": "More than ${criterion.params.max_count} findings set aside by VEX match ${criterion.params.where}.",
+                },
+            },
+            {
                 "slug": "cve-known-exploited",
                 "description": (
                     "Max allowed vulnerabilities listed in the CISA Known Exploited "
@@ -142,9 +173,22 @@ class CveAnalyzer(BaseAnalyzer):
             out["Risk"] = vuln["risk"]
         return out
 
+    @classmethod
+    def inputs_of(
+        cls, report: dict[str, Any], declared: Mapping[str, Any]
+    ) -> Mapping[str, Any] | None:
+        """The OpenVEX documents the result applied, when there were any."""
+        documents = (report.get("vex") or {}).get("documents")
+        return {"vex": documents} if documents else None
+
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]:
         """Run grype analysis and return a report dict."""
         data = ctx.tools.scan_vulnerabilities(ctx.image)
+        attested = attested_documents(ctx.image, ctx.inspector, ctx.tools)
+        documents = [*ctx.vex_documents, *attested.documents]
+        statements = [s for d in documents for s in statements_of(d)]
+        image = Image(ctx.image.registry, ctx.image.repository, attested.digest)
+        suppressed: list[dict[str, Any]] = []
         repository = ctx.image.repository
         tag = ctx.image.tag
 
@@ -157,11 +201,7 @@ class CveAnalyzer(BaseAnalyzer):
             vuln = match.get("vulnerability", {})
             artifact = match.get("artifact", {})
             severity = vuln.get("severity", "Unknown")
-            counts[_SEVERITY_FIELD.get(severity, "unknown_count")] += 1
-
             fix = vuln.get("fix", {})
-            if fix.get("state") == "fixed":
-                fixed_count += 1
             fixed_versions = fix.get("versions") or []
 
             entry: dict[str, Any] = {
@@ -177,6 +217,30 @@ class CveAnalyzer(BaseAnalyzer):
                 "Description": vuln.get("description", ""),
             }
             entry.update(self._exploitation(vuln))
+            purl = artifact.get("purl")
+            if purl:
+                entry["Purl"] = purl
+            if statements:
+                related = [
+                    r.get("id", "")
+                    for r in match.get("relatedVulnerabilities") or []
+                    if isinstance(r, dict)
+                ]
+                statement = decide(
+                    statements,
+                    image,
+                    [entry["VulnerabilityID"], *related],
+                    parse_purl(purl),
+                )
+                if statement:
+                    entry.update(statement.fields())
+                    if statement.status in SUPPRESSING:
+                        # Set aside, not dropped: the report says on whose word.
+                        suppressed.append(entry)
+                        continue
+            counts[_SEVERITY_FIELD.get(severity, "unknown_count")] += 1
+            if entry["Fixed"]:
+                fixed_count += 1
             advisory_ids.add(entry["VulnerabilityID"])
             vulnerabilities.append(entry)
 
@@ -197,5 +261,20 @@ class CveAnalyzer(BaseAnalyzer):
             ),
             # One flat list, so a CEL rule filters it in one pass (#906).
             "vulnerabilities": sorted(vulnerabilities, key=lambda v: v["PkgType"]),
+            "suppressed": sorted(suppressed, key=lambda v: v["PkgType"]),
+            "suppressed_count": len(suppressed),
+            **self._vex_block(documents, attested.gaps),
             "source": self._source_from_descriptor(data.get("descriptor", {})),
+        }
+
+    @staticmethod
+    def _vex_block(documents: list[Any], gaps: tuple[str, ...]) -> dict[str, Any]:
+        """The OpenVEX documents applied and why some could not be: absent when none."""
+        if not documents and not gaps:
+            return {}
+        return {
+            "vex": {
+                "documents": [d.describe() for d in documents],
+                "gaps": list(gaps),
+            }
         }

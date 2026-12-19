@@ -17,24 +17,57 @@
     "negligible_count",
     "unknown_count",
     "fixed_count",
-    "vulnerabilities"
+    "vulnerabilities",
+    "suppressed",
+    "suppressed_count"
   ],
   "properties": {
-    "analyzer": { "type": "string", "const": "cve" },
-    "repository": { "type": "string" },
-    "tag": { "type": "string" },
+    "analyzer": {
+      "type": "string",
+      "const": "cve"
+    },
+    "repository": {
+      "type": "string"
+    },
+    "tag": {
+      "type": "string"
+    },
     "scanner_version": {
       "type": "string",
       "description": "Version of the grype CLI used."
     },
-    "vulnerability_count": { "type": "integer", "minimum": 0 },
-    "critical_count": { "type": "integer", "minimum": 0 },
-    "high_count": { "type": "integer", "minimum": 0 },
-    "medium_count": { "type": "integer", "minimum": 0 },
-    "low_count": { "type": "integer", "minimum": 0 },
-    "negligible_count": { "type": "integer", "minimum": 0 },
-    "unknown_count": { "type": "integer", "minimum": 0 },
-    "fixed_count": { "type": "integer", "minimum": 0 },
+    "vulnerability_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "critical_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "high_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "medium_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "low_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "negligible_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unknown_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "fixed_count": {
+      "type": "integer",
+      "minimum": 0
+    },
     "without_cve_id_count": {
       "type": "integer",
       "minimum": 0,
@@ -44,53 +77,63 @@
       "type": "array",
       "description": "One entry per match: a vulnerability on one package. A CEL rule filters them: results.cve.vulnerabilities.filter(v, v.KnownExploited).size() == 0.",
       "items": {
-        "type": "object",
-        "required": [
-          "VulnerabilityID",
-          "PkgName",
-          "PkgType",
-          "InstalledVersion",
-          "Severity"
-        ],
-        "properties": {
-          "VulnerabilityID": { "type": "string" },
-          "PkgName": { "type": "string" },
-          "PkgType": {
-            "type": "string",
-            "description": "Package type, as grype reports it (apk, deb, go-module, python, …), or unknown."
-          },
-          "InstalledVersion": { "type": "string" },
-          "FixedVersion": { "type": "string" },
-          "Severity": { "type": "string" },
-          "Fixed": {
-            "type": "boolean",
-            "description": "True when the scanner reports a fix for this vulnerability."
-          },
-          "FixState": {
-            "type": "string",
-            "description": "The scanner's fix state: fixed, not-fixed, wont-fix or unknown."
-          },
-          "KnownExploited": {
-            "type": "boolean",
-            "description": "True when the vulnerability is in the CISA Known Exploited Vulnerabilities catalog."
-          },
-          "KEVDateAdded": {
-            "type": "string",
-            "description": "The date it was added to CISA KEV."
-          },
-          "EPSS": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1,
-            "description": "EPSS probability of exploitation in the next 30 days. Absent without a CVE identifier."
-          },
-          "EPSSPercentile": { "type": "number", "minimum": 0, "maximum": 1 },
-          "Risk": {
-            "type": "number",
-            "description": "The scanner's risk score, which combines severity, EPSS and KEV."
-          },
-          "Title": { "type": "string" },
-          "Description": { "type": "string" }
+        "$ref": "#/$defs/vulnerability"
+      }
+    },
+    "suppressed": {
+      "type": "array",
+      "description": "Findings an OpenVEX statement sets aside (not_affected or fixed). Not counted in vulnerability_count and the severity counts. Same fields as vulnerabilities, with VexStatus and VexSource.",
+      "items": {
+        "$ref": "#/$defs/vulnerability"
+      }
+    },
+    "suppressed_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "vex": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The OpenVEX documents applied, and why some could not be read. Absent when there was none.",
+      "required": [
+        "documents",
+        "gaps"
+      ],
+      "properties": {
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "origin",
+              "digest"
+            ],
+            "properties": {
+              "source": {
+                "enum": [
+                  "file",
+                  "attestation"
+                ]
+              },
+              "origin": {
+                "type": "string"
+              },
+              "digest": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -98,12 +141,136 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "fetched_at": { "type": "string", "format": "date-time" },
-        "built_at": { "type": "string", "format": "date-time" },
-        "version": { "type": "string" },
-        "checksum": { "type": "string" }
+        "fetched_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "built_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "version": {
+          "type": "string"
+        },
+        "checksum": {
+          "type": "string"
+        }
       }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "vulnerability": {
+      "type": "object",
+      "required": [
+        "VulnerabilityID",
+        "PkgName",
+        "PkgType",
+        "InstalledVersion",
+        "Severity"
+      ],
+      "properties": {
+        "VulnerabilityID": {
+          "type": "string"
+        },
+        "PkgName": {
+          "type": "string"
+        },
+        "PkgType": {
+          "type": "string",
+          "description": "Package type, as grype reports it (apk, deb, go-module, python, …), or unknown."
+        },
+        "Purl": {
+          "type": "string",
+          "description": "Package URL of the package, as grype reports it. An OpenVEX subcomponent names a package this way."
+        },
+        "InstalledVersion": {
+          "type": "string"
+        },
+        "FixedVersion": {
+          "type": "string"
+        },
+        "Severity": {
+          "type": "string"
+        },
+        "Fixed": {
+          "type": "boolean",
+          "description": "True when the scanner reports a fix for this vulnerability."
+        },
+        "FixState": {
+          "type": "string",
+          "description": "The scanner's fix state: fixed, not-fixed, wont-fix or unknown."
+        },
+        "KnownExploited": {
+          "type": "boolean",
+          "description": "True when the vulnerability is in the CISA Known Exploited Vulnerabilities catalog."
+        },
+        "KEVDateAdded": {
+          "type": "string",
+          "description": "The date it was added to CISA KEV."
+        },
+        "EPSS": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "EPSS probability of exploitation in the next 30 days. Absent without a CVE identifier."
+        },
+        "EPSSPercentile": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "Risk": {
+          "type": "number",
+          "description": "The scanner's risk score, which combines severity, EPSS and KEV."
+        },
+        "Title": {
+          "type": "string"
+        },
+        "Description": {
+          "type": "string"
+        },
+        "VexStatus": {
+          "enum": [
+            "not_affected",
+            "affected",
+            "fixed",
+            "under_investigation"
+          ],
+          "description": "Status of the OpenVEX statement that decides this finding. not_affected and fixed set it aside, in suppressed."
+        },
+        "VexJustification": {
+          "type": "string",
+          "description": "The statement's justification (not_affected), from OpenVEX's list."
+        },
+        "VexImpact": {
+          "type": "string",
+          "description": "The statement's impact_statement."
+        },
+        "VexAction": {
+          "type": "string",
+          "description": "The statement's action_statement (affected)."
+        },
+        "VexTimestamp": {
+          "type": "string",
+          "description": "When the statement was made or last updated, else its document's timestamp."
+        },
+        "VexAuthor": {
+          "type": "string",
+          "description": "The author of the statement's document."
+        },
+        "VexSource": {
+          "enum": [
+            "file",
+            "attestation"
+          ],
+          "description": "file: given with regis analyze --vex. attestation: attached to the digest and verified for a trusted signer."
+        },
+        "VexDocument": {
+          "type": "string",
+          "description": "The document's @id, else its path or the attested digest."
+        }
+      }
+    }
+  }
 }
