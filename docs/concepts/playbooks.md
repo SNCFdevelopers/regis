@@ -358,6 +358,8 @@ right to read the copy. The project analyzers judge the upstream project instead
   upstream on another registry;
 - `freshness` compares the analyzed tag with the upstream `latest`;
 - `versioning` classifies the tags the upstream lists, not the subset the importer copied.
+- `endoflife`, when no product is declared, guesses it from the upstream repository name before
+  the analyzed one (`product_source: upstream`).
 
 Regis never guesses the upstream and never takes it from the image. It reads, in this order:
 

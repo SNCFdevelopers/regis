@@ -594,3 +594,69 @@ class TestDeclaredInputs:
         # ADR local/0023: an annotation is the producer's word, like a label.
         assert holds("label") == "failed"
         assert holds("annotation") == "failed"
+
+
+class TestUpstreamGuess:
+    """A mirror's product is guessed from its upstream before the mirror path (#991)."""
+
+    CYCLES = [{"cycle": "7.2", "eol": "2099-01-01", "latest": "7.2.4"}]
+
+    def _ctx(self, metadata, tools=None):
+        from regis.core.domain.upstream import UpstreamLookup
+
+        image = ImageReference(
+            registry="harbor.example", repository="hub/mirror-of-redis", tag="7.2"
+        )
+        inspector = FakeImageInspector(
+            manifest={"config": {"digest": "sha256:cfg"}},
+            blob={"config": {"Labels": {}}},
+        )
+        tools = tools or FakeToolRunner()
+        return AnalysisContext(
+            image,
+            inspector,
+            tools,
+            metadata,
+            UpstreamLookup(image, inspector, tools, metadata),
+        )
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_upstream_names_the_product(self, mock_fetch):
+        mock_fetch.return_value = self.CYCLES
+        analyzer = EndOfLifeAnalyzer()
+        report = analyzer.analyze(self._ctx({"upstream": "docker.io/library/node"}))
+        analyzer.validate(report)
+        mock_fetch.assert_called_once_with("nodejs")
+        assert (report["product"], report["product_source"]) == ("nodejs", "upstream")
+        assert report["upstream"] == "docker.io/library/node"
+        assert report["upstream_source"] == "meta"
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_a_declared_product_wins_over_the_upstream(self, mock_fetch):
+        mock_fetch.return_value = self.CYCLES
+        meta = {
+            "upstream": "docker.io/library/node",
+            "analyzers": {"endoflife": {"product": "redis"}},
+        }
+        report = EndOfLifeAnalyzer().analyze(self._ctx(meta))
+        assert (report["product"], report["product_source"]) == ("redis", "meta")
+        assert "upstream" not in report
+
+    @patch("regis.core.domain.analyzers.endoflife._fetch_cycles")
+    def test_without_upstream_the_mirror_path_is_guessed_and_gaps_kept(
+        self, mock_fetch
+    ):
+        from regis.core.domain.errors import ToolError
+
+        mock_fetch.return_value = None
+        tools = FakeToolRunner(verified_attestations=ToolError("cosign missing"))
+        analyzer = EndOfLifeAnalyzer()
+        report = analyzer.analyze(self._ctx({}, tools))
+        analyzer.validate(report)
+        assert (report["product"], report["product_source"]) == (
+            "mirror-of-redis",
+            "guess",
+        )
+        assert report["upstream_gaps"] == [
+            "transform attestation verification failed: cosign missing"
+        ]

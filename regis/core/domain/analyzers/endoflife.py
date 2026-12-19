@@ -280,8 +280,18 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
             ]
 
         product, product_source = _declared("product", sources, rejected)
+        upstream: dict[str, Any] = {}
         if product is None:
-            product, product_source = _image_to_product(repository), "guess"
+            # A mirror's path says little: the upstream knock signed names the
+            # project, so the guess starts from it when it is known (#991).
+            found = ctx.upstream()
+            if found.image is not None:
+                product = _image_to_product(found.image.repository)
+                product_source = "upstream"
+                upstream = found.fields()
+            else:
+                product, product_source = _image_to_product(repository), "guess"
+                upstream = found.fields()
         version, version_source = _declared("version", sources, rejected)
         if version is None:
             version = _extract_version(tag)
@@ -292,6 +302,7 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
             "version_source": version_source,
             "rejected_inputs": rejected,
             "declaration_gaps": gaps,
+            **upstream,
         }
         cycles = _fetch_cycles(product)
 
