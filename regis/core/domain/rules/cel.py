@@ -193,6 +193,12 @@ class _TrackingEvaluator(Evaluator):
     the missing ``results.sbom`` and make the condition ``incomplete``.
     """
 
+    def sub_evaluator(self, ast: lark.Tree) -> Evaluator:
+        # cel-python builds a plain Evaluator for a macro's body: without this,
+        # `list.filter(v, has(v.EPSS) && v.EPSS > 0.1)` would read the missing
+        # EPSS and make the condition incomplete.
+        return _TrackingEvaluator(ast, activation=self.activation)
+
     def _short_circuit(self, tree: lark.Tree, decides: bool) -> Any:
         if len(tree.children) == 2:
             left = self.visit(tree.children[0])
@@ -279,7 +285,7 @@ class Condition:
             if (name := str(node.children[0])) not in bound
         )
         self.paths = frozenset(
-            p for p in self.paths if p.split(".")[0].split("[")[0] not in bound
+            rebound for p in self.paths if (rebound := _rebind(p, bound)) is not None
         )
 
     def evaluate(self, context: Mapping[str, Any]) -> Outcome:
@@ -309,6 +315,30 @@ class Condition:
         if error is not None:
             return Outcome(ERROR, read, (), str(error))
         return Outcome(PASSED if value else FAILED, read)
+
+
+def splice(source: str, params: Mapping[str, Any] | None, names: Any) -> str:
+    """Put CEL expressions given as criterion params into a template's condition.
+
+    A criterion template lists in ``expression_params`` the params that are
+    themselves CEL expressions (the ``where`` of ``cve-matching``). Each one
+    replaces ``${criterion.params.<name>}`` in *source*, in parentheses, after
+    it compiled on its own: a param cannot close the template's brackets.
+    """
+    for name in names or ():
+        expression = (params or {}).get(name)
+        if not isinstance(expression, str) or not expression.strip():
+            raise ConditionSyntaxError(
+                f"criterion param '{name}' is a CEL expression, got {expression!r}"
+            )
+        try:
+            _ENV.compile(expression)
+        except celpy.CELParseError as exc:
+            raise ConditionSyntaxError(
+                f"criterion param '{name}': {expression!r}: {exc}"
+            ) from exc
+        source = source.replace(f"${{criterion.params.{name}}}", f"({expression})")
+    return source
 
 
 @functools.lru_cache(maxsize=1024)
@@ -343,31 +373,13 @@ def _static_paths(tree: lark.Tree) -> set[str]:
     """
     found: set[str] = set()
 
-    def chain(node: Any) -> list[str] | None:
-        if not isinstance(node, lark.Tree):
-            return None
-        if node.data in ("member", "primary") and len(node.children) == 1:
-            return chain(node.children[0])
-        if node.data == "ident":
-            return [str(node.children[0])]
-        if node.data == "member_dot":
-            base = chain(node.children[0])
-            return None if base is None else [*base, str(node.children[1])]
-        if node.data == "member_index":
-            base = chain(node.children[0])
-            if base is None:
-                return None
-            key = _literal(node.children[1])
-            return [*base, DYNAMIC if key is None else str(key)]
-        return None
-
     def visit(node: Any) -> None:
         if not isinstance(node, lark.Tree):
             return
         if node.data == "ident_arg" and str(node.children[0]) == "has":
             return
         if node.data in ("member_dot", "member_index", "ident"):
-            parts = chain(node)
+            parts = _chain(node)
             if parts:
                 found.add(".".join(parts).replace("." + DYNAMIC, DYNAMIC))
                 if node.data == "member_index":
@@ -388,19 +400,58 @@ def _static_paths(tree: lark.Tree) -> set[str]:
     }
 
 
+def _chain(node: Any) -> list[str] | None:
+    if not isinstance(node, lark.Tree):
+        return None
+    if node.data in ("member", "primary") and len(node.children) == 1:
+        return _chain(node.children[0])
+    if node.data == "ident":
+        return [str(node.children[0])]
+    if node.data == "member_dot":
+        base = _chain(node.children[0])
+        return None if base is None else [*base, str(node.children[1])]
+    if node.data == "member_index":
+        base = _chain(node.children[0])
+        if base is None:
+            return None
+        key = _literal(node.children[1])
+        return [*base, DYNAMIC if key is None else str(key)]
+    return None
+
+
 _MACROS = {"all", "exists", "exists_one", "map", "filter"}
 
 
-def _bound_variables(tree: lark.Tree) -> set[str]:
-    """Names bound by comprehension macros: the ``x`` of ``list.exists(x, ...)``."""
-    bound: set[str] = set()
+def _bound_variables(tree: lark.Tree) -> dict[str, str | None]:
+    """Names bound by comprehension macros, with the list they range over.
+
+    ``results.cve.vulnerabilities.filter(v, v.EPSS > 0.5)`` binds ``v`` to
+    ``results.cve.vulnerabilities[*]``, so ``v.EPSS`` is checked as an item
+    field. ``None`` when the list is not a plain path (a function's result).
+    """
+    bound: dict[str, str | None] = {}
     for node in tree.find_data("member_dot_arg"):
         if str(node.children[1]) in _MACROS and len(node.children) > 2:
             first = node.children[2].children[0] if node.children[2].children else None
             name = _identifier(first)
             if name:
-                bound.add(name)
+                base = _chain(node.children[0])
+                over = ".".join(base) + DYNAMIC if base else None
+                # A name bound twice to different lists is not checked.
+                bound[name] = over if bound.get(name, over) == over else None
     return bound
+
+
+def _rebind(path: str, bound: Mapping[str, str | None], depth: int = 0) -> str | None:
+    """Rewrite a path that starts with a bound variable onto its list; ``None`` to drop it."""
+    root = path.split(".")[0].split("[")[0]
+    if root not in bound:
+        return path
+    base = bound[root]
+    if base is None or depth > len(bound):
+        return None
+    base = _rebind(base, bound, depth + 1)
+    return None if base is None else base + path[len(root) :]
 
 
 def _identifier(node: Any) -> str | None:

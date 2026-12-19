@@ -55,7 +55,7 @@ class TestCveAnalyzer:
         slugs = {r["slug"] for r in analyzer.default_criteria()}
         assert {"fix-available", "cve-count"} <= slugs
 
-    def test_analyze_counts_and_targets(self, analyzer):
+    def test_analyze_counts_and_vulnerabilities(self, analyzer):
         report = analyzer.analyze(_ctx(FakeToolRunner(scan_vulnerabilities=_GRYPE)))
 
         assert report["analyzer"] == "cve"
@@ -66,15 +66,14 @@ class TestCveAnalyzer:
         assert report["fixed_count"] == 1
         assert report["repository"] == "library/alpine"
         assert report["tag"] == "3.20"
-        targets = {t["Target"]: t for t in report["targets"]}
-        assert set(targets) == {"apk", "python"}
-        apk_vuln = targets["apk"]["Vulnerabilities"][0]
+        apk_vuln, python_vuln = report["vulnerabilities"]
+        assert (apk_vuln["PkgType"], python_vuln["PkgType"]) == ("apk", "python")
         assert apk_vuln["VulnerabilityID"] == "CVE-2024-0001"
         assert apk_vuln["FixedVersion"] == "1.2.3"
         assert apk_vuln["Severity"] == "CRITICAL"
-        assert targets["python"]["Vulnerabilities"][0]["Severity"] == "NEGLIGIBLE"
+        assert python_vuln["Severity"] == "NEGLIGIBLE"
         assert apk_vuln["Fixed"] is True
-        assert targets["python"]["Vulnerabilities"][0]["Fixed"] is False
+        assert python_vuln["Fixed"] is False
         analyzer.validate(report)
 
     @pytest.mark.parametrize(
@@ -88,8 +87,8 @@ class TestCveAnalyzer:
         report = analyzer.analyze(
             _ctx(FakeToolRunner(scan_vulnerabilities={"matches": [match]}))
         )
-        assert report["targets"][0]["Target"] == "unknown"
-        assert report["targets"][0]["Vulnerabilities"][0]["Fixed"] is expected
+        assert report["vulnerabilities"][0]["PkgType"] == "unknown"
+        assert report["vulnerabilities"][0]["Fixed"] is expected
 
     def test_analyze_propagates_tool_error(self, analyzer):
         class _Boom(FakeToolRunner):
@@ -145,7 +144,7 @@ def test_exploitation_signals_are_kept():
     report = CveAnalyzer().analyze(
         _ctx(FakeToolRunner(scan_vulnerabilities={"matches": [match]}))
     )
-    vuln = report["targets"][0]["Vulnerabilities"][0]
+    vuln = report["vulnerabilities"][0]
     assert vuln["FixState"] == "wont-fix"
     assert vuln["Fixed"] is False
     assert vuln["KnownExploited"] is True
@@ -161,7 +160,7 @@ def test_no_exploitation_data_is_not_exploited_and_has_no_score():
     report = CveAnalyzer().analyze(
         _ctx(FakeToolRunner(scan_vulnerabilities={"matches": [match]}))
     )
-    vuln = report["targets"][0]["Vulnerabilities"][0]
+    vuln = report["vulnerabilities"][0]
     assert vuln["KnownExploited"] is False
     assert vuln["FixState"] == "unknown"
     assert not {"EPSS", "Risk", "KEVDateAdded"} & vuln.keys()

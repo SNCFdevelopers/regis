@@ -15,7 +15,7 @@ checklist `show_if` and `check_if`, and templates.
 | `{ "!!": [{ var: metadata.PROJECT_ID }] }` | `has(metadata.PROJECT_ID) && metadata.PROJECT_ID != ""` |
 | `{ "==": [{ var: rules.cve-critical.passed }, true] }` | `rules["cve-critical"].passed` |
 | `{ "and": [A, B] }`, `{ "or": [A, B] }`, `{ "!": A }` | `A && B`, `A \|\| B`, `!A` |
-| `{ "cve_count": [...] }` | `cve_count(results.cve.targets, criterion.params)` |
+| `{ "cve_count": [...] }` | `results.cve.vulnerabilities.filter(v, ...).size()`, see [CVE filters in CEL](cve-filters-in-cel.md) |
 | `{ "days_until": [{ var: x }] }` | `days_until(x)` |
 
 Other changes that come with it:

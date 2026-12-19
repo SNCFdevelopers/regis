@@ -45,6 +45,8 @@ def _render_rule_markdown(rule: dict[str, Any]) -> str:
     level = rule.get("level", "info")
     tags = rule.get("tags", [])
     params = rule.get("params", {})
+    # Params that are CEL expressions (cve-matching's `where`) have no default.
+    expressions = list(rule.get("expression_params") or [])
     condition = rule.get("condition", {})
     messages = rule.get("messages", {})
 
@@ -59,11 +61,13 @@ def _render_rule_markdown(rule: dict[str, Any]) -> str:
         "",
     ]
 
-    if params:
+    if params or expressions:
         lines.append("## Parameters")
         lines.append("")
         lines.append("| Name | Default Value | Description |")
         lines.append("| :--- | :--- | :--- |")
+        for k in expressions:
+            lines.append(f"| `{k}` | required | A CEL expression |")
         for k, v in params.items():
             lines.append(f"| `{k}` | `{v}` | n/a |")
         lines.append("")
@@ -91,11 +95,12 @@ def _render_rule_markdown(rule: dict[str, Any]) -> str:
 
     lines.append(f"    criterion: {criterion_name}")
 
-    if params:
+    if params or expressions:
         lines.append("    options:")
         import yaml
 
-        params_yaml = yaml.dump(params, default_flow_style=False).strip()
+        example = {**dict.fromkeys(expressions, "<CEL expression>"), **params}
+        params_yaml = yaml.dump(example, default_flow_style=False).strip()
         for p_line in params_yaml.splitlines():
             lines.append(f"      {p_line}")
 

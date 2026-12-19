@@ -16,35 +16,24 @@ def _vuln(vid, pkg, **extra):
 
 
 RESULT = {
-    "targets": [
-        {
-            "Target": "deb",
-            "Vulnerabilities": [
-                _vuln("CVE-2026-5450", "libc6", FixState="wont-fix", EPSS=0.005),
-                _vuln("CVE-2026-5450", "libc-bin", FixState="wont-fix", EPSS=0.005),
-                _vuln(
-                    "CVE-2024-3094",
-                    "xz-utils",
-                    FixState="fixed",
-                    KnownExploited=True,
-                    KEVDateAdded="2024-04-01",
-                    EPSS=0.86,
-                    EPSSPercentile=0.99,
-                ),
-                _vuln("CVE-2025-1", "zlib", Fixed=True),
-                _vuln("CVE-2025-2", "curl", FixState="weird"),
-                _vuln("CVE-2025-3", "bash", KnownExploited=True, EPSS=True),
-                "not a mapping",
-            ],
-        },
-        {
-            "Target": "gem",
-            "Vulnerabilities": [
-                _vuln("GHSA-5hrj-7fc3-cmx9", "rack", FixState="not-fixed"),
-                _vuln("GHSA-5hrj-7fc3-cmx9", "rack-test", FixState="not-fixed"),
-            ],
-        },
+    "vulnerabilities": [
+        _vuln("CVE-2026-5450", "libc6", FixState="wont-fix", EPSS=0.005),
+        _vuln("CVE-2026-5450", "libc-bin", FixState="wont-fix", EPSS=0.005),
+        _vuln(
+            "CVE-2024-3094",
+            "xz-utils",
+            FixState="fixed",
+            KnownExploited=True,
+            KEVDateAdded="2024-04-01",
+            EPSS=0.86,
+            EPSSPercentile=0.99,
+        ),
+        _vuln("CVE-2025-1", "zlib", Fixed=True),
+        _vuln("CVE-2025-2", "curl", FixState="weird"),
+        _vuln("CVE-2025-3", "bash", KnownExploited=True, EPSS=True),
         "not a mapping",
+        _vuln("GHSA-5hrj-7fc3-cmx9", "rack", FixState="not-fixed"),
+        _vuln("GHSA-5hrj-7fc3-cmx9", "rack-test", FixState="not-fixed"),
     ]
 }
 
@@ -85,12 +74,12 @@ def test_markdown_shows_the_triage_view() -> None:
 
 
 def test_markdown_without_kev_or_cve_says_so() -> None:
-    quiet = {"targets": [{"Vulnerabilities": [_vuln("CVE-1", "a", FixState="fixed")]}]}
+    quiet = {"vulnerabilities": [_vuln("CVE-1", "a", FixState="fixed")]}
     md = _render_markdown({"request": {}, "results": {"cve": quiet}})
     assert "**Known exploited (CISA KEV):** none." in md
     assert "EPSS" not in md
     assert "Without a CVE identifier" not in md
-    for cve in ({}, {"error": {"type": "tool"}}, {"targets": []}):
+    for cve in ({}, {"error": {"type": "tool"}}, {"vulnerabilities": []}):
         assert "triage" not in _render_markdown(
             {"request": {}, "results": {"cve": cve}}
         )
@@ -98,17 +87,10 @@ def test_markdown_without_kev_or_cve_says_so() -> None:
 
 def test_html_shows_the_triage_view_and_every_column() -> None:
     # A validated report holds mappings only: the generic renderer needs them.
-    targets = [
-        {
-            **t,
-            "Vulnerabilities": [v for v in t["Vulnerabilities"] if isinstance(v, dict)],
-        }
-        for t in RESULT["targets"]
-        if isinstance(t, dict)
-    ]
+    vulnerabilities = [v for v in RESULT["vulnerabilities"] if isinstance(v, dict)]
     report = {
         "request": {"registry": "r", "repository": "x", "tag": "1"},
-        "results": {"cve": {"analyzer": "cve", "targets": targets}},
+        "results": {"cve": {"analyzer": "cve", "vulnerabilities": vulnerabilities}},
         "playbooks": [],
     }
     html = render_html_single(report)
@@ -117,13 +99,11 @@ def test_html_shows_the_triage_view_and_every_column() -> None:
     assert "GHSA-5hrj-7fc3-cmx9" in html
     # The first vulnerability has no KEVDateAdded: the column is still there.
     assert "<th>KEVDateAdded</th>" in html
-    quiet = {**report, "results": {"cve": {"analyzer": "cve", "targets": []}}}
+    quiet = {**report, "results": {"cve": {"analyzer": "cve", "vulnerabilities": []}}}
     assert 'id="cve-triage"' not in render_html_single(quiet)
     none_kev = {
         **report,
-        "results": {
-            "cve": {"targets": [{"Vulnerabilities": [_vuln("CVE-1", "a", EPSS=0.1)]}]}
-        },
+        "results": {"cve": {"vulnerabilities": [_vuln("CVE-1", "a", EPSS=0.1)]}},
     }
     assert '<p class="muted">None.</p>' in render_html_single(none_kev)
 

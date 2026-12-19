@@ -669,6 +669,8 @@ def _every_shipped_criterion() -> list[dict]:
             "criterion": t["slug"],
             "slug": f"{t['provider']}-{t['slug']}",
             "enable": True,
+            # A CEL expression param has no default (cve-matching's `where`).
+            "options": dict.fromkeys(t.get("expression_params") or [], "true"),
         }
         for t in get_criterion_templates(_analyzer_names())
     ]

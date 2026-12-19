@@ -46,9 +46,13 @@ def test_every_param_is_a_described_option(template: dict[str, Any]) -> None:
     options = OPTIONS.get((template["provider"], template["slug"]))
     assert options is not None, "no options schema for this criterion"
     assert options.get("additionalProperties") is False
-    assert set(options["properties"]) == set(template["params"])
+    # A CEL expression param (cve-matching's `where`) has no default.
+    expressions = dict.fromkeys(template.get("expression_params") or [], "true")
+    assert set(options["properties"]) == set(template["params"]) | set(expressions)
     # the criterion's own defaults are valid options
-    jsonschema.Draft202012Validator(options).validate(template["params"])
+    jsonschema.Draft202012Validator(options).validate(
+        {**template["params"], **expressions}
+    )
 
 
 def test_no_options_schema_for_a_criterion_that_does_not_exist() -> None:

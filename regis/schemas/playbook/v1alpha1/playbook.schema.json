@@ -418,7 +418,7 @@
                       "const": "cve"
                     },
                     "criterion": {
-                      "const": "cve-count-by-package"
+                      "const": "cve-matching"
                     }
                   },
                   "required": [
@@ -427,58 +427,25 @@
                   ]
                 },
                 "then": {
+                  "required": [
+                    "options"
+                  ],
                   "properties": {
                     "options": {
                       "type": "object",
+                      "required": [
+                        "where"
+                      ],
                       "properties": {
-                        "level": {
+                        "where": {
                           "type": "string",
-                          "description": "Severity to count, case-insensitive (critical, high, medium, low, negligible, unknown), or any."
+                          "minLength": 1,
+                          "description": "A CEL predicate on one vulnerability, `v` (an item of `results.cve.vulnerabilities`): for example `v.Severity == \"CRITICAL\" && v.FixState == \"not-fixed\"`. A field that may be absent (`EPSS`) is tested with `has(v.EPSS)` first."
                         },
                         "max_count": {
                           "type": "integer",
                           "minimum": 0,
                           "description": "Most matching vulnerabilities allowed."
-                        },
-                        "package_types": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "Grype artifact types (deb, apk, rpm, go-module, binary, java-archive, python, npm, ...); empty for all."
-                        },
-                        "exclude_package_types": {
-                          "type": "boolean",
-                          "description": "Count every type except package_types."
-                        },
-                        "fix": {
-                          "enum": [
-                            "any",
-                            "available",
-                            "unavailable"
-                          ],
-                          "description": "Count only vulnerabilities with a fix, or without one."
-                        },
-                        "fix_states": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "Grype fix states to count; empty for any."
-                        },
-                        "known_exploited": {
-                          "enum": [
-                            "any",
-                            "yes",
-                            "no"
-                          ],
-                          "description": "Count only vulnerabilities in CISA KEV, or only those outside it."
-                        },
-                        "min_epss": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 1,
-                          "description": "Lowest EPSS score counted; an entry without a score counts as 0."
                         }
                       },
                       "additionalProperties": false
@@ -506,54 +473,10 @@
                     "options": {
                       "type": "object",
                       "properties": {
-                        "level": {
-                          "type": "string",
-                          "description": "Severity to count, case-insensitive (critical, high, medium, low, negligible, unknown), or any."
-                        },
                         "max_count": {
                           "type": "integer",
                           "minimum": 0,
-                          "description": "Most matching vulnerabilities allowed."
-                        },
-                        "package_types": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "Grype artifact types (deb, apk, rpm, go-module, binary, java-archive, python, npm, ...); empty for all."
-                        },
-                        "exclude_package_types": {
-                          "type": "boolean",
-                          "description": "Count every type except package_types."
-                        },
-                        "fix": {
-                          "enum": [
-                            "any",
-                            "available",
-                            "unavailable"
-                          ],
-                          "description": "Count only vulnerabilities with a fix, or without one."
-                        },
-                        "fix_states": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "Grype fix states to count; empty for any."
-                        },
-                        "known_exploited": {
-                          "enum": [
-                            "any",
-                            "yes",
-                            "no"
-                          ],
-                          "description": "Count only vulnerabilities in CISA KEV, or only those outside it."
-                        },
-                        "min_epss": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 1,
-                          "description": "Lowest EPSS score counted; an entry without a score counts as 0."
+                          "description": "Most vulnerabilities listed in CISA KEV allowed."
                         }
                       },
                       "additionalProperties": false

@@ -10,7 +10,7 @@ Each analyzer output, the playbook (`apiVersion: regis.io/v1alpha1`, `kind: Play
 
 ## Missing data
 
-A rule whose condition reads a key the report lacks is `incomplete`, with `missing_keys`. A criterion must fail closed on missing data: a missing scan is a failure, never zero findings. `cve-count` does so; `cve-count-by-package` does once #928 is merged.
+A rule whose condition reads a key the report lacks is `incomplete`, with `missing_keys`. A criterion must fail closed on missing data: a missing scan is a failure, never zero findings. `cve-count` and `cve-matching` do so.
 
 ## External tools
 

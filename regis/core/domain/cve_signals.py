@@ -45,12 +45,9 @@ def without_cve_id(vulnerability_id: str) -> bool:
 
 
 def _entries(result: Mapping[str, Any]) -> Iterator[Mapping[str, Any]]:
-    for target in result.get("targets") or []:
-        if not isinstance(target, Mapping):
-            continue
-        for entry in target.get("Vulnerabilities") or []:
-            if isinstance(entry, Mapping):
-                yield entry
+    for entry in result.get("vulnerabilities") or []:
+        if isinstance(entry, Mapping):
+            yield entry
 
 
 def cve_signals(result: Mapping[str, Any]) -> CveSignals:

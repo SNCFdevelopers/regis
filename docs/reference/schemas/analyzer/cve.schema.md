@@ -9,23 +9,23 @@
 
 **Description:** Vulnerability scan results from Grype.
 
-| Property                                         | Pattern | Type            | Deprecated | Definition | Title/Description                                                                                                                                 |
-| ------------------------------------------------ | ------- | --------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [analyzer](#analyzer )                         | No      | const           | No         | -          | -                                                                                                                                                 |
-| + [repository](#repository )                     | No      | string          | No         | -          | -                                                                                                                                                 |
-| + [tag](#tag )                                   | No      | string          | No         | -          | -                                                                                                                                                 |
-| + [scanner_version](#scanner_version )           | No      | string          | No         | -          | Version of the grype CLI used.                                                                                                                    |
-| + [vulnerability_count](#vulnerability_count )   | No      | integer         | No         | -          | -                                                                                                                                                 |
-| + [critical_count](#critical_count )             | No      | integer         | No         | -          | -                                                                                                                                                 |
-| + [high_count](#high_count )                     | No      | integer         | No         | -          | -                                                                                                                                                 |
-| + [medium_count](#medium_count )                 | No      | integer         | No         | -          | -                                                                                                                                                 |
-| + [low_count](#low_count )                       | No      | integer         | No         | -          | -                                                                                                                                                 |
-| + [negligible_count](#negligible_count )         | No      | integer         | No         | -          | -                                                                                                                                                 |
-| + [unknown_count](#unknown_count )               | No      | integer         | No         | -          | -                                                                                                                                                 |
-| + [fixed_count](#fixed_count )                   | No      | integer         | No         | -          | -                                                                                                                                                 |
-| - [without_cve_id_count](#without_cve_id_count ) | No      | integer         | No         | -          | Distinct advisories without a CVE identifier (GHSA-only, for example). They cannot match CISA KEV, so a rule on KnownExploited never counts them. |
-| + [targets](#targets )                           | No      | array of object | No         | -          | -                                                                                                                                                 |
-| - [source](#source )                             | No      | object          | No         | -          | -                                                                                                                                                 |
+| Property                                         | Pattern | Type            | Deprecated | Definition | Title/Description                                                                                                                                  |
+| ------------------------------------------------ | ------- | --------------- | ---------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [analyzer](#analyzer )                         | No      | const           | No         | -          | -                                                                                                                                                  |
+| + [repository](#repository )                     | No      | string          | No         | -          | -                                                                                                                                                  |
+| + [tag](#tag )                                   | No      | string          | No         | -          | -                                                                                                                                                  |
+| + [scanner_version](#scanner_version )           | No      | string          | No         | -          | Version of the grype CLI used.                                                                                                                     |
+| + [vulnerability_count](#vulnerability_count )   | No      | integer         | No         | -          | -                                                                                                                                                  |
+| + [critical_count](#critical_count )             | No      | integer         | No         | -          | -                                                                                                                                                  |
+| + [high_count](#high_count )                     | No      | integer         | No         | -          | -                                                                                                                                                  |
+| + [medium_count](#medium_count )                 | No      | integer         | No         | -          | -                                                                                                                                                  |
+| + [low_count](#low_count )                       | No      | integer         | No         | -          | -                                                                                                                                                  |
+| + [negligible_count](#negligible_count )         | No      | integer         | No         | -          | -                                                                                                                                                  |
+| + [unknown_count](#unknown_count )               | No      | integer         | No         | -          | -                                                                                                                                                  |
+| + [fixed_count](#fixed_count )                   | No      | integer         | No         | -          | -                                                                                                                                                  |
+| - [without_cve_id_count](#without_cve_id_count ) | No      | integer         | No         | -          | Distinct advisories without a CVE identifier (GHSA-only, for example). They cannot match CISA KEV, so a rule on KnownExploited never counts them.  |
+| + [vulnerabilities](#vulnerabilities )           | No      | array of object | No         | -          | One entry per match: a vulnerability on one package. A CEL rule filters them: results.cve.vulnerabilities.filter(v, v.KnownExploited).size() == 0. |
+| - [source](#source )                             | No      | object          | No         | -          | -                                                                                                                                                  |
 
 ## <a name="analyzer"></a>1. ![Required](https://img.shields.io/badge/Required-blue) Property `analyzer`
 
@@ -147,49 +147,13 @@ Specific value: `"cve"`
 | ------------ | ------ |
 | **Minimum**  | &ge; 0 |
 
-## <a name="targets"></a>14. ![Required](https://img.shields.io/badge/Required-blue) Property `targets`
+## <a name="vulnerabilities"></a>14. ![Required](https://img.shields.io/badge/Required-blue) Property `vulnerabilities`
 
 |          |                   |
 | -------- | ----------------- |
 | **Type** | `array of object` |
 
-|                      | Array restrictions |
-| -------------------- | ------------------ |
-| **Min items**        | N/A                |
-| **Max items**        | N/A                |
-| **Items unicity**    | False              |
-| **Additional items** | False              |
-| **Tuple validation** | See below          |
-
-| Each item of this array must be | Description |
-| ------------------------------- | ----------- |
-| [targets items](#targets_items) | -           |
-
-### <a name="targets_items"></a>14.1. targets items
-
-|                           |                                                                             |
-| ------------------------- | --------------------------------------------------------------------------- |
-| **Type**                  | `object`                                                                    |
-| **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
-
-| Property                                             | Pattern | Type                    | Deprecated | Definition | Title/Description                    |
-| ---------------------------------------------------- | ------- | ----------------------- | ---------- | ---------- | ------------------------------------ |
-| + [Target](#targets_items_Target )                   | No      | string                  | No         | -          | Artifact type (apk, deb, python, …). |
-| + [Vulnerabilities](#targets_items_Vulnerabilities ) | No      | array of object or null | No         | -          | -                                    |
-
-#### <a name="targets_items_Target"></a>14.1.1. Property `Target`
-
-|          |          |
-| -------- | -------- |
-| **Type** | `string` |
-
-**Description:** Artifact type (apk, deb, python, …).
-
-#### <a name="targets_items_Vulnerabilities"></a>14.1.2. Property `Vulnerabilities`
-
-|          |                           |
-| -------- | ------------------------- |
-| **Type** | `array of object or null` |
+**Description:** One entry per match: a vulnerability on one package. A CEL rule filters them: results.cve.vulnerabilities.filter(v, v.KnownExploited).size() == 0.
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |
@@ -199,65 +163,74 @@ Specific value: `"cve"`
 | **Additional items** | False              |
 | **Tuple validation** | See below          |
 
-| Each item of this array must be                               | Description |
-| ------------------------------------------------------------- | ----------- |
-| [Vulnerabilities items](#targets_items_Vulnerabilities_items) | -           |
+| Each item of this array must be                 | Description |
+| ----------------------------------------------- | ----------- |
+| [vulnerabilities items](#vulnerabilities_items) | -           |
 
-##### <a name="targets_items_Vulnerabilities_items"></a>14.1.2.1. Vulnerabilities items
+### <a name="vulnerabilities_items"></a>14.1. vulnerabilities items
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
 | **Type**                  | `object`                                                                    |
 | **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
 
-| Property                                                                     | Pattern | Type    | Deprecated | Definition | Title/Description                                                                      |
-| ---------------------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | -------------------------------------------------------------------------------------- |
-| + [VulnerabilityID](#targets_items_Vulnerabilities_items_VulnerabilityID )   | No      | string  | No         | -          | -                                                                                      |
-| + [PkgName](#targets_items_Vulnerabilities_items_PkgName )                   | No      | string  | No         | -          | -                                                                                      |
-| + [InstalledVersion](#targets_items_Vulnerabilities_items_InstalledVersion ) | No      | string  | No         | -          | -                                                                                      |
-| - [FixedVersion](#targets_items_Vulnerabilities_items_FixedVersion )         | No      | string  | No         | -          | -                                                                                      |
-| + [Severity](#targets_items_Vulnerabilities_items_Severity )                 | No      | string  | No         | -          | -                                                                                      |
-| - [Fixed](#targets_items_Vulnerabilities_items_Fixed )                       | No      | boolean | No         | -          | True when the scanner reports a fix for this vulnerability.                            |
-| - [FixState](#targets_items_Vulnerabilities_items_FixState )                 | No      | string  | No         | -          | The scanner's fix state: fixed, not-fixed, wont-fix or unknown.                        |
-| - [KnownExploited](#targets_items_Vulnerabilities_items_KnownExploited )     | No      | boolean | No         | -          | True when the vulnerability is in the CISA Known Exploited Vulnerabilities catalog.    |
-| - [KEVDateAdded](#targets_items_Vulnerabilities_items_KEVDateAdded )         | No      | string  | No         | -          | The date it was added to CISA KEV.                                                     |
-| - [EPSS](#targets_items_Vulnerabilities_items_EPSS )                         | No      | number  | No         | -          | EPSS probability of exploitation in the next 30 days. Absent without a CVE identifier. |
-| - [EPSSPercentile](#targets_items_Vulnerabilities_items_EPSSPercentile )     | No      | number  | No         | -          | -                                                                                      |
-| - [Risk](#targets_items_Vulnerabilities_items_Risk )                         | No      | number  | No         | -          | The scanner's risk score, which combines severity, EPSS and KEV.                       |
-| - [Title](#targets_items_Vulnerabilities_items_Title )                       | No      | string  | No         | -          | -                                                                                      |
-| - [Description](#targets_items_Vulnerabilities_items_Description )           | No      | string  | No         | -          | -                                                                                      |
+| Property                                                       | Pattern | Type    | Deprecated | Definition | Title/Description                                                                      |
+| -------------------------------------------------------------- | ------- | ------- | ---------- | ---------- | -------------------------------------------------------------------------------------- |
+| + [VulnerabilityID](#vulnerabilities_items_VulnerabilityID )   | No      | string  | No         | -          | -                                                                                      |
+| + [PkgName](#vulnerabilities_items_PkgName )                   | No      | string  | No         | -          | -                                                                                      |
+| + [PkgType](#vulnerabilities_items_PkgType )                   | No      | string  | No         | -          | Package type, as grype reports it (apk, deb, go-module, python, …), or unknown.        |
+| + [InstalledVersion](#vulnerabilities_items_InstalledVersion ) | No      | string  | No         | -          | -                                                                                      |
+| - [FixedVersion](#vulnerabilities_items_FixedVersion )         | No      | string  | No         | -          | -                                                                                      |
+| + [Severity](#vulnerabilities_items_Severity )                 | No      | string  | No         | -          | -                                                                                      |
+| - [Fixed](#vulnerabilities_items_Fixed )                       | No      | boolean | No         | -          | True when the scanner reports a fix for this vulnerability.                            |
+| - [FixState](#vulnerabilities_items_FixState )                 | No      | string  | No         | -          | The scanner's fix state: fixed, not-fixed, wont-fix or unknown.                        |
+| - [KnownExploited](#vulnerabilities_items_KnownExploited )     | No      | boolean | No         | -          | True when the vulnerability is in the CISA Known Exploited Vulnerabilities catalog.    |
+| - [KEVDateAdded](#vulnerabilities_items_KEVDateAdded )         | No      | string  | No         | -          | The date it was added to CISA KEV.                                                     |
+| - [EPSS](#vulnerabilities_items_EPSS )                         | No      | number  | No         | -          | EPSS probability of exploitation in the next 30 days. Absent without a CVE identifier. |
+| - [EPSSPercentile](#vulnerabilities_items_EPSSPercentile )     | No      | number  | No         | -          | -                                                                                      |
+| - [Risk](#vulnerabilities_items_Risk )                         | No      | number  | No         | -          | The scanner's risk score, which combines severity, EPSS and KEV.                       |
+| - [Title](#vulnerabilities_items_Title )                       | No      | string  | No         | -          | -                                                                                      |
+| - [Description](#vulnerabilities_items_Description )           | No      | string  | No         | -          | -                                                                                      |
 
-###### <a name="targets_items_Vulnerabilities_items_VulnerabilityID"></a>14.1.2.1.1. Property `VulnerabilityID`
-
-|          |          |
-| -------- | -------- |
-| **Type** | `string` |
-
-###### <a name="targets_items_Vulnerabilities_items_PkgName"></a>14.1.2.1.2. Property `PkgName`
+#### <a name="vulnerabilities_items_VulnerabilityID"></a>14.1.1. Property `VulnerabilityID`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="targets_items_Vulnerabilities_items_InstalledVersion"></a>14.1.2.1.3. Property `InstalledVersion`
+#### <a name="vulnerabilities_items_PkgName"></a>14.1.2. Property `PkgName`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="targets_items_Vulnerabilities_items_FixedVersion"></a>14.1.2.1.4. Property `FixedVersion`
+#### <a name="vulnerabilities_items_PkgType"></a>14.1.3. Property `PkgType`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="targets_items_Vulnerabilities_items_Severity"></a>14.1.2.1.5. Property `Severity`
+**Description:** Package type, as grype reports it (apk, deb, go-module, python, …), or unknown.
+
+#### <a name="vulnerabilities_items_InstalledVersion"></a>14.1.4. Property `InstalledVersion`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="targets_items_Vulnerabilities_items_Fixed"></a>14.1.2.1.6. Property `Fixed`
+#### <a name="vulnerabilities_items_FixedVersion"></a>14.1.5. Property `FixedVersion`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+#### <a name="vulnerabilities_items_Severity"></a>14.1.6. Property `Severity`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+#### <a name="vulnerabilities_items_Fixed"></a>14.1.7. Property `Fixed`
 
 |          |           |
 | -------- | --------- |
@@ -265,7 +238,7 @@ Specific value: `"cve"`
 
 **Description:** True when the scanner reports a fix for this vulnerability.
 
-###### <a name="targets_items_Vulnerabilities_items_FixState"></a>14.1.2.1.7. Property `FixState`
+#### <a name="vulnerabilities_items_FixState"></a>14.1.8. Property `FixState`
 
 |          |          |
 | -------- | -------- |
@@ -273,7 +246,7 @@ Specific value: `"cve"`
 
 **Description:** The scanner's fix state: fixed, not-fixed, wont-fix or unknown.
 
-###### <a name="targets_items_Vulnerabilities_items_KnownExploited"></a>14.1.2.1.8. Property `KnownExploited`
+#### <a name="vulnerabilities_items_KnownExploited"></a>14.1.9. Property `KnownExploited`
 
 |          |           |
 | -------- | --------- |
@@ -281,7 +254,7 @@ Specific value: `"cve"`
 
 **Description:** True when the vulnerability is in the CISA Known Exploited Vulnerabilities catalog.
 
-###### <a name="targets_items_Vulnerabilities_items_KEVDateAdded"></a>14.1.2.1.9. Property `KEVDateAdded`
+#### <a name="vulnerabilities_items_KEVDateAdded"></a>14.1.10. Property `KEVDateAdded`
 
 |          |          |
 | -------- | -------- |
@@ -289,7 +262,7 @@ Specific value: `"cve"`
 
 **Description:** The date it was added to CISA KEV.
 
-###### <a name="targets_items_Vulnerabilities_items_EPSS"></a>14.1.2.1.10. Property `EPSS`
+#### <a name="vulnerabilities_items_EPSS"></a>14.1.11. Property `EPSS`
 
 |          |          |
 | -------- | -------- |
@@ -302,7 +275,7 @@ Specific value: `"cve"`
 | **Minimum**  | &ge; 0 |
 | **Maximum**  | &le; 1 |
 
-###### <a name="targets_items_Vulnerabilities_items_EPSSPercentile"></a>14.1.2.1.11. Property `EPSSPercentile`
+#### <a name="vulnerabilities_items_EPSSPercentile"></a>14.1.12. Property `EPSSPercentile`
 
 |          |          |
 | -------- | -------- |
@@ -313,7 +286,7 @@ Specific value: `"cve"`
 | **Minimum**  | &ge; 0 |
 | **Maximum**  | &le; 1 |
 
-###### <a name="targets_items_Vulnerabilities_items_Risk"></a>14.1.2.1.12. Property `Risk`
+#### <a name="vulnerabilities_items_Risk"></a>14.1.13. Property `Risk`
 
 |          |          |
 | -------- | -------- |
@@ -321,13 +294,13 @@ Specific value: `"cve"`
 
 **Description:** The scanner's risk score, which combines severity, EPSS and KEV.
 
-###### <a name="targets_items_Vulnerabilities_items_Title"></a>14.1.2.1.13. Property `Title`
+#### <a name="vulnerabilities_items_Title"></a>14.1.14. Property `Title`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="targets_items_Vulnerabilities_items_Description"></a>14.1.2.1.14. Property `Description`
+#### <a name="vulnerabilities_items_Description"></a>14.1.15. Property `Description`
 
 |          |          |
 | -------- | -------- |

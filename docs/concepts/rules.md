@@ -313,14 +313,16 @@ Three rules hold whatever the expression:
   has status `error`: the playbook is wrong. It breaches at any `--fail-level`.
 - When a playbook loads, its conditions are compiled and every
   `results.<analyzer>.<field>` they read is checked against that analyzer's
-  output schema: a misspelt field stops the load.
+  output schema: a misspelt field stops the load. A comprehension variable is
+  checked against the items of its list: in
+  `results.cve.vulnerabilities.exists(v, v.FixStat == "wont-fix")`, `FixStat`
+  stops the load.
 
 Besides CEL's built-ins (`size`, `in`, `exists`, `all`, `matches`,
 `contains`, `startsWith`…), regis adds these functions:
 
 | Function                     | Description                                                                                         |
 | :--------------------------- | :-------------------------------------------------------------------------------------------------- |
-| `cve_count(targets, params)` | Vulnerabilities of `results.cve.targets` in the scope of a criterion's params.                      |
 | `days_until(date)`           | Days from today (UTC) to an ISO date; an `error` for anything else.                                 |
 | `is_true(v)`                 | `true` if the value is a truthy string (`true`/`1`/`yes`/`on`, case-insensitive) or boolean `true`. |
 | `is_false(v)`                | `true` if the value is a falsy string (`false`/`0`/`no`/`off`) or boolean `false`.                  |
