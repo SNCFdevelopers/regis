@@ -252,6 +252,23 @@ class EndOfLifeAnalyzer(BaseAnalyzer):
             },
         ]
 
+    @classmethod
+    def inputs_of(
+        cls, report: dict[str, Any], declared: Mapping[str, Any]
+    ) -> Mapping[str, Any] | None:
+        """Return the product and version checked, and where each came from.
+
+        They may come from ``--meta``, the declarations attestation, an annotation,
+        a label or a guess: the report says which, so that is what is digested. A
+        result without them (an error stub) falls back on the ``--meta`` values.
+        """
+        if "product" not in report:
+            return super().inputs_of(report, declared)
+        return {
+            key: report.get(key)
+            for key in ("product", "product_source", "version", "version_source")
+        }
+
     def analyze(self, ctx: AnalysisContext) -> dict[str, Any]:
         """Fetch lifecycle data and match against the image tag."""
         repository = ctx.image.repository

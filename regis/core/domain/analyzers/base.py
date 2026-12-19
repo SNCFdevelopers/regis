@@ -6,6 +6,7 @@ import json
 import logging
 import warnings
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from importlib import resources
 from typing import Any
 
@@ -92,6 +93,20 @@ class BaseAnalyzer(ABC):
         keeps ``built_at``, ``version`` and ``checksum`` of what is returned.
         """
         return None
+
+    @classmethod
+    def inputs_of(
+        cls, report: dict[str, Any], declared: Mapping[str, Any]
+    ) -> Mapping[str, Any] | None:
+        """Return the inputs *report* was produced from, or ``None`` when it reads none.
+
+        The report's ``producers`` entry keeps a digest of what is returned, so two
+        results for the same digest tell apart when an input changed. *declared* is
+        what ``--meta analyzers.<name>`` gave the run. By default an analyzer with a
+        :attr:`meta_schema_file` used those values; override in an analyzer that
+        resolves its inputs from other sources too, and return what it really used.
+        """
+        return declared if cls.meta_schema_file else None
 
     @classmethod
     def default_criteria(cls) -> list[dict[str, Any]]:

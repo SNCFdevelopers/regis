@@ -316,12 +316,13 @@ Must be one of:
 | **Type**                  | `object`                                                       |
 | **Additional properties** | ![Not allowed](https://img.shields.io/badge/Not%20allowed-red) |
 
-| Property                                                        | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                               |
-| --------------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| + [depends_on](#producers_additionalProperties_depends_on )     | No      | enum (of string) | No         | -          | What the result depends on: \`image\` (the image content alone, valid as long as the digest), \`database\` (the image and a database, see \`database\`), \`time\` (the date of the run or a remote state, never reusable) or \`call\` (what the caller passed). |
-| - [tool](#producers_additionalProperties_tool )                 | No      | string           | No         | -          | External tool the analyzer runs (e.g. 'grype').                                                                                                                                                                                                                 |
-| - [tool_version](#producers_additionalProperties_tool_version ) | No      | string           | No         | -          | Version of the tool binary that ran. Absent when it could not be read.                                                                                                                                                                                          |
-| - [database](#producers_additionalProperties_database )         | No      | object           | No         | -          | The database the result was matched against.                                                                                                                                                                                                                    |
+| Property                                                          | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [depends_on](#producers_additionalProperties_depends_on )       | No      | enum (of string) | No         | -          | What the result depends on: \`image\` (the image content alone, valid as long as the digest), \`database\` (the image and a database, see \`database\`), \`time\` (the date of the run or a remote state, never reusable) or \`call\` (what the caller passed). |
+| - [tool](#producers_additionalProperties_tool )                   | No      | string           | No         | -          | External tool the analyzer runs (e.g. 'grype').                                                                                                                                                                                                                 |
+| - [tool_version](#producers_additionalProperties_tool_version )   | No      | string           | No         | -          | Version of the tool binary that ran. Absent when it could not be read.                                                                                                                                                                                          |
+| - [database](#producers_additionalProperties_database )           | No      | object           | No         | -          | The database the result was matched against.                                                                                                                                                                                                                    |
+| - [inputs_digest](#producers_additionalProperties_inputs_digest ) | No      | string           | No         | -          | SHA-256 of the inputs the analyzer used, in canonical JSON (sorted keys, no spaces). Present only for an analyzer that reads inputs, such as \`endoflife\`. Two results for the same digest with different values had different inputs.                         |
 
 #### <a name="producers_additionalProperties_depends_on"></a>9.1.1. ![Required](https://img.shields.io/badge/Required-blue) Property `depends_on`
 
@@ -391,6 +392,18 @@ Must be one of:
 | **Type** | `string` |
 
 **Description:** Checksum of the database archive.
+
+#### <a name="producers_additionalProperties_inputs_digest"></a>9.1.5. ![Optional](https://img.shields.io/badge/Optional-yellow) Property `inputs_digest`
+
+|          |          |
+| -------- | -------- |
+| **Type** | `string` |
+
+**Description:** SHA-256 of the inputs the analyzer used, in canonical JSON (sorted keys, no spaces). Present only for an analyzer that reads inputs, such as `endoflife`. Two results for the same digest with different values had different inputs.
+
+| Restrictions                      |                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^sha256:[0-9a-f]{64}$``` [Test](https://regex101.com/?regex=%5Esha256%3A%5B0-9a-f%5D%7B64%7D%24) |
 
 ## <a name="results"></a>10. ![Required](https://img.shields.io/badge/Required-blue) Property `results`
 

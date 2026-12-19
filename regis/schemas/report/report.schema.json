@@ -153,6 +153,11 @@
               "version": { "type": "string", "description": "Schema version of the database." },
               "checksum": { "type": "string", "description": "Checksum of the database archive." }
             }
+          },
+          "inputs_digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "SHA-256 of the inputs the analyzer used, in canonical JSON (sorted keys, no spaces). Present only for an analyzer that reads inputs, such as `endoflife`. Two results for the same digest with different values had different inputs."
           }
         }
       }
