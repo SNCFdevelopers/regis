@@ -315,6 +315,11 @@ predicate type `https://regis.dev/predicate/declarations/v1` (knock emits it at 
 {"analyzers": {"endoflife": {"product": "nodejs"}}, "attested_at": "2026-12-18T13:05:25+00:00"}
 ```
 
+The predicate's contract is the published schema
+[`declarations-v1`](../reference/schemas/predicate/declarations-v1.schema.md): `analyzers` and
+`attested_at` are both required, and `attested_at` carries a UTC offset. A predicate that does
+not match is ignored and listed in `declaration_gaps`.
+
 Regis trusts it only when cosign verifies it for a signer you configure:
 
 - keyless: `REGIS_DECLARATIONS_ISSUER` and either `REGIS_DECLARATIONS_IDENTITY` (exact) or

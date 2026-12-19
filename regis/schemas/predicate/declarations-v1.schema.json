@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/predicate/declarations-v1.schema.json",
+  "title": "declarations/v1 predicate",
+  "description": "The predicate of an in-toto attestation of type https://regis.dev/predicate/declarations/v1 (ADR local/0023): the analyzer inputs an operator declares about one digest, in the shape of --meta analyzers.<analyzer>.<field>. regis trusts it only when cosign verifies it for a configured signer; among several, the latest attested_at wins. A predicate that does not match this schema is ignored and reported as a gap. Each analyzer's own fields are checked afterwards against its schema under meta/analyzers/.",
+  "type": "object",
+  "properties": {
+    "analyzers": {
+      "type": "object",
+      "description": "Inputs per analyzer name, e.g. {\"endoflife\": {\"product\": \"nodejs\", \"version\": \"22\"}}. An empty object retracts what an earlier attestation declared.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "description": "The analyzer's inputs, field by field."
+      }
+    },
+    "attested_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the attester signed the declarations, RFC 3339 with an offset (e.g. 2026-12-18T10:00:00Z). Orders several verified attestations on one digest."
+    }
+  },
+  "required": ["analyzers", "attested_at"]
+}
