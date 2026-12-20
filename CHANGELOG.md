@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.46.0](https://github.com/SNCFdevelopers/regis/compare/v0.45.0...v0.46.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cve:** filter vulnerabilities with a CEL predicate ([#1015](https://github.com/SNCFdevelopers/regis/issues/1015))
+* **playbook:** load signed playbooks from OCI artifacts ([#1012](https://github.com/SNCFdevelopers/regis/issues/1012))
+* **playbook:** describe each criterion's options in the playbook schema ([#1008](https://github.com/SNCFdevelopers/regis/issues/1008))
+* **cli:** validate the reports and playbooks regis reads back ([#1007](https://github.com/SNCFdevelopers/regis/issues/1007))
+* **analyzer:** publish the declarations predicate schema and validate against it ([#1006](https://github.com/SNCFdevelopers/regis/issues/1006))
+* **playbook:** write conditions in CEL ([#1005](https://github.com/SNCFdevelopers/regis/issues/1005))
+* **cli:** run only the analyzers the playbook reads ([#978](https://github.com/SNCFdevelopers/regis/issues/978))
+
+### Features
+
+* **analyzer:** guess the end-of-life product from the upstream of a mirror ([#1009](https://github.com/SNCFdevelopers/regis/issues/1009)) ([4e0be0b](https://github.com/SNCFdevelopers/regis/commit/4e0be0bfe82d0cf5adca41b9455927238d8a1de0))
+* **analyzer:** judge the upstream project of a mirrored image ([#997](https://github.com/SNCFdevelopers/regis/issues/997)) ([ca9a32c](https://github.com/SNCFdevelopers/regis/commit/ca9a32c2bb43750694aea1a08467c8fd3e4e3e86))
+* **analyzer:** let operators declare analyzer inputs through --meta or a signed attestation ([#973](https://github.com/SNCFdevelopers/regis/issues/973)) ([2019a93](https://github.com/SNCFdevelopers/regis/commit/2019a93b1c41b8731b3dd0a8fc7e947240141a79))
+* **analyzer:** publish the declarations predicate schema and validate against it ([#1006](https://github.com/SNCFdevelopers/regis/issues/1006)) ([534deb6](https://github.com/SNCFdevelopers/regis/commit/534deb65a7a6fc7268c5beae542b95282b91d4b2))
+* **analyzer:** read the upstream from knock's SLSA provenance and dependency/v1 ([#1017](https://github.com/SNCFdevelopers/regis/issues/1017)) ([2ae95a3](https://github.com/SNCFdevelopers/regis/commit/2ae95a377ad40b395b8a21e54397ab3e4214419f))
+* **analyzer:** read the upstream through a pull-through cache ([#1011](https://github.com/SNCFdevelopers/regis/issues/1011)) ([3c78d0e](https://github.com/SNCFdevelopers/regis/commit/3c78d0e5d9903a692f21d033eea219d93586e905))
+* **analyzer:** trust provenance signatures made with a public key ([#994](https://github.com/SNCFdevelopers/regis/issues/994)) ([ac1ff0e](https://github.com/SNCFdevelopers/regis/commit/ac1ff0ef30f5d163d61eec53d56f5eadabd236c3))
+* **cli:** run only the analyzers the playbook reads ([#978](https://github.com/SNCFdevelopers/regis/issues/978)) ([818f92a](https://github.com/SNCFdevelopers/regis/commit/818f92ae0edcd3d6f2f8af5c991816053536decb))
+* **cve:** filter vulnerabilities with a CEL predicate ([#1015](https://github.com/SNCFdevelopers/regis/issues/1015)) ([8d002eb](https://github.com/SNCFdevelopers/regis/commit/8d002eba9660eac20bf0e1e3982f0daa719b957f))
+* **cve:** set findings aside on OpenVEX statements ([#1016](https://github.com/SNCFdevelopers/regis/issues/1016)) ([6ce9aa6](https://github.com/SNCFdevelopers/regis/commit/6ce9aa662f5ee55878f258f46b04a7c64eaaa208))
+* **playbook:** describe each criterion's options in the playbook schema ([#1008](https://github.com/SNCFdevelopers/regis/issues/1008)) ([c25fe87](https://github.com/SNCFdevelopers/regis/commit/c25fe8735ff0f409e54633f1c2777b38f3e5c8b9))
+* **playbook:** load signed playbooks from OCI artifacts ([#1012](https://github.com/SNCFdevelopers/regis/issues/1012)) ([b41649b](https://github.com/SNCFdevelopers/regis/commit/b41649bd714417c3a32f447068aa32f1a7d40a82))
+* **playbook:** write conditions in CEL ([#1005](https://github.com/SNCFdevelopers/regis/issues/1005)) ([eb70a55](https://github.com/SNCFdevelopers/regis/commit/eb70a55eadf10d8873702684a9c815969bee83d5))
+* **report:** digest analyzer inputs and warn about aged results on replay ([#1003](https://github.com/SNCFdevelopers/regis/issues/1003)) ([beebfbd](https://github.com/SNCFdevelopers/regis/commit/beebfbd1fe8956eabc6187d0e1d9d7426c7e623f))
+* **report:** record what produced each analyzer result ([#982](https://github.com/SNCFdevelopers/regis/issues/982)) ([c93d6df](https://github.com/SNCFdevelopers/regis/commit/c93d6dfb18e3c1fcdf9edc21f9a7fd75e5f171b1))
+* **report:** show fix state, KEV and EPSS in a vulnerability triage view ([#1010](https://github.com/SNCFdevelopers/regis/issues/1010)) ([02f8424](https://github.com/SNCFdevelopers/regis/commit/02f8424cb082415b127e436a400e78cbda2a52d4))
+
+
+### Bug Fixes
+
+* **cli:** validate the reports and playbooks regis reads back ([#1007](https://github.com/SNCFdevelopers/regis/issues/1007)) ([9272b6c](https://github.com/SNCFdevelopers/regis/commit/9272b6cc1b575dbc54a0f61bda01e2f18372710c))
+* **deps:** bump cryptography from 50.0.2 to 51.0.1 ([#984](https://github.com/SNCFdevelopers/regis/issues/984)) ([b95acc1](https://github.com/SNCFdevelopers/regis/commit/b95acc1225fdc2929ff0016976e93c81e7a1c6e9))
+* **deps:** bump curlimages/curl from 8.23.0 to 8.24.0 ([#983](https://github.com/SNCFdevelopers/regis/issues/983)) ([8e0954f](https://github.com/SNCFdevelopers/regis/commit/8e0954fb15bd1521cf87085b28401686bb09c271))
+* **deps:** ship the tool versions mise.lock pins, and let Renovate move them ([#971](https://github.com/SNCFdevelopers/regis/issues/971)) ([0b40dc5](https://github.com/SNCFdevelopers/regis/commit/0b40dc5b937ac6b94af816191b0b3a63c200b40b))
+* **endoflife:** an end-of-life date still ahead is not end-of-life ([#974](https://github.com/SNCFdevelopers/regis/issues/974)) ([06b4035](https://github.com/SNCFdevelopers/regis/commit/06b4035d840d3414d577eef7ea329a8003e32dd0))
+* **release:** look up Go module licenses in the release SBOM ([#1013](https://github.com/SNCFdevelopers/regis/issues/1013)) ([e7df9ff](https://github.com/SNCFdevelopers/regis/commit/e7df9ff310dae39ad21d4f0fa52e5cd507816dda))
+* **rules:** an incomplete rule never passes ([#981](https://github.com/SNCFdevelopers/regis/issues/981)) ([990746e](https://github.com/SNCFdevelopers/regis/commit/990746e6897d2da12ce0570c257cfa4971d608a1))
+
 ## [0.45.0](https://github.com/SNCFdevelopers/regis/compare/v0.44.0...v0.45.0) (2026-12-16)
 
 
