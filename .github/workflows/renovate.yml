@@ -34,7 +34,7 @@ jobs:
           permission-checks: read
           permission-statuses: read
           permission-vulnerability-alerts: read
-      - uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
+      - uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
         with:
           token: ${{ steps.app.outputs.token }}
           renovate-version: ${{ env.RENOVATE_VERSION }}
