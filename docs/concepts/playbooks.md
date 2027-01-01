@@ -112,8 +112,8 @@ Each entry of `playbooks` in the report then carries a `conclusion`:
 | `conclusion`   | When                                                                                                                                                                                     |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `accepted`     | The evaluation is complete and the tier reached is marked `accepts: true`.                                                                                                               |
-| `refused`      | The evaluation is complete and the image reaches another tier, or none.                                                                                                                  |
-| `inconclusive` | The evaluation is not complete: a `critical` rule is `incomplete`, a rule of any level is in `error`, or the condition of a tier tried before the one reached could not be computed.     |
+| `refused`      | The evaluation is complete and the image reaches another tier, or none. Also when a `critical` rule failed and the tier reached does not accept, even if the evaluation is not complete. |
+| `inconclusive` | Otherwise, the evaluation is not complete: a `critical` rule is `incomplete`, a rule of any level is in `error`, or the condition of a tier tried before the one reached could not be computed.     |
 | absent         | The playbook marks no tier. The report does not say whether the image is accepted: do not read it as accepted, nor deduce the answer from the tier name. |
 
 - An `incomplete` rule below `critical` does not prevent a conclusion. It lowers the score, as
