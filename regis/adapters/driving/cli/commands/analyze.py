@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
+import os
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +18,7 @@ from regis.adapters.driven.analyzers.entry_point_provider import (
 )
 from regis.adapters.driven.registry.client import RegistryClient
 from regis.adapters.driven.registry.parser import parse_image_url
+from regis.adapters.driven.telemetry import exporting
 from regis.adapters.driving.cli.composition import (
     build_analyze_image,
     build_judge_report,
@@ -26,6 +29,7 @@ from regis.core.application.playbook_runner import (
     load_playbooks as _load_playbooks,
     unjudged,
 )
+from regis.core.domain import telemetry
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.errors import (
     AnalyzerError,
@@ -64,6 +68,17 @@ _ERROR_LABEL: dict[str, str] = {
     "tool": "tool error",
     "unexpected": "unexpected error",
 }
+
+
+def _traced(command: Callable[..., None]) -> Callable[..., None]:
+    """Record a command as the analysis of an image, and export it when asked to."""
+
+    @functools.wraps(command)
+    def run(*args: Any, **kwargs: Any) -> None:
+        with exporting(), telemetry.analysis(os.environ):
+            command(*args, **kwargs)
+
+    return run
 
 
 def _info(msg: str, *, quiet: bool, err: bool = True) -> None:
@@ -204,6 +219,7 @@ def _prepare_playbooks(
             fetched = store.fetch(path, allow_unsigned=allow_unsigned)
         except UntrustedPlaybookError as exc:
             click.echo(f"Error: {exc}", err=True)
+            telemetry.report_error(exc)  # nothing is judged
             sys.exit(EXIT_PLAYBOOK_UNTRUSTED)
         except PlaybookError as exc:
             raise click.ClickException(str(exc)) from exc
@@ -392,7 +408,7 @@ def _judge(
     ``sink_options`` go to :func:`build_judge_report` (where and how to write).
     """
     try:
-        return build_judge_report(**sink_options).run(
+        judged = build_judge_report(**sink_options).run(
             report,
             playbooks,
             formats=formats,
@@ -400,6 +416,8 @@ def _judge(
         )
     except PlaybookError as exc:
         raise click.ClickException(str(exc)) from exc
+    telemetry.set_outcome(judged.report)
+    return judged
 
 
 def _conclude(
@@ -811,6 +829,7 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     ),
 )
 @click.pass_context
+@_traced
 def analyze(
     ctx: click.Context,
     url: str,
@@ -885,6 +904,13 @@ def analyze(
         existing_report = unjudged(json.loads(report_path.read_text(encoding="utf-8")))
         ensure_schema_version(existing_report)
         validate_report(existing_report)
+        request = existing_report["request"]
+        telemetry.set_image(
+            request["registry"],
+            request["repository"],
+            request.get("digest"),
+            request.get("tag"),
+        )
 
         metadata_dict = _parse_meta(meta)
         # The metadata the patched report will carry: what an analyzer reads from
@@ -978,6 +1004,7 @@ def analyze(
     from regis.adapters.driven.registry.auth import resolve_credentials
 
     username, password = resolve_credentials(ref.registry, list(auth) if auth else None)
+    telemetry.set_image(ref.registry, ref.repository, ref.tag)
     client = RegistryClient(
         registry=ref.registry,
         repository=ref.repository,
@@ -988,7 +1015,10 @@ def analyze(
     try:
         raw_digest = client.get_digest(ref.tag)
         digest = raw_digest.replace(":", "-") if raw_digest else ref.tag
+        telemetry.set_image(ref.registry, ref.repository, raw_digest, ref.tag)
     except Exception as exc:
+        # Any error here, a refused connection included, comes from the registry.
+        telemetry.report_failure("registry", type(exc).__name__)
         logger.debug("Failed to fetch digest: %s", exc)
         digest = ref.tag
 

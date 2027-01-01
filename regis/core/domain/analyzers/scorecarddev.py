@@ -11,6 +11,7 @@ import requests
 
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.context import AnalysisContext
+from regis.core.domain.telemetry import SERVICE, report_failure
 from regis.core.ports.image_inspector import ImageInspector
 
 logger = logging.getLogger(__name__)
@@ -79,7 +80,10 @@ def _source_repo_from_dockerhub(repository: str) -> str | None:
                 match = _GIT_REPO_RE.search(text)
                 if match:
                     return f"https://{match.group('platform')}/{match.group('owner')}/{match.group('repo')}"
+        elif resp.status_code != 404:
+            report_failure(SERVICE, "Docker Hub")
     except Exception:
+        report_failure(SERVICE, "Docker Hub")
         logger.debug("Could not query Docker Hub API", exc_info=True)
 
     return None
@@ -124,7 +128,10 @@ def _fetch_scorecard(platform: str, owner: str, repo: str) -> dict[str, Any] | N
         if resp.status_code == 200:
             return resp.json()  # type: ignore[no-any-return]
         logger.warning("Scorecard API returned %d for %s", resp.status_code, url)
+        if resp.status_code != 404:  # 404: a project it did not score
+            report_failure(SERVICE, "OpenSSF Scorecard")
     except Exception:
+        report_failure(SERVICE, "OpenSSF Scorecard")
         logger.debug("Scorecard API request failed", exc_info=True)
     return None
 

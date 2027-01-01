@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -220,6 +221,7 @@ class OciAnalyzer(BaseAnalyzer):
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 futures = [
                     executor.submit(
+                        contextvars.copy_context().run,
                         self._inspect_platform,
                         ctx.inspector,
                         e.get("digest", ""),

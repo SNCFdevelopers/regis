@@ -24,6 +24,7 @@ from typing import Any
 from cryptography import x509
 
 from regis.core.domain.errors import RegistryError, ToolError
+from regis.core.domain.telemetry import report_error
 from regis.core.ports.image_inspector import ImageInspector
 
 BUNDLE_MEDIA_PREFIX = "application/vnd.dev.sigstore.bundle"
@@ -164,6 +165,7 @@ def verify(
         try:
             outcome[claimed] = confirm(*claimed)
         except ToolError as exc:
+            report_error(exc)
             gaps.append(f"signature verification failed: {exc}")
 
     keys: list[str] = []
@@ -172,6 +174,7 @@ def verify(
         try:
             keys, key_gaps = confirm_keys()
         except ToolError as exc:
+            report_error(exc)
             key_gaps = [str(exc)]
         gaps.extend(f"key signature verification failed: {gap}" for gap in key_gaps)
 

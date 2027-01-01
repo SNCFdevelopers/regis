@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from regis.core.domain.errors import RegistryError, ToolError
+from regis.core.domain.telemetry import report_error
 from regis.core.model.image_reference import ImageReference
 from regis.core.ports.image_inspector import ImageInspector
 from regis.core.ports.tool_runner import ToolRunner
@@ -230,6 +231,7 @@ def _from_attestation(
         try:
             verified, failures = tools.verified_attestations(target, predicate_type)
         except ToolError as exc:
+            report_error(exc)
             gaps = (*gaps, f"lineage attestation verification failed: {exc}")
             continue
         statements.extend(verified)

@@ -11,6 +11,7 @@ CLI composition root, so the core references no adapter type.
 
 from __future__ import annotations
 
+import contextvars
 import logging
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -20,10 +21,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from regis.core.domain import telemetry
 from regis.core.domain.analyzers.document import DocumentAnalyzer
 from regis.core.domain.analyzers.metadata import MetadataAnalyzer
 from regis.core.domain.context import AnalysisContext
-from regis.core.domain.errors import AnalyzerError, RegistryError, ToolError
+from regis.core.domain.errors import AnalyzerError, error_kind
 from regis.core.domain.producers import inputs_digest
 from regis.core.domain.upstream import UpstreamLookup
 from regis.core.domain.vex import VexDocument
@@ -63,21 +65,6 @@ class AnalyzerOutcome:
 
 
 ProgressCallback = Callable[[AnalyzerOutcome], None]
-
-
-# Maps a caught exception to (error stub "type", AnalyzerOutcome error_type).
-_ERROR_KIND: tuple[tuple[type[BaseException], str], ...] = (
-    (RegistryError, "registry"),
-    (AnalyzerError, "analysis"),
-    (ToolError, "tool"),
-)
-
-
-def _classify(exc: BaseException) -> str:
-    for exc_type, kind in _ERROR_KIND:
-        if isinstance(exc, exc_type):
-            return kind
-    return "unexpected"
 
 
 #: Values an analyzer may declare as ``depends_on`` (see report.schema.json).
@@ -223,17 +210,19 @@ class AnalyzeImage:
         directly via ``self._tools``.
         """
         analyzer = analyzer_cls()
+        name = getattr(analyzer, "name", analyzer_cls.__name__)
         inspector = self._inspector_factory(image)
         start = time.monotonic()
         try:
             upstream = self._upstream_lookup(image, inspector, self._tools, metadata)
-            return self._dispatch(
-                analyzer, image, inspector, self._tools, metadata, upstream
-            )
+            with telemetry.analyzer(name):
+                return self._dispatch(
+                    analyzer, image, inspector, self._tools, metadata, upstream
+                )
         finally:
             logger.debug(
                 "analyzer %s finished in %.2fs",
-                getattr(analyzer, "name", analyzer_cls.__name__),
+                name,
                 time.monotonic() - start,
             )
 
@@ -276,9 +265,10 @@ class AnalyzeImage:
             # raises is still timed and the draining thread reads a real elapsed.
             start_times[name] = time.monotonic()
             try:
-                return name, self._dispatch(
-                    cls(), image, inspector, tools, metadata, upstream
-                )
+                with telemetry.analyzer(name):
+                    return name, self._dispatch(
+                        cls(), image, inspector, tools, metadata, upstream
+                    )
             finally:
                 logger.debug(
                     "analyzer %s finished in %.2fs",
@@ -290,7 +280,10 @@ class AnalyzeImage:
         try:
             with ThreadPoolExecutor(max_workers=workers) as executor:
                 futures = {
-                    executor.submit(_timed, name, cls): name
+                    # A copy of the context, so the span is a child of the run's.
+                    executor.submit(
+                        contextvars.copy_context().run, _timed, name, cls
+                    ): name
                     for name, cls in selected.items()
                 }
                 for future in as_completed(futures):
@@ -303,7 +296,7 @@ class AnalyzeImage:
                             on_progress(AnalyzerOutcome(name, elapsed))
                     # Capture and classify any analyzer failure; never abort the run.
                     except Exception as exc:  # noqa: BLE001
-                        kind = _classify(exc)
+                        kind = error_kind(exc)
                         reports[name] = {
                             "analyzer": name,
                             "error": {"type": kind, "message": str(exc)},
@@ -393,11 +386,12 @@ class AnalyzeImage:
         )
         if run_metadata:
             started = time.monotonic()
-            reports[MetadataAnalyzer.name] = MetadataAnalyzer(
-                metadata=metadata,
-                meta_schema_paths=meta_schema_paths,
-                advisory=meta_advisory,
-            ).analyze()
+            with telemetry.analyzer(MetadataAnalyzer.name):
+                reports[MetadataAnalyzer.name] = MetadataAnalyzer(
+                    metadata=metadata,
+                    meta_schema_paths=meta_schema_paths,
+                    advisory=meta_advisory,
+                ).analyze()
             if on_progress is not None:
                 on_progress(
                     AnalyzerOutcome(MetadataAnalyzer.name, time.monotonic() - started)
@@ -405,16 +399,19 @@ class AnalyzeImage:
         if run_document:
             started = time.monotonic()
             try:
-                analyzer = DocumentAnalyzer(sources, metadata, self._document_fetcher)
-                report = analyzer.analyze()
-                analyzer.validate(report)
+                with telemetry.analyzer(DocumentAnalyzer.name):
+                    analyzer = DocumentAnalyzer(
+                        sources, metadata, self._document_fetcher
+                    )
+                    report = analyzer.analyze()
+                    analyzer.validate(report)
                 reports[DocumentAnalyzer.name] = report
                 outcome = AnalyzerOutcome(
                     DocumentAnalyzer.name, time.monotonic() - started
                 )
             # Same contract as the pool: a failure is a stub, never a pass.
             except Exception as exc:  # noqa: BLE001
-                kind = _classify(exc)
+                kind = error_kind(exc)
                 reports[DocumentAnalyzer.name] = {
                     "analyzer": DocumentAnalyzer.name,
                     "error": {"type": kind, "message": str(exc)},

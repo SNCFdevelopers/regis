@@ -11,6 +11,7 @@ graph TB
   VulnDb@{ shape: rectangle, label: "Vulnerability database" }
   WebApis@{ shape: rectangle, label: "Web APIs" }
   Sigstore@{ shape: rectangle, label: "Sigstore" }
+  Collector@{ shape: rectangle, label: "OpenTelemetry collector" }
   ToolSources@{ shape: rectangle, label: "Tool downloads" }
   Operator -. "`runs with an image and a playbook`" .-> Regis
   SecurityTeam -. "`writes playbooks for`" .-> Regis
@@ -20,9 +21,10 @@ graph TB
   Regis -. "`grype downloads`" .-> VulnDb
   Regis -. "`queries, through analyzers`" .-> WebApis
   Regis -. "`cosign verifies`" .-> Sigstore
+  Regis -. "`exports spans`" .-> Collector
   Regis -. "`fetches pinned tools`" .-> ToolSources
   classDef muted fill:#64748b,stroke:#475569,color:#f8fafc
-  class Integrations,Orchestrators,Registries,VulnDb,WebApis,Sigstore,ToolSources muted
+  class Integrations,Orchestrators,Registries,VulnDb,WebApis,Sigstore,Collector,ToolSources muted
   classDef primary fill:#3b82f6,stroke:#2563eb,color:#eff6ff
   class Regis primary
-  linkStyle 0,1,2,3,4,5,6,7,8 stroke:#8D8D8D,stroke-dasharray:8 4
+  linkStyle 0,1,2,3,4,5,6,7,8,9 stroke:#8D8D8D,stroke-dasharray:8 4

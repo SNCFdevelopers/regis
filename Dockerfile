@@ -37,12 +37,13 @@ COPY regis/ regis/
 
 # Core install only, pinned exactly to uv.lock — the same lock pip-audit
 # scans in CI. --no-editable bakes the package into site-packages; --no-dev
-# keeps the dev dependency group out of the runtime venv.
+# keeps the dev dependency group out of the runtime venv. The otel extra exports
+# the traces when an OTLP endpoint is set (docs/usage/telemetry.md).
 # The bytecode prune is defense-in-depth: uv doesn't compile .pyc by default,
 # but a build-backend hook could still leave caches behind.
 SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 RUN VERSION=$(awk -F'"' '/^version = / { print $2; exit }' pyproject.toml) && \
-    SETUPTOOLS_SCM_PRETEND_VERSION="$VERSION" uv sync --locked --no-dev --no-editable && \
+    SETUPTOOLS_SCM_PRETEND_VERSION="$VERSION" uv sync --locked --no-dev --extra otel --no-editable && \
     find /opt/venv -type d -name __pycache__ -prune -exec rm -rf {} + && \
     find /opt/venv -type f -name '*.pyc' -delete
 

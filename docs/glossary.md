@@ -15,6 +15,7 @@ The word "rule" used to mean four things. It is split into four layers: **findin
 | finding | a problem an analyzer detects locally |
 | integration | a project outside this repository that runs regis or reads its report, such as `regis-gitlab`, `regis-action` or `regis-backstage` |
 | metric | a value an analyzer exposes under `results.*`, which criteria read |
+| outcome | what the rules of a run say in one word, on its trace: `failed`, `incomplete` or `passed` (`regis.outcome`). Not the conclusion, which depends on the tiers, nor the status of a span, which says whether regis worked |
 | playbook | a YAML document (`apiVersion`, `kind`, `metadata`, `spec`) that binds criteria into rules, sorts images into tiers and describes the presentation |
 | presentation | the `spec.presentation` section of a playbook, which drives how the report is rendered |
 | report | the serialised output of a run, versioned by `schemaVersion`; the contract integrations read |

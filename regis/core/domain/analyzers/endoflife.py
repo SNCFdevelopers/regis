@@ -18,6 +18,7 @@ from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.analyzers.labels import analyzer_labels, image_declarations
 from regis.core.domain.context import AnalysisContext
 from regis.core.domain.declarations import operator_declarations
+from regis.core.domain.telemetry import SERVICE, report_failure
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +112,10 @@ def _fetch_cycles(product: str) -> list[dict[str, Any]] | None:
         if resp.status_code == 200:
             return resp.json()  # type: ignore[no-any-return]
         logger.info("endoflife.date returned %d for %s", resp.status_code, url)
+        if resp.status_code != 404:  # 404: a product it does not know
+            report_failure(SERVICE, "endoflife.date")
     except Exception:
+        report_failure(SERVICE, "endoflife.date")
         logger.debug("endoflife.date request failed", exc_info=True)
     return None
 

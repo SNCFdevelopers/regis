@@ -23,6 +23,8 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
+from regis.core.domain.errors import RegistryError
+from regis.core.domain.telemetry import report_error
 from regis.core.ports.image_inspector import ImageInspector
 
 _Key = tuple[str, tuple[Any, ...]]
@@ -43,7 +45,13 @@ class CachingImageInspector(ImageInspector):
         with self._lock:
             if key in self._cache:
                 return self._cache[key]
-            value = compute()  # exception propagates here -> key never stored
+            try:
+                value = compute()  # exception propagates here -> key never stored
+            except RegistryError as exc:
+                # Analyzers often go on without what they could not read: this is
+                # the one place that sees every failed read.
+                report_error(exc)
+                raise
             self._cache[key] = value
             return value
 

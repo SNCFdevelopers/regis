@@ -10,6 +10,7 @@ import requests
 
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.context import AnalysisContext
+from regis.core.domain.telemetry import SERVICE, report_failure
 
 logger = logging.getLogger(__name__)
 
@@ -41,9 +42,12 @@ class PopularityAnalyzer(BaseAnalyzer):
             resp = requests.get(url, timeout=10)
             if resp.status_code != 200:
                 logger.info("Docker Hub returned %d for %s", resp.status_code, url)
+                if resp.status_code != 404:  # 404: a repository it does not hold
+                    report_failure(SERVICE, "Docker Hub")
                 return {**self._empty(repository), **provenance}
             data = resp.json()
         except Exception:
+            report_failure(SERVICE, "Docker Hub")
             logger.debug("Docker Hub request failed", exc_info=True)
             return {**self._empty(repository), **provenance}
 
