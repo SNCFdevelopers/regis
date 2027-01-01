@@ -95,8 +95,9 @@ def run_playbooks(
             A path found there is not loaded again.
 
     Returns:
-        A copy of ``analysis_report`` merged with ``playbooks``, ``playbook``,
-        and ``links`` keys populated from evaluation results.
+        A copy of ``analysis_report`` merged with ``playbooks``, ``playbook``
+        (the first one, whose ``rules`` and ``rules_summary`` are also at the top
+        level) and ``links`` keys populated from evaluation results.
 
     Raises:
         PlaybookError: When a playbook cannot be loaded, fails schema
@@ -145,6 +146,10 @@ def run_playbooks(
     if playbook_results:
         final_report["playbooks"] = playbook_results
         final_report["playbook"] = playbook_results[0]
+        # evaluate() leaves the rules of the last playbook it ran in the envelope: the
+        # top level must name the same playbook as ``playbook``, whose hash SARIF cites.
+        final_report["rules"] = playbook_results[0]["rules"]
+        final_report["rules_summary"] = playbook_results[0]["rules_summary"]
 
     all_links: list[dict[str, Any]] = []
     for pb_res in playbook_results:
