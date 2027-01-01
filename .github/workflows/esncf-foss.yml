@@ -1,0 +1,53 @@
+# Checks the decided ADRs, the esncf-foss track's included, with ontrack (experiment, see SNCFdevelopers/gouvernance#134).
+# The track is a private package on GitHub Packages. Only this job installs it, from tools/esncf-foss
+# (its own lockfile), with a token that has read:packages on the organization (secret ESNCF_FOSS_TOKEN).
+# The root package.json and package-lock.json do not name it, so `npm ci` elsewhere (diagrams,
+# contributors, Dependabot) needs no token.
+name: esncf-foss
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Secrets are not given to forks or Dependabot: the job says so and skips instead of failing.
+      HAS_TOKEN: ${{ secrets.ESNCF_FOSS_TOKEN != '' }}
+    steps:
+      - if: env.HAS_TOKEN != 'true'
+        run: echo "::warning::ESNCF_FOSS_TOKEN is not available to this run; the esncf-foss track is not checked."
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - if: env.HAS_TOKEN == 'true'
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+          install_args: --locked
+          cache: false # the job reads a secret: no cache (ADR-0030)
+      - if: env.HAS_TOKEN == 'true'
+        run: npm ci --ignore-scripts
+      - name: Install the esncf-foss track, from its own lockfile
+        if: env.HAS_TOKEN == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.ESNCF_FOSS_TOKEN }}
+        working-directory: tools/esncf-foss # its .npmrc names the registry and the token variable
+        run: npm ci --ignore-scripts
+      - name: Show the track to ontrack, in this job only
+        if: env.HAS_TOKEN == 'true'
+        # ontrack reads the tracks from the root package.json and node_modules: name the track
+        # there and link the installed package and its command, without touching the lockfile.
+        run: |
+          npm pkg set devDependencies.esncf-foss=npm:@sncfdevelopers/esncf-foss@0.4.0
+          ln -s ../tools/esncf-foss/node_modules/esncf-foss node_modules/esncf-foss
+          echo "$GITHUB_WORKSPACE/tools/esncf-foss/node_modules/.bin" >> "$GITHUB_PATH"
+      - if: env.HAS_TOKEN == 'true'
+        run: npx --no-install ontrack check
