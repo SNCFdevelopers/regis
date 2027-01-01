@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.47.0](https://github.com/SNCFdevelopers/regis/compare/v0.46.0...v0.47.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **report:** keep every verdict in playbooks only ([#1036](https://github.com/SNCFdevelopers/regis/issues/1036))
+* **cli:** judge a report the same way on every path ([#1035](https://github.com/SNCFdevelopers/regis/issues/1035))
+
+### Features
+
+* **report:** keep every verdict in playbooks only ([#1036](https://github.com/SNCFdevelopers/regis/issues/1036)) ([330d71f](https://github.com/SNCFdevelopers/regis/commit/330d71fe7140822424686f47bc52a05bdaa1ec4b))
+
+
+### Bug Fixes
+
+* **cli:** judge a report the same way on every path ([#1035](https://github.com/SNCFdevelopers/regis/issues/1035)) ([d215784](https://github.com/SNCFdevelopers/regis/commit/d2157849286f075c40a056f854e3b7aea7bc0c0c))
+* **report:** keep the first playbook's rules at the top of the report ([#1033](https://github.com/SNCFdevelopers/regis/issues/1033)) ([6164d3d](https://github.com/SNCFdevelopers/regis/commit/6164d3d2a15a8fffe09c68b30ce29853168e2f55))
+
 ## [0.46.0](https://github.com/SNCFdevelopers/regis/compare/v0.45.0...v0.46.0) (2026-12-19)
 
 
