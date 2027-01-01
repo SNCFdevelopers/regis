@@ -25,8 +25,6 @@ from regis.core.domain.upstream import (
 from regis.core.model.image_reference import ImageReference
 from tests.fakes import (
     FakeImageInspector,
-    FakePresentationRenderer,
-    FakeReportSink,
     FakeToolRunner,
 )
 
@@ -448,8 +446,6 @@ def test_analyze_image_shares_one_lookup_and_uses_the_upstream_factory() -> None
     use_case = AnalyzeImage(
         tools=FakeToolRunner(),
         inspector_factory=lambda image: FakeImageInspector(tags=["1"]),
-        sink=FakeReportSink(),
-        presentation=FakePresentationRenderer(),
         upstream_inspector_factory=upstream_factory,
     )
     meta = {"upstream": "docker.io/library/redis"}

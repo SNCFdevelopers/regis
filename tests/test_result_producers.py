@@ -21,8 +21,6 @@ from regis.core.model.image_reference import ImageReference
 from regis.core.model.report import REPORT_SCHEMA_VERSION
 from tests.fakes import (
     FakeImageInspector,
-    FakePresentationRenderer,
-    FakeReportSink,
     FakeToolRunner,
 )
 
@@ -43,8 +41,6 @@ def _use_case(tools: FakeToolRunner | None = None) -> AnalyzeImage:
     return AnalyzeImage(
         tools=tools or FakeToolRunner(),
         inspector_factory=lambda image: FakeImageInspector(),
-        sink=FakeReportSink(),
-        presentation=FakePresentationRenderer(),
     )
 
 
@@ -182,13 +178,7 @@ def test_a_database_reader_that_returns_no_mapping_is_ignored() -> None:
 
 def _run(selected: dict[str, type], tools: FakeToolRunner | None = None) -> dict:
     uc = _use_case(tools)
-    with patch(
-        "regis.core.application.analyze_image.run_playbooks",
-        lambda paths, report, **kwargs: dict(report),
-    ):
-        return uc.run_and_evaluate(
-            IMAGE, selected, url="app:1.0", digest="sha256:d", formats=["json"]
-        ).report
+    return uc.analyze(IMAGE, selected, url="app:1.0", digest="sha256:d")
 
 
 def test_report_holds_one_entry_per_result() -> None:

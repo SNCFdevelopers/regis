@@ -76,9 +76,8 @@ class TestRerunReportNotFound:
 class TestRerunMetadataUpdatesReport:
     """Happy-path: metadata analyzer patches an existing report on disk."""
 
-    @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
-    def test_rerun_metadata_updates_report(self, mock_discover, mock_validate):
+    def test_rerun_metadata_updates_report(self, mock_discover):
         mock_discover.return_value = {"metadata": MetadataAnalyzer}
 
         existing_report = {
@@ -125,9 +124,8 @@ class TestRerunMetadataUpdatesReport:
             # A report written before producers existed gets no partial object.
             assert "producers" not in updated
 
-    @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
-    def test_rerun_refreshes_only_its_producer(self, mock_discover, mock_validate):
+    def test_rerun_refreshes_only_its_producer(self, mock_discover):
         mock_discover.return_value = {"metadata": MetadataAnalyzer}
         oci = {"depends_on": "time"}
         existing_report = {
@@ -166,11 +164,8 @@ class TestRerunMetadataUpdatesReport:
                 "metadata": {"depends_on": "call"},
             }
 
-    @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
-    def test_rerun_metadata_result_contains_analyzer_key(
-        self, mock_discover, mock_validate
-    ):
+    def test_rerun_metadata_result_contains_analyzer_key(self, mock_discover):
         """The metadata result dict written to results["metadata"] should carry the
         "analyzer" key set to "metadata"."""
         mock_discover.return_value = {"metadata": MetadataAnalyzer}
@@ -215,60 +210,6 @@ class TestRerunMetadataUpdatesReport:
             assert updated["results"]["metadata"]["analyzer"] == "metadata"
 
 
-class TestRerunReplaysPlaybookEvaluation:
-    """Playbook re-evaluation must run during --rerun."""
-
-    @patch("regis.core.application.evaluate.validate_report")
-    @patch("regis.core.application.evaluate.run_playbooks")
-    @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
-    def test_rerun_replays_playbook_evaluation(
-        self, mock_discover, mock_run_playbooks, mock_validate
-    ):
-        mock_discover.return_value = {"metadata": MetadataAnalyzer}
-
-        existing_report = {
-            "version": "0.1.0",
-            "request": {
-                "url": "registry.example/repo:latest",
-                "analyzers": [],
-                "registry": "r",
-                "repository": "repo",
-                "tag": "latest",
-                "timestamp": "2024-01-01T00:00:00+00:00",
-            },
-            "results": {},
-        }
-
-        # run_playbooks must return a valid report-shaped dict so that
-        # validate_report and subsequent writes don't blow up.
-        mock_run_playbooks.return_value = {
-            **existing_report,
-            "results": {"metadata": {"analyzer": "metadata", "valid": True}},
-        }
-
-        runner = CliRunner()
-        with runner.isolated_filesystem():
-            report_dir = Path("my_report")
-            report_dir.mkdir()
-            (report_dir / "report.json").write_text(
-                json.dumps(existing_report), encoding="utf-8"
-            )
-
-            result = runner.invoke(
-                main,
-                [
-                    "analyze",
-                    "--rerun",
-                    "metadata",
-                    "--report",
-                    str(report_dir),
-                ],
-            )
-
-            assert result.exit_code == 0, result.output
-            mock_run_playbooks.assert_called_once()
-
-
 class TestRerunMergeMeta:
     """--merge-meta merges new keys into existing metadata instead of replacing."""
 
@@ -288,9 +229,8 @@ class TestRerunMergeMeta:
         }
         (report_dir / "report.json").write_text(json.dumps(report), encoding="utf-8")
 
-    @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
-    def test_merge_meta_preserves_existing_keys(self, mock_discover, mock_validate):
+    def test_merge_meta_preserves_existing_keys(self, mock_discover):
         mock_discover.return_value = {"metadata": MetadataAnalyzer}
 
         runner = CliRunner()
@@ -325,9 +265,8 @@ class TestRerunMergeMeta:
             assert updated["metadata"]["SHARED_KEY"] == "new"
             assert updated["metadata"]["NEW_KEY"] == "added"
 
-    @patch("regis.core.application.evaluate.validate_report")
     @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
-    def test_without_merge_meta_replaces_metadata(self, mock_discover, mock_validate):
+    def test_without_merge_meta_replaces_metadata(self, mock_discover):
         mock_discover.return_value = {"metadata": MetadataAnalyzer}
 
         runner = CliRunner()

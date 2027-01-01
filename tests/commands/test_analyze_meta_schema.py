@@ -39,9 +39,7 @@ class _DummyAnalyzer(BaseAnalyzer):
         pass
 
 
-def _report(
-    *, valid=True, sources=(), invalid_field=None, rules=(), enforcement="enforcing"
-):
+def _report(*, valid=True, sources=(), invalid_field=None, enforcement="enforcing"):
     validation = {}
     if invalid_field:
         validation[invalid_field] = {
@@ -49,6 +47,8 @@ def _report(
             "error": f"'{invalid_field}' is a required property",
         }
     return {
+        "schemaVersion": 7,
+        "version": "0.0.0",
         "request": {
             "url": "registry.example/repo:latest",
             "registry": "registry-1.docker.io",
@@ -69,8 +69,6 @@ def _report(
                 "enforcement": enforcement,
             },
         },
-        "rules": list(rules),
-        "playbooks": [],
     }
 
 
@@ -82,19 +80,12 @@ def runner():
 @pytest.fixture()
 def mock_infra():
     """Patch the registry and the use-case; the report is supplied per test."""
-    from regis.core.application.analyze_image import AnalysisResult
-
     client = MagicMock()
     client.get_digest.return_value = "sha256:abc"
     use_case = MagicMock()
 
-    def _set(report, *, breaches=0):
-        use_case.run_and_evaluate.return_value = AnalysisResult(
-            report=report,
-            has_breaches=breaches > 0,
-            breach_count=breaches,
-            breached_slugs=["r"] * breaches,
-        )
+    def _set(report):
+        use_case.analyze.return_value = report
 
     with (
         patch(
@@ -158,7 +149,7 @@ class TestMetaSchemaOption:
         )
 
         assert result.exit_code == 0, result.output
-        kwargs = mock_infra["use_case"].run_and_evaluate.call_args.kwargs
+        kwargs = mock_infra["use_case"].analyze.call_args.kwargs
         assert list(kwargs["meta_schema_paths"]) == [schema]
 
     def test_bundle_schema_is_forwarded(self, runner, tmp_path, mock_infra):
@@ -177,7 +168,7 @@ class TestMetaSchemaOption:
         )
 
         assert result.exit_code == 0, result.output
-        kwargs = mock_infra["use_case"].run_and_evaluate.call_args.kwargs
+        kwargs = mock_infra["use_case"].analyze.call_args.kwargs
         assert list(kwargs["meta_schema_paths"]) == [bundle / "meta.schema.json"]
 
     def test_bundle_and_explicit_schemas_stack_in_order(
@@ -201,7 +192,7 @@ class TestMetaSchemaOption:
         )
 
         assert result.exit_code == 0, result.output
-        kwargs = mock_infra["use_case"].run_and_evaluate.call_args.kwargs
+        kwargs = mock_infra["use_case"].analyze.call_args.kwargs
         assert list(kwargs["meta_schema_paths"]) == [
             bundle / "meta.schema.json",
             schema,
@@ -265,8 +256,7 @@ class TestMalformedCallExitCode:
     def test_exit_three_wins_over_a_rule_breach(self, runner, tmp_path, mock_infra):
         schema = _schema(tmp_path / "s.json", "SAISINE_URL")
         mock_infra["set_report"](
-            _report(valid=False, sources=[schema], invalid_field="SAISINE_URL"),
-            breaches=2,
+            _report(valid=False, sources=[schema], invalid_field="SAISINE_URL")
         )
 
         result = runner.invoke(
@@ -352,7 +342,7 @@ class TestPreservedBehaviourWithoutSchemaSource:
         assert result.exit_code == 0, result.output
         assert "playbook.yaml" in result.output
         assert "not a bundle" in result.output
-        kwargs = mock_infra["use_case"].run_and_evaluate.call_args.kwargs
+        kwargs = mock_infra["use_case"].analyze.call_args.kwargs
         assert list(kwargs["meta_schema_paths"]) == []
 
     def test_bundle_without_schema_does_not_warn(self, runner, tmp_path, mock_infra):
@@ -399,7 +389,6 @@ class TestRerunMetadata:
             json.dumps(self._EXISTING), encoding="utf-8"
         )
         with (
-            patch("regis.core.application.evaluate.validate_report"),
             patch(
                 "regis.adapters.driving.cli.commands.analyze._discover_analyzers",
                 return_value={"dummy": _DummyAnalyzer},
@@ -472,7 +461,7 @@ class TestAdvisoryMode:
         # The suspended sanction stays loud: the failing field is still named.
         assert "SAISINE_URL" in result.output
         assert "advisory" in result.output
-        kwargs = mock_infra["use_case"].run_and_evaluate.call_args.kwargs
+        kwargs = mock_infra["use_case"].analyze.call_args.kwargs
         assert kwargs["meta_advisory"] is True
 
     def test_advisory_via_environment(self, runner, tmp_path, mock_infra):
@@ -499,7 +488,7 @@ class TestAdvisoryMode:
         )
 
         assert result.exit_code == 0, result.output
-        kwargs = mock_infra["use_case"].run_and_evaluate.call_args.kwargs
+        kwargs = mock_infra["use_case"].analyze.call_args.kwargs
         assert kwargs["meta_advisory"] is True
 
     def test_enforcing_is_the_default(self, runner, tmp_path, mock_infra):
@@ -521,7 +510,7 @@ class TestAdvisoryMode:
         )
 
         assert result.exit_code == 3, result.output
-        kwargs = mock_infra["use_case"].run_and_evaluate.call_args.kwargs
+        kwargs = mock_infra["use_case"].analyze.call_args.kwargs
         assert kwargs["meta_advisory"] is False
 
     def test_advisory_does_not_mask_a_rule_breach(self, runner, tmp_path, mock_infra):
@@ -533,8 +522,7 @@ class TestAdvisoryMode:
                 sources=[schema],
                 invalid_field="SAISINE_URL",
                 enforcement="advisory",
-            ),
-            breaches=2,
+            )
         )
 
         result = runner.invoke(
@@ -588,7 +576,6 @@ class TestRerunOtherAnalyzerWithMeta:
         use_case.run_one.return_value = {"analyzer": "dummy"}
         use_case.producer_of.return_value = {"depends_on": "time"}
         with (
-            patch("regis.core.application.evaluate.validate_report"),
             patch(
                 "regis.adapters.driving.cli.commands.analyze._discover_analyzers",
                 return_value={"dummy": _DummyAnalyzer},

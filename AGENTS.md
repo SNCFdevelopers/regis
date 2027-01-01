@@ -57,7 +57,7 @@ regis/
       playbook/         #     playbook engine (loader, evaluator, conditions, context, verdict)
       rules/            #     CEL conditions (cel.py), load-time checks, criterion evaluation and merging
       manifest.py · context.py (AnalysisContext) · errors.py
-    application/        #   use-cases: AnalyzeImage, Evaluate, playbook_runner
+    application/        #   use-cases: AnalyzeImage, JudgeReport (every path to a verdict ends there), playbook_runner
   adapters/
     driven/
       registry/         #     RegistryClient, auth, URL parser; Registry/Regctl ImageInspectors

@@ -237,11 +237,6 @@ def test_partial_cache_is_not_served_to_the_default_playbook(
         first = CliRunner().invoke(main, ["analyze", "nginx:latest", "-p", small])
         assert _ran(first.output) == ["a"]
 
-        unjudged = CliRunner().invoke(main, ["analyze", "nginx:latest", "--cache"])
-        judged = CliRunner().invoke(
-            main, ["analyze", "nginx:latest", "--cache", "--evaluate"]
-        )
-    # Without a playbook to evaluate, the cached report is emitted as it is.
-    assert "Using cached report" in unjudged.output
+        judged = CliRunner().invoke(main, ["analyze", "nginx:latest", "--cache"])
     assert "lacks oci: analyzing again." in judged.output
     assert _ran(judged.output) == ["a", "oci"]

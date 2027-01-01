@@ -1,4 +1,4 @@
-"""Composition root: assemble an AnalyzeImage from creds + driven adapters.
+"""Composition root: assemble the use-cases from creds + driven adapters.
 
 This is the one place that knows the concrete adapter types. It hands the
 use-case **callables** (not adapter types) so ``core/application`` stays free of
@@ -28,7 +28,7 @@ from regis.adapters.driven.report.presentation_renderer import (
 from regis.adapters.driven.tools.caching_tool_runner import CachingToolRunner
 from regis.adapters.driven.tools.subprocess_tool_runner import SubprocessToolRunner
 from regis.core.application.analyze_image import AnalyzeImage
-from regis.core.application.evaluate import Evaluate
+from regis.core.application.judge_report import JudgeReport
 from regis.core.model.image_reference import ImageReference
 from regis.core.domain.vex import VexDocument
 from regis.core.ports.image_inspector import ImageInspector
@@ -39,12 +39,6 @@ def build_analyze_image(
     username: str | None,
     password: str | None,
     *,
-    output_dir_template: str = "reports/{registry}/{repository}/{digest}",
-    output_template: str | None = None,
-    theme: str = "default",
-    pretty: bool = True,
-    sections: str = "all",
-    allow_remote_templates: bool = False,
     tool_timeout: int = 300,
     auths: Sequence[str] | None = None,
     vex_documents: tuple[VexDocument, ...] = (),
@@ -53,7 +47,6 @@ def build_analyze_image(
 
     - ``tools``: a shared, stateless SubprocessToolRunner (creds live here).
     - ``inspector_factory``: a fresh regctl ImageInspector per image (creds captured).
-    - ``sink``: a FileReportSink configured with the given output template and options.
     - ``auths``: the ``--auth`` values, read again for the upstream's own registry.
     """
 
@@ -100,42 +93,29 @@ def build_analyze_image(
         # cast narrows the port type for the decorator's extended methods.
         return CachingToolRunner(cast(SubprocessToolRunner, base), share)
 
-    sink = FileReportSink(
-        output_dir_template=output_dir_template,
-        output_template=output_template,
-        theme=theme,
-        pretty=pretty,
-        sections=sections,
-    )
-    presentation = CookiecutterPresentationRenderer(
-        output_dir_template=output_dir_template, allow_remote=allow_remote_templates
-    )
-
     return AnalyzeImage(
         tools=SubprocessToolRunner(username, password, tool_timeout),
         tools_decorator=_decorate_tools,
         inspector_factory=_inspector,
-        sink=sink,
-        presentation=presentation,
         document_fetcher=RequestsDocumentFetcher(),
         upstream_inspector_factory=_upstream_inspector,
         vex_documents=vex_documents,
     )
 
 
-def build_evaluate(
+def build_judge_report(
     *,
-    output_dir_template: str = "reports/dry-run/{timestamp}",
+    output_dir_template: str,
     output_template: str | None = None,
     theme: str = "default",
     pretty: bool = True,
     sections: str = "all",
     allow_remote_templates: bool = False,
-) -> Evaluate:
-    """Wire an Evaluate use-case with a FileReportSink for the dry-run path.
+) -> JudgeReport:
+    """Wire the JudgeReport use-case with a FileReportSink.
 
-    No registry credentials are needed: ``evaluate`` re-reads a local report
-    file rather than hitting a registry.
+    Every path that judges a report goes through it. No registry credentials are
+    needed: it reads a report, not an image.
     """
     sink = FileReportSink(
         output_dir_template=output_dir_template,
@@ -147,7 +127,7 @@ def build_evaluate(
     presentation = CookiecutterPresentationRenderer(
         output_dir_template=output_dir_template, allow_remote=allow_remote_templates
     )
-    return Evaluate(sink=sink, presentation=presentation)
+    return JudgeReport(sink=sink, presentation=presentation)
 
 
 def build_playbook_store() -> OciPlaybookStore:

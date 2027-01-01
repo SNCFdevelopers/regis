@@ -25,6 +25,20 @@ SCHEMAS_BASE_URI = (
     "https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/"
 )
 
+#: The report keys a judgment writes. A report judged again loses them first.
+_VERDICT_KEYS = frozenset(
+    {
+        "playbooks",
+        "playbook",
+        "links",
+        "rules",
+        "rules_summary",
+        "tier",
+        "tier_id",
+        "badges",
+    }
+)
+
 
 def _load(pb_path: str) -> dict[str, Any]:
     """Load one playbook, turning every loading failure into a PlaybookError."""
@@ -75,7 +89,7 @@ def load_playbooks(
 
 def run_playbooks(
     playbook_paths: tuple[str, ...],
-    analysis_report: dict[str, Any],
+    analysis_report: Mapping[str, Any],
     *,
     show_rules: bool = False,
     on_progress: Callable[[str], None] | None = None,
@@ -95,9 +109,9 @@ def run_playbooks(
             A path found there is not loaded again.
 
     Returns:
-        A copy of ``analysis_report`` merged with ``playbooks``, ``playbook``
-        (the first one, whose ``rules`` and ``rules_summary`` are also at the top
-        level) and ``links`` keys populated from evaluation results.
+        A copy of ``analysis_report`` whose verdict keys come from these playbooks
+        alone: a verdict it already carried is dropped. ``playbook`` is the first
+        one; ``rules``, ``rules_summary``, ``tier`` and ``badges`` are copied from it.
 
     Raises:
         PlaybookError: When a playbook cannot be loaded, fails schema
@@ -110,6 +124,7 @@ def run_playbooks(
             on_progress(msg)
 
     resolved_paths = playbook_paths or default_playbook_paths()
+    unjudged = {k: v for k, v in analysis_report.items() if k not in _VERDICT_KEYS}
 
     playbook_results: list[dict[str, Any]] = []
 
@@ -118,7 +133,7 @@ def run_playbooks(
         shown = (pb_def.get("source") or {}).get("uri", pb_path)
         _progress(f"  Evaluating playbook: {shown}...")
 
-        pb_result = evaluate(pb_def, analysis_report, source_name=Path(pb_path).stem)
+        pb_result = evaluate(pb_def, unjudged, source_name=Path(pb_path).stem)
         playbook_results.append(pb_result)
 
         rs = pb_result.get("rules_summary", {})
@@ -142,14 +157,16 @@ def run_playbooks(
                 _progress(f"      {icon} [{r['slug']}] {r['message']}")
             _progress("")
 
-    final_report = {**analysis_report}
+    final_report = {**unjudged}
     if playbook_results:
+        first = playbook_results[0]
         final_report["playbooks"] = playbook_results
-        final_report["playbook"] = playbook_results[0]
-        # evaluate() leaves the rules of the last playbook it ran in the envelope: the
-        # top level must name the same playbook as ``playbook``, whose hash SARIF cites.
-        final_report["rules"] = playbook_results[0]["rules"]
-        final_report["rules_summary"] = playbook_results[0]["rules_summary"]
+        final_report["playbook"] = first
+        # The top level copies one playbook, the one ``playbook`` names.
+        final_report["rules"] = first["rules"]
+        final_report["rules_summary"] = first["rules_summary"]
+        final_report["tier"] = first.get("tier")
+        final_report["badges"] = first.get("badges", [])
 
     all_links: list[dict[str, Any]] = []
     for pb_res in playbook_results:
@@ -161,19 +178,6 @@ def run_playbooks(
         final_report["links"] = all_links
 
     return final_report
-
-
-def promote_first_playbook(report: dict[str, Any]) -> None:
-    """Copy the first playbook's rules, summary, tier and badges to the top level.
-
-    ``--evaluate`` shows these at the top of the report. No-op without playbooks.
-    """
-    if report.get("playbooks"):
-        pb0 = report["playbooks"][0]
-        report["rules"] = pb0.get("rules", [])
-        report["rules_summary"] = pb0.get("rules_summary", {})
-        report["tier"] = pb0.get("tier")
-        report["badges"] = pb0.get("badges", [])
 
 
 def validate_report(report: dict[str, Any]) -> None:
