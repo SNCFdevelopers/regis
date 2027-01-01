@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.48.0](https://github.com/SNCFdevelopers/regis/compare/v0.47.0...v0.48.0) (2027-01-01)
+
+
+### Features
+
+* **report:** say whether the playbook accepts the image ([#1038](https://github.com/SNCFdevelopers/regis/issues/1038)) ([aef4aaa](https://github.com/SNCFdevelopers/regis/commit/aef4aaa2854c7cd57796edaf9156155835ad2254))
+
+
+### Bug Fixes
+
+* **report:** refuse on a certain critical failure despite unfinished rules ([#1040](https://github.com/SNCFdevelopers/regis/issues/1040)) ([56fb6e3](https://github.com/SNCFdevelopers/regis/commit/56fb6e369f0edeaaba1bfcf528148497ecc7be37))
+
 ## [0.47.0](https://github.com/SNCFdevelopers/regis/compare/v0.46.0...v0.47.0) (2027-01-01)
 
 
