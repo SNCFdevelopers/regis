@@ -30,6 +30,7 @@ from typing import Any
 import jsonschema
 
 from regis.core.domain.errors import RegistryError, ToolError
+from regis.core.domain.telemetry import report_error
 from regis.core.model.image_reference import ImageReference
 from regis.core.ports.image_inspector import ImageInspector
 from regis.core.ports.tool_runner import ToolRunner
@@ -123,6 +124,7 @@ def operator_declarations(
     try:
         statements, gaps = tools.verified_attestations(target, PREDICATE_TYPE)
     except ToolError as exc:
+        report_error(exc)
         return OperatorDeclarations(
             gaps=(f"declarations attestation verification failed: {exc}",)
         )

@@ -18,6 +18,12 @@ The conclusion of a playbook fails closed too: with an `incomplete` critical rul
 
 Every tool is pinned with a sha256 per architecture in `regis/adapters/driven/tools/manifest.yaml`, read by both the lazy fetcher and the `Dockerfile`. Outputs are parsed from JSON and checked against regis's schemas; an unreadable output becomes a `tool` error carrying the exit code and the start of stdout and stderr.
 
+## Telemetry
+
+One span per analysis and one per analyzer, exported only when the standard OpenTelemetry variables ask for it ([Traces](../../usage/telemetry.md)). The core calls the OpenTelemetry API alone (`regis/core/domain/telemetry.py`); `regis/adapters/driven/telemetry.py` installs the SDK, an optional extra.
+
+A span's status is the health of the tool, never the verdict. An analyzer that swallows a failure and returns a report without the key must call `report_error()` or `report_failure()`, or its span reads as healthy. Registry reads are already covered, in `CachingImageInspector`. An exception message is never exported, because it may quote a signed URL. Work sent to a thread pool runs in `contextvars.copy_context()`, or it loses its span.
+
 ## Credentials and templates
 
 Registry credentials (`REGIS_USERNAME`/`REGIS_PASSWORD`, or `REGIS_AUTH_<HOST>_*`) are sent only to the registry they name, and never on a command line. Report templates are Cookiecutter templates whose hooks never run; remote templates are refused unless `REGIS_ALLOW_REMOTE_TEMPLATES` is set.

@@ -8,6 +8,7 @@ graph TB
     RegisDriven.ToolsAdapter@{ shape: rectangle, label: "tools" }
     RegisDriven.ReportAdapter@{ shape: rectangle, label: "report" }
     RegisDriven.AnalyzersAdapter@{ shape: rectangle, label: "analyzers" }
+    RegisDriven.TelemetryAdapter@{ shape: rectangle, label: "telemetry" }
   end
   subgraph RegisCore["`Core`"]
     RegisCore.Application@{ shape: rectangle, label: "Application" }
@@ -27,7 +28,7 @@ graph TB
 PresentationRenderer`" .-> RegisCore.Ports
   RegisDriven.AnalyzersAdapter -. "`implements AnalyzerProvider`" .-> RegisCore.Ports
   classDef primary fill:#3b82f6,stroke:#2563eb,color:#eff6ff
-  class RegisCli,RegisDriven.RegistryAdapter,RegisDriven.ToolsAdapter,RegisDriven.ReportAdapter,RegisDriven.AnalyzersAdapter,RegisCore.Application,RegisCore.Domain,RegisCore.Ports,RegisCore.Values primary
+  class RegisCli,RegisDriven.RegistryAdapter,RegisDriven.ToolsAdapter,RegisDriven.ReportAdapter,RegisDriven.AnalyzersAdapter,RegisCore.Application,RegisCore.Domain,RegisCore.Ports,RegisCore.Values,RegisDriven.TelemetryAdapter primary
   classDef muted fill:#64748b,stroke:#475569,color:#f8fafc
   class WebApis muted
   linkStyle 0,1,2,3,4,5,6,7,8 stroke:#8D8D8D,stroke-dasharray:8 4

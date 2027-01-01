@@ -42,6 +42,8 @@ The most frequently repeated `regis analyze` flags can be set via the environmen
 | `REGIS_PASSWORD`       | Registry password paired with `REGIS_USERNAME`. See [Registry Authentication](./registries.md).                             |
 | `REGIS_REGISTRY`       | Comma-separated registry hostnames allowed to receive `REGIS_USERNAME` / `REGIS_PASSWORD`.                                  |
 
+The standard `OTEL_*` variables switch on the export of traces. See [Traces](./telemetry.md).
+
 ## Managing the Cache
 
 `regis` caches analyzer results to improve performance. You can control the cache behavior via:

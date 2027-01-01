@@ -27,6 +27,7 @@ from typing import Any
 from urllib.parse import unquote
 
 from regis.core.domain.errors import RegistryError, ToolError
+from regis.core.domain.telemetry import report_error
 from regis.core.model.image_reference import ImageReference
 from regis.core.ports.image_inspector import ImageInspector
 from regis.core.ports.tool_runner import ToolRunner
@@ -365,6 +366,7 @@ def attested_documents(
     try:
         statements, gaps = tools.verified_attestations(target, PREDICATE_TYPE)
     except ToolError as exc:
+        report_error(exc)
         return AttestedVex(
             digest, gaps=(f"OpenVEX attestation verification failed: {exc}",)
         )

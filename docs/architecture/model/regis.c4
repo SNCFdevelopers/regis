@@ -44,6 +44,9 @@ model {
   sigstore = external 'Sigstore' {
     description 'Signatures and provenance, through cosign'
   }
+  collector = external 'OpenTelemetry collector' {
+    description "The operator's, optional: receives the traces over OTLP"
+  }
   toolSources = external 'Tool downloads' {
     description 'GitHub releases or REGIS_TOOLS_MIRROR'
   }
@@ -88,6 +91,9 @@ model {
       analyzersAdapter = component 'analyzers' {
         description 'Entry-point analyzer discovery'
       }
+      telemetryAdapter = component 'telemetry' {
+        description 'OpenTelemetry SDK, set up when an OTLP endpoint is given'
+      }
     }
   }
 
@@ -111,6 +117,7 @@ model {
   regis.driven.toolsAdapter -> vulnDb 'grype downloads'
   regis.driven.toolsAdapter -> sigstore 'cosign verifies'
   regis.driven.toolsAdapter -> toolSources 'fetches pinned tools'
+  regis.driven.telemetryAdapter -> collector 'exports spans'
   regis.core.domain -> webApis 'queries, through analyzers'
 }
 

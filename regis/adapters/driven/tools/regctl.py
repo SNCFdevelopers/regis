@@ -17,7 +17,7 @@ import tempfile
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from regis.core.domain.errors import RegistryError, ToolError
+from regis.core.domain.errors import NotFoundError, RegistryError, ToolError
 from regis.adapters.driven.tools.resolver import ensure_tool
 
 logger = logging.getLogger(__name__)
@@ -149,7 +149,9 @@ def _invoke(
         stderr = exc.stderr
         if isinstance(stderr, bytes):
             stderr = stderr.decode("utf-8", errors="replace")
-        raise RegistryError(f"regctl failed: {stderr}") from None
+        # The one answer that says nothing of the registry's health.
+        error = NotFoundError if "[http 404]" in (stderr or "") else RegistryError
+        raise error(f"regctl failed: {stderr}") from None
     finally:
         if docker_config_dir is not None:
             shutil.rmtree(docker_config_dir, ignore_errors=True)
