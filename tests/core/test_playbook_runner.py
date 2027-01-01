@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 import responses
 
+from regis.adapters.driven.report.sarif import build_sarif
 from regis.core.application.playbook_runner import (
     SCHEMAS_BASE_URI,
     load_playbooks,
@@ -102,3 +103,44 @@ def test_load_playbooks_attaches_the_source_of_a_pulled_playbook(tmp_path):
     loaded = load_playbooks((str(bundle),), {str(bundle): source})
     report = run_playbooks((str(bundle),), _envelope(), preloaded=loaded)
     assert report["playbook"]["source"] == source
+
+
+def test_a_sarif_receipt_binds_one_playbook_to_its_own_hash(tmp_path):
+    """With several playbooks, the top-level rules are the first one's, as is ``playbook``."""
+    paths = []
+    for name, slugs in (("first", ["a", "b"]), ("second", ["c"])):
+        rules = [
+            {"provider": "core", "criterion": "registry-domain-whitelist", "slug": slug}
+            for slug in slugs
+        ]
+        path = tmp_path / f"{name}.yaml"
+        path.write_text(
+            json.dumps(
+                {
+                    "apiVersion": "regis.io/v1alpha1",
+                    "kind": "Playbook",
+                    "metadata": {
+                        "name": name,
+                        "labels": {"app.kubernetes.io/version": "1.0.0"},
+                    },
+                    "spec": {"rules": rules},
+                }
+            ),
+            encoding="utf-8",
+        )
+        paths.append(str(path))
+
+    report = run_playbooks(tuple(paths), _envelope())
+
+    first, second = report["playbooks"]
+    assert first["ruleset_hash"] != second["ruleset_hash"]
+    assert report["rules_summary"] == first["rules_summary"]
+    sarif = build_sarif(report)["runs"][0]
+    assert [r["id"] for r in sarif["tool"]["driver"]["rules"]] == [
+        "a",
+        "b",
+        "regis-evaluated",
+    ]
+    (receipt,) = sarif["results"]
+    assert receipt["properties"]["evaluated"] == 2
+    assert receipt["properties"]["ruleset_hash"] == first["ruleset_hash"]
