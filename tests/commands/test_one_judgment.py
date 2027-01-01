@@ -109,6 +109,7 @@ class TestEveryPath:
         result = run.by(path, "-p", run.strict, "--fail")
         assert result.exit_code == 1, result.output
         assert "1 rule breaches" in result.output
+        assert "- strict-rule (strict)" in result.output
 
     def test_a_breach_passes_without_fail(self, run: _Run, path: str) -> None:
         assert run.by(path, "-p", run.strict).exit_code == 0
@@ -141,6 +142,34 @@ class TestEveryPath:
         assert judged == fresh
 
 
+def _as_version_7(path: Path) -> None:
+    """Rewrite a report as regis wrote it when the top level copied a playbook."""
+    report = json.loads(path.read_text(encoding="utf-8"))
+    first = report["playbooks"][0]
+    report |= {"schemaVersion": 7, "playbook": first, "tier": None, "badges": []}
+    report |= {key: first[key] for key in ("rules", "rules_summary")}
+    path.write_text(json.dumps(report), encoding="utf-8")
+
+
+@pytest.mark.parametrize("args", [("--cache",), ("--rerun", "size", "--report")])
+def test_a_version_7_report_can_still_be_judged(run: _Run, args) -> None:
+    run.analyze("-p", run.lax)
+    _as_version_7(run.out / "report.json")
+    again = (*args, str(run.out)) if "--report" in args else args
+    result = CliRunner().invoke(
+        main,
+        ["analyze", "nginx:latest", "-p", run.strict, *again]
+        + ([] if "--report" in args else ["-D", str(run.out), "-o", "report.{format}"]),
+    )
+    assert result.exit_code == 0, result.output
+    assert "analyzing again" not in result.output
+    assert run.report["schemaVersion"] == 8
+    assert [pb["playbook_name"] for pb in run.report["playbooks"]] == ["strict"]
+    assert not {"playbook", "rules", "rules_summary", "tier", "badges"} & set(
+        run.report
+    )
+
+
 def test_evaluate_gives_the_verdict_of_the_analysis(run: _Run, tmp_path: Path) -> None:
     run.by("fresh", "-p", run.strict)
     fresh = run.report
@@ -161,13 +190,13 @@ class TestCache:
         _Size.runs = 0
         assert run.analyze("--cache", "-p", run.strict).exit_code == 0
         assert _Size.runs == 0
-        assert run.report["playbook"]["playbook_name"] == "strict"
+        assert run.report["playbooks"][0]["playbook_name"] == "strict"
         assert "metadata" not in run.report
 
     def test_without_playbook_the_builtin_one_judges(self, run: _Run) -> None:
         result = run.by("cache")
         assert result.exit_code == 0, result.output
-        assert run.report["playbook"]["playbook_name"] != "lax"
+        assert run.report["playbooks"][0]["playbook_name"] != "lax"
 
     def test_metadata_left_out_of_the_selection_is_dropped(self, run: _Run) -> None:
         run.by("cache", "-a", "size")
@@ -188,4 +217,4 @@ class TestCache:
         run.out.mkdir()
         (run.out / "report.json").write_text("{ not json", encoding="utf-8")
         assert run.analyze("--cache", "-p", run.lax).exit_code == 0
-        assert run.report["playbook"]["playbook_name"] == "lax"
+        assert run.report["playbooks"][0]["playbook_name"] == "lax"

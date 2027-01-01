@@ -47,12 +47,12 @@ The `metadata` analyzer SHALL always run. A name that matches no discovered anal
 - **THEN** `oci` and `size` run, and nothing else
 
 ### Requirement: A cached report covers what judges it, or is not served
-With `--cache` and without `--analyzer`, a cached report SHALL be served only when it holds a result for every analyzer that the playbooks about to evaluate it read: the given playbooks, or the built-in one with `--evaluate`. Otherwise the image SHALL be analyzed again, and the progress output SHALL name the missing analyzers.
+With `--cache` and without `--analyzer`, a cached report SHALL be served only when it holds a result for every analyzer that the playbooks about to evaluate it read: the given playbooks, or the built-in one when none is given. Otherwise the image SHALL be analyzed again, and the progress output SHALL name the missing analyzers.
 
 #### Scenario: A report cached under another playbook
 - **WHEN** the cached report was produced by a playbook that reads `oci`, and the call passes `--cache` with a playbook that reads `cve`
 - **THEN** the analysis runs again, and the output names `cve` as missing
 
 #### Scenario: A partial report and the built-in playbook
-- **WHEN** the cached report was produced by a playbook that reads one analyzer, and the call passes `--cache --evaluate` without a playbook
+- **WHEN** the cached report was produced by a playbook that reads one analyzer, and the call passes `--cache` without a playbook
 - **THEN** the analysis runs again

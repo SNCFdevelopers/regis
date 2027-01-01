@@ -43,15 +43,69 @@ def _fingerprint(slug: str, req: dict[str, Any]) -> str:
     return hashlib.sha256(key.encode()).hexdigest()[:16]
 
 
+def _run_names(playbooks: list[dict[str, Any]]) -> list[str]:
+    """Name each playbook's run, telling apart the playbooks that share a name."""
+    names: list[str] = []
+    for playbook in playbooks:
+        base = name = str(playbook.get("playbook_name") or "playbook").replace("/", "-")
+        nth = 1
+        while name in names:
+            nth += 1
+            name = f"{base}-{nth}"
+        names.append(name)
+    return names
+
+
 def build_sarif(
     report: dict[str, Any],
     *,
     report_url: str = "",
     dockerfile: str | None = "Dockerfile",
 ) -> dict[str, Any]:
-    """Build the SARIF document (dict) from an evaluated report."""
+    """Build the SARIF document (dict) from a judged report: one run per playbook.
+
+    A report no playbook judged gives one empty run: regis ran, nothing was judged.
+    """
+    playbooks = report.get("playbooks") or []
+    category = f"regis/{(report.get('request') or {}).get('repository')}"
+    runs = [
+        # GitHub Code Scanning refuses two runs of one category in a file. It reads
+        # the category up to the last "/", hence the one that ends the id.
+        _build_run(
+            report,
+            playbook,
+            run_id=f"{category}/{name}/",
+            report_url=report_url,
+            dockerfile=dockerfile,
+        )
+        for playbook, name in zip(playbooks, _run_names(playbooks), strict=True)
+    ] or [
+        _build_run(
+            report,
+            {},
+            run_id=f"{category}/",
+            report_url=report_url,
+            dockerfile=dockerfile,
+        )
+    ]
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": runs,
+    }
+
+
+def _build_run(
+    report: dict[str, Any],
+    playbook: dict[str, Any],
+    *,
+    run_id: str,
+    report_url: str,
+    dockerfile: str | None,
+) -> dict[str, Any]:
+    """Build the SARIF run of one playbook's verdict."""
     req = report.get("request", {})
-    rules = report.get("rules", []) or []
+    rules = playbook.get("rules") or []
 
     descriptors: list[dict[str, Any]] = []
     index: dict[str, int] = {}
@@ -141,12 +195,6 @@ def build_sarif(
             "digest": req.get("digest"),
             "evaluated": len(rules),
         }
-        # Tamper-evident pin of the resolved ruleset: lets a consumer reject a
-        # receipt produced against a loosened or swapped playbook. Omitted when
-        # the report predates this field (backward compatible).
-        ruleset_hash = (report.get("playbook") or {}).get("ruleset_hash")
-        if ruleset_hash:
-            receipt_properties["ruleset_hash"] = ruleset_hash
         receipt: dict[str, Any] = {
             "ruleId": "regis-evaluated",
             "ruleIndex": receipt_index,
@@ -168,24 +216,23 @@ def build_sarif(
             ]
         results.append(receipt)
 
-    return {
-        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
-        "version": "2.1.0",
-        "runs": [
-            {
-                "tool": {
-                    "driver": {
-                        "name": "Regis",
-                        "informationUri": "https://github.com/SNCFdevelopers/regis",
-                        "version": str(report.get("version", "")),
-                        "rules": descriptors,
-                    }
-                },
-                "automationDetails": {"id": f"regis/{req.get('repository')}"},
-                "results": results,
+    run: dict[str, Any] = {
+        "tool": {
+            "driver": {
+                "name": "Regis",
+                "informationUri": "https://github.com/SNCFdevelopers/regis",
+                "version": str(report.get("version", "")),
+                "rules": descriptors,
             }
-        ],
+        },
+        "automationDetails": {"id": run_id},
+        "results": results,
     }
+    # Tamper-evident pin of the resolved ruleset: lets a consumer reject a verdict
+    # reached under a loosened or swapped playbook, breached or clean.
+    if playbook.get("ruleset_hash"):
+        run["properties"] = {"ruleset_hash": playbook["ruleset_hash"]}
+    return run
 
 
 def render_sarif(

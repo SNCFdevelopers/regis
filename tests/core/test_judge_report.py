@@ -10,6 +10,7 @@ import pytest
 from regis.core.application.judge_report import Breach, JudgedReport, JudgeReport
 from regis.core.application.playbook_runner import load_playbooks
 from regis.core.domain.errors import PlaybookError
+from regis.core.model.report import REPORT_SCHEMA_VERSION
 from tests.fakes import FakePresentationRenderer, FakeReportSink
 
 
@@ -102,7 +103,9 @@ def test_an_earlier_verdict_leaves_no_trace(tmp_path) -> None:
     plain = _playbook(tmp_path, "plain", True)
     decorated = _playbook(tmp_path, "decorated", True, extra=_DECORATED)
     first = _judge(_report(), decorated).report
-    assert (first["tier"], len(first["badges"]), len(first["links"])) == ("Gold", 1, 1)
+    (verdict,) = first["playbooks"]
+    assert (verdict["tier"], len(verdict["badges"])) == ("Gold", 1)
+    assert len(first["links"]) == 1
     assert _judge(first, plain).report == _judge(_report(), plain).report
 
 
@@ -120,8 +123,8 @@ def test_a_playbook_does_not_see_the_rules_of_another(tmp_path) -> None:
     a, b = _playbook(tmp_path, "a", False), _playbook(tmp_path, "b", True)
     both = _judge(_report(), a, b).report["playbooks"]
     assert both == [
-        _judge(_report(), a).report["playbook"],
-        _judge(_report(), b).report["playbook"],
+        _judge(_report(), a).report["playbooks"][0],
+        _judge(_report(), b).report["playbooks"][0],
     ]
 
 
@@ -135,12 +138,25 @@ def test_breaches_respect_the_level(tmp_path) -> None:
 def test_the_builtin_playbook_judges_when_none_is_given() -> None:
     judged = _judge(_report())
     assert len(judged.report["playbooks"]) == 1
-    assert judged.report["playbook"]["rules"]
+    assert judged.report["playbooks"][0]["rules"]
 
 
-def test_progress_lists_the_rules_on_request(tmp_path) -> None:
+def test_a_version_7_report_is_judged_into_the_current_format(tmp_path) -> None:
+    """Its copies of the first playbook go, so that one place alone holds a verdict."""
     path = _playbook(tmp_path, "p", False)
-    for listed in (False, True):
-        seen: list[str] = []
-        _judge(_report(), path, list_rules=listed, on_progress=seen.append)
-        assert any("[p-rule]" in line for line in seen) is listed
+    fresh = _judge(_report(), path).report
+    first = fresh["playbooks"][0]
+    old = {
+        **fresh,
+        **{"schemaVersion": 7, "playbook": first, "tier": "Gold", "tier_id": "gold"},
+        **{"rules": first["rules"], "rules_summary": first["rules_summary"]},
+        "badges": [],
+    }
+    assert _judge(old, path).report == fresh
+    assert fresh["schemaVersion"] == REPORT_SCHEMA_VERSION
+
+
+def test_a_later_version_is_not_lowered(tmp_path) -> None:
+    later = {**_report(), "schemaVersion": REPORT_SCHEMA_VERSION + 1}
+    judged = _judge(later, _playbook(tmp_path, "p", True)).report
+    assert judged["schemaVersion"] == REPORT_SCHEMA_VERSION + 1

@@ -189,7 +189,7 @@ def test_report_holds_one_entry_per_result() -> None:
         },
         _VersionedTools({"syft": "1.44.0"}),
     )
-    assert report["schemaVersion"] == REPORT_SCHEMA_VERSION == 7
+    assert report["schemaVersion"] == REPORT_SCHEMA_VERSION == 8
     assert report["producers"] == {
         "freshness": {"depends_on": "time"},
         "sbom": {"depends_on": "image", "tool": "syft", "tool_version": "1.44.0"},

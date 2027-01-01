@@ -70,7 +70,6 @@ def test_mr_evidence_renders_with_v4_playbook_result(tmp_path: Path) -> None:
             "digest": "sha256:fd8d9aa",
             "timestamp": "2026-06-09",
         },
-        "playbook": {"playbook_name": "regis", "score": 69},
         "playbooks": [
             {
                 "playbook_name": "regis",
@@ -78,7 +77,8 @@ def test_mr_evidence_renders_with_v4_playbook_result(tmp_path: Path) -> None:
                 "templates": [
                     {"package": "regis", "directory": "cookiecutters/mr-evidence"}
                 ],
-            }
+            },
+            {"playbook_name": "second", "score": 42, "tier": "Gold"},
         ],
         "results": {},
     }
@@ -90,6 +90,7 @@ def test_mr_evidence_renders_with_v4_playbook_result(tmp_path: Path) -> None:
     text = produced[0].read_text(encoding="utf-8")
     assert "library/busybox" in text
     assert "69%" in text
+    assert "42%" in text and text.count("**Tier**: `Gold`") == 1
 
 
 def test_default_playbook_templates_are_packaged() -> None:

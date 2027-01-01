@@ -221,7 +221,6 @@ class TestMalformedCallExitCode:
             [
                 "nginx:latest",
                 "--fail",
-                "--evaluate",
                 "--meta-schema",
                 str(schema),
                 "--output-dir",
@@ -264,7 +263,6 @@ class TestMalformedCallExitCode:
             [
                 "nginx:latest",
                 "--fail",
-                "--evaluate",
                 "--meta-schema",
                 str(schema),
                 "--output-dir",
@@ -530,7 +528,6 @@ class TestAdvisoryMode:
             [
                 "nginx:latest",
                 "--fail",
-                "--evaluate",
                 "--meta-schema",
                 str(schema),
                 "--meta-advisory",

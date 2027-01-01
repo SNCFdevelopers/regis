@@ -24,6 +24,7 @@ from regis.core.application.analyze_image import AnalyzerOutcome
 from regis.core.application.judge_report import JudgedReport
 from regis.core.application.playbook_runner import (
     load_playbooks as _load_playbooks,
+    unjudged,
 )
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.errors import (
@@ -384,7 +385,6 @@ def _judge(
     playbooks: Mapping[str, dict[str, Any]],
     *,
     formats: list[str],
-    list_rules: bool = False,
     **sink_options: Any,
 ) -> JudgedReport:
     """Judge a report and emit it: the one step every path to a verdict ends with.
@@ -396,7 +396,6 @@ def _judge(
             report,
             playbooks,
             formats=formats,
-            list_rules=list_rules,
             on_progress=_echo_progress,
         )
     except PlaybookError as exc:
@@ -417,9 +416,12 @@ def _conclude(
     if breaches:
         click.echo(
             f"\nError: Analysis failed due to {len(breaches)} rule breaches "
-            f"at level '{fail_level}' or above.",
+            f"at level '{fail_level}' or above:",
             err=True,
         )
+        # The verdict block shows the first playbook; any of them can fail the call.
+        for breach in breaches:
+            click.echo(f"  - {breach.slug} ({breach.playbook})", err=True)
         sys.exit(1)
 
 
@@ -456,7 +458,7 @@ def _read_cache(
     if not path.exists():
         return None
     try:
-        cached = json.loads(path.read_text(encoding="utf-8"))
+        cached = unjudged(json.loads(path.read_text(encoding="utf-8")))
         ensure_schema_version(cached)
         invalid = _invalid_report(cached)
     except Exception as exc:  # noqa: BLE001 - an unreadable cache is a miss
@@ -744,12 +746,6 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     help="Use existing report.json as cache if available.",
 )
 @click.option(
-    "--evaluate",
-    is_flag=True,
-    default=False,
-    help="List the result of each rule while the playbooks judge the report.",
-)
-@click.option(
     "--fail",
     is_flag=True,
     default=False,
@@ -835,7 +831,6 @@ def analyze(
     auth: tuple[str, ...],
     cache: bool,
     platform: str | None = None,
-    evaluate: bool = False,
     fail: bool = False,
     fail_level: str = "critical",
     max_workers: int = 4,
@@ -884,8 +879,10 @@ def analyze(
         if not report_path.exists():
             raise click.ClickException(f"Report not found: {report_path}")
 
-        existing_report = json.loads(report_path.read_text(encoding="utf-8"))
-        # what is patched and replayed must be a report: the schema says so, not the keys
+        # what is patched and judged again must be a report: the schema says so, not
+        # the keys. The verdict it carries is dropped, not checked: an older one has
+        # an older structure.
+        existing_report = unjudged(json.loads(report_path.read_text(encoding="utf-8")))
         ensure_schema_version(existing_report)
         validate_report(existing_report)
 
@@ -956,7 +953,6 @@ def analyze(
             existing_report,
             playbooks,
             formats=formats,
-            list_rules=evaluate,
             output_dir_template=str(report_dir.resolve()),
             output_template="report.{format}",
             pretty=pretty,
@@ -1021,7 +1017,6 @@ def analyze(
             report,
             playbooks,
             formats=formats,
-            list_rules=evaluate,
             output_dir_template=dir_tmpl,
             output_template=output_template,
             theme=theme,

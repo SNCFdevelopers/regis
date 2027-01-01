@@ -368,12 +368,15 @@ def eval_rules(
 
     from regis.core.domain.rules.evaluator import evaluate_rules
 
+    from regis.core.application.playbook_runner import unjudged
     from regis.utils.report import validate_report
 
     try:
         report_data = json.loads(Path(input_path).read_text(encoding="utf-8"))
     except Exception as exc:
         raise click.ClickException(f"Failed to load report file: {exc}") from exc
+    if isinstance(report_data, dict):
+        report_data = unjudged(report_data)
     validate_report(report_data)
 
     if not rules_path:

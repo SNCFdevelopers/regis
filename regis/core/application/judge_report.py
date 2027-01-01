@@ -57,7 +57,6 @@ class JudgeReport:
         playbooks: Mapping[str, dict[str, Any]],
         *,
         formats: Sequence[str],
-        list_rules: bool = False,
         on_progress: Callable[[str], None] | None = None,
     ) -> JudgedReport:
         """Judge *report* and emit the result; *report* itself is left as it is.
@@ -68,7 +67,6 @@ class JudgeReport:
             playbooks: The loaded playbooks by path, in the order they judge; the
                 built-in playbook judges when there is none.
             formats: Output formats to emit (e.g. ``["json"]``).
-            list_rules: When ``True``, progress messages list each rule's result.
             on_progress: Callback receiving the progress messages.
 
         Raises:
@@ -78,7 +76,6 @@ class JudgeReport:
         judged = run_playbooks(
             tuple(playbooks),
             report,
-            show_rules=list_rules,
             on_progress=on_progress,
             preloaded=playbooks,
         )
