@@ -42,7 +42,7 @@ uv tool install git+https://github.com/SNCFdevelopers/regis.git
 Run your first analysis against a public image to see Regis in action:
 
 ```bash
-regis analyze alpine:latest --evaluate --html
+regis analyze alpine:latest --html
 ```
 
 This command:

@@ -9,13 +9,18 @@ def _report(results=None, rules=None, tier="Gold", score=92):
         "schemaVersion": 5,
         "request": {"registry": "r", "repository": "library/nginx", "tag": "1.27"},
         "results": results if results is not None else {},
-        "tier": tier,
-        "rules": rules,
-        "rules_summary": {
-            "score": score,
-            "total": [r["slug"] for r in rules],
-            "passed": [r["slug"] for r in rules if r["passed"]],
-        },
+        "playbooks": [
+            {
+                "playbook_name": "p",
+                "tier": tier,
+                "rules": rules,
+                "rules_summary": {
+                    "score": score,
+                    "total": [r["slug"] for r in rules],
+                    "passed": [r["slug"] for r in rules if r["passed"]],
+                },
+            }
+        ],
     }
 
 

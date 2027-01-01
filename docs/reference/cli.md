@@ -38,13 +38,12 @@ _Output options:_
 - `--html`: Generate a self-contained single-file `report.html`.
 - `--sections all|summary|<slugs>`: Sections to include in the HTML report. Only applies to `--html`.
 - `--markdown`: Also emit a Markdown summary report (`report.md`).
-- `--sarif`: Also emit a SARIF report of playbook verdicts (`report.sarif`) for upload to GitHub Code Scanning (or any SARIF consumer). Each breached rule becomes a SARIF result anchored at the `Dockerfile`, with a `security-severity` mapped from the rule level and a `helpUri` to the criterion's docs. A clean run (rules evaluated, no breach) instead emits a single `kind: "pass"` receipt carrying the image digest, so "evaluated and clean" stays distinguishable from "never analyzed" — an empty run means the image was not governed. The receipt also carries a `ruleset_hash` — a tamper-evident `sha256` fingerprint of the resolved, enforced ruleset (thresholds included) — so a consumer can pin the expected playbook and reject a receipt produced against a loosened or swapped one.
+- `--sarif`: Also emit a SARIF report of playbook verdicts (`report.sarif`) for upload to GitHub Code Scanning (or any SARIF consumer). The file holds one run per playbook, each in its own category, `regis/<repository>/<playbook>`. Each breached rule becomes a SARIF result anchored at the `Dockerfile`, with a `security-severity` mapped from the rule level and a `helpUri` to the criterion's docs. A clean run (rules evaluated, no breach) instead emits a single `kind: "pass"` receipt carrying the image digest, so "evaluated and clean" stays distinguishable from "never analyzed" — an empty run means the image was not governed. Each run carries a `ruleset_hash` in its `properties`, breached or clean — a tamper-evident `sha256` fingerprint of the resolved, enforced ruleset (thresholds included) — so a consumer can pin the expected playbook and reject a verdict reached under a loosened or swapped one.
 - `--pretty/--no-pretty`: Pretty-print the JSON output (default: on).
 
 _Evaluation options:_
 
-- `--evaluate`: List the result of each rule while the playbooks judge the report. The playbooks judge it with or without this option.
-- `--fail`: Exit `1` if any rule of any playbook is breached. Applies to a fresh analysis, `--cache` and `--rerun` alike.
+- `--fail`: Exit `1` if any rule of any playbook is breached, and name those rules. Applies to a fresh analysis, `--cache` and `--rerun` alike.
 - `--fail-level [info|warning|critical]`: Minimum rule level that triggers a command failure (default: critical).
 
 _Performance / caching:_

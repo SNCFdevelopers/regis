@@ -75,7 +75,7 @@ class TestEnsureSchemaVersion:
     def test_constant_is_seven(self):
         from regis.utils.report import REPORT_SCHEMA_VERSION
 
-        assert REPORT_SCHEMA_VERSION == 7
+        assert REPORT_SCHEMA_VERSION == 8
 
     def test_sets_when_missing(self):
         from regis.utils.report import REPORT_SCHEMA_VERSION, ensure_schema_version
@@ -97,17 +97,18 @@ class TestEnsureSchemaVersion:
 
 
 class TestContractFixture:
-    def test_fixture_validates_against_real_validator(self):
+    def test_an_old_report_validates_once_its_verdict_is_dropped(self):
         import json
         from pathlib import Path
 
+        from regis.core.application.playbook_runner import unjudged
         from regis.utils.report import validate_report
 
         fixture = Path(__file__).parent / "fixtures" / "report.v3.json"
         report = json.loads(fixture.read_text(encoding="utf-8"))
 
         assert report["schemaVersion"] == 3
-        validate_report(report)  # must not raise
+        validate_report(unjudged(report))  # must not raise
 
     def test_analyzer_blobs_match_their_schemas(self):
         import json

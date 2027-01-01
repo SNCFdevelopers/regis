@@ -83,7 +83,6 @@ def run_playbooks(
     playbook_paths: tuple[str, ...],
     analysis_report: dict[str, Any],
     formats: list[str],
-    show_rules: bool = False,
 ) -> dict[str, Any]:
     """Load and evaluate playbooks against an analysis report.
 
@@ -97,7 +96,6 @@ def run_playbooks(
         return _core_run(
             playbook_paths,
             analysis_report,
-            show_rules=show_rules,
             on_progress=_echo_progress,
         )
     except PlaybookError as exc:

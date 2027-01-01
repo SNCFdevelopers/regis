@@ -48,21 +48,7 @@ class TestRunPlaybooks:
         "results": {},
     }
 
-    def _make_pb_result(
-        self, *, passed: bool = True, with_rules: bool = False, with_links: bool = False
-    ) -> dict:
-        rules = []
-        if with_rules:
-            rules = [
-                {"slug": "r1", "passed": True, "status": "passed", "message": "ok"},
-                {"slug": "r2", "passed": False, "status": "failed", "message": "fail"},
-                {
-                    "slug": "r3",
-                    "passed": False,
-                    "status": "incomplete",
-                    "message": "missing data",
-                },
-            ]
+    def _make_pb_result(self, *, passed: bool = True, with_links: bool = False) -> dict:
         result = {
             "score": 100 if passed else 0,
             "rules_summary": {
@@ -70,7 +56,7 @@ class TestRunPlaybooks:
                 "total": ["r1"],
                 "score": 100 if passed else 0,
             },
-            "rules": rules,
+            "rules": [],
             "tier": None,
         }
         if with_links:
@@ -91,24 +77,6 @@ class TestRunPlaybooks:
             )
             calls = [str(c) for c in mock_echo.call_args_list]
             assert any("Evaluating" in c for c in calls)
-
-    @patch("regis.core.domain.playbook.engine.load_playbook")
-    @patch("regis.core.domain.playbook.engine.evaluate")
-    def test_show_rules_prints_icons(self, mock_eval, mock_load):
-        mock_load.return_value = {}
-        mock_eval.return_value = self._make_pb_result(with_rules=True)
-
-        with patch("regis.utils.report.click.echo") as mock_echo:
-            run_playbooks(
-                ("local.yaml",),
-                self._ANALYSIS_REPORT,
-                formats=["json"],
-                show_rules=True,
-            )
-            all_output = " ".join(str(c) for c in mock_echo.call_args_list)
-            assert "✅" in all_output
-            assert "❌" in all_output
-            assert "⚠️" in all_output
 
     @patch("regis.core.domain.playbook.engine.load_playbook")
     @patch("regis.core.domain.playbook.engine.evaluate")
@@ -410,15 +378,20 @@ def test_render_and_save_reports_sarif_format(tmp_path):
     report = {
         "version": "0.37.0",
         "request": {"registry": "r", "repository": "x", "tag": "t", "url": "x:t"},
-        "rules": [
+        "playbooks": [
             {
-                "slug": "cve-critical",
-                "level": "critical",
-                "status": "failed",
-                "message": "boom",
-                "analyzers": ["cve"],
-                "criterion": "cve-count",
-            },
+                "playbook_name": "p",
+                "rules": [
+                    {
+                        "slug": "cve-critical",
+                        "level": "critical",
+                        "status": "failed",
+                        "message": "boom",
+                        "analyzers": ["cve"],
+                        "criterion": "cve-count",
+                    },
+                ],
+            }
         ],
     }
     paths = render_and_save_reports(

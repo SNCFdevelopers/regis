@@ -15,44 +15,6 @@
       "type": ["string", "null"],
       "description": "Version of regis that generated this report."
     },
-    "tier": {
-      "type": ["string", "null"],
-      "description": "The earned tier (e.g. Gold, Silver, Bronze) based on playbook conditions."
-    },
-    "tier_id": {
-      "type": "string",
-      "description": "Stable identifier of the earned tier, when the playbook declares one. Absent otherwise."
-    },
-    "badges": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["scope", "class"],
-        "properties": {
-          "slug": {
-            "type": "string",
-            "description": "Unique identifier for the badge."
-          },
-          "scope": {
-            "type": "string",
-            "description": "Domain of the badge (e.g., 'security', 'hygiene')."
-          },
-          "value": {
-            "type": ["string", "null"],
-            "description": "Display value or grade (e.g., 'A', '95%')."
-          },
-          "class": {
-            "type": "string",
-            "enum": ["success", "warning", "error", "information"],
-            "description": "Visual style indicator."
-          },
-          "label": {
-            "type": "string",
-            "description": "The full label string (scope or scope: value)."
-          }
-        }
-      }
-    },
     "metadata": {
       "type": "object",
       "description": "Arbitrary user-provided metadata (from --meta). Optional namespace exposed to rules as metadata.*.",
@@ -60,7 +22,7 @@
     },
     "links": {
       "type": "array",
-      "description": "Custom templated links.",
+      "description": "The links of every playbook, without duplicates.",
       "items": {
         "type": "object",
         "required": ["label", "url"],
@@ -171,118 +133,9 @@
     },
     "playbooks": {
       "type": "array",
-      "description": "List of evaluated playbook results.",
+      "description": "One result per playbook, in the order they judged. Every verdict is here: since schemaVersion 8, the top level copies nothing from it.",
       "items": {
         "$ref": "../playbook/result.schema.json"
-      }
-    },
-    "playbook": {
-      "description": "Primary playbook result (shorthand for playbooks[0]).",
-      "$ref": "../playbook/result.schema.json"
-    },
-    "rules": {
-      "type": "array",
-      "description": "List of unified rule results (promoted from playbooks[0]).",
-      "items": {
-        "type": "object",
-        "required": ["slug", "description", "passed", "status", "message"],
-        "properties": {
-          "slug": {
-            "type": "string",
-            "description": "Unique identifier for the rule."
-          },
-          "description": {
-            "type": "string",
-            "description": "Human-readable name of the rule."
-          },
-          "level": {
-            "type": "string",
-            "description": "Severity level of the rule (e.g. critical, warning, info). Distinct from the playbook tier."
-          },
-          "tags": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Associated metadata tags."
-          },
-          "passed": {
-            "type": "boolean",
-            "description": "Whether the rule criteria were met."
-          },
-          "status": {
-            "type": "string",
-            "enum": ["passed", "failed", "incomplete", "error"],
-            "description": "passed or failed: the condition was computed. incomplete: it read data that is missing. error: it could not be computed (a type error, a bad call), a playbook error that breaches at any --fail-level."
-          },
-          "message": {
-            "type": "string",
-            "description": "Reasoning or details for the rule result."
-          },
-          "analyzers": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "List of analyzers that contributed data to this rule."
-          },
-          "criterion": {
-            "type": "string",
-            "description": "Slug of the criterion template this rule instantiated, when applicable."
-          }
-        }
-      }
-    },
-    "rules_summary": {
-      "type": "object",
-      "description": "Summary of rule evaluation results.",
-      "properties": {
-        "score": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 100
-        },
-        "total": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "passed": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "by_tag": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "object",
-            "required": ["rules", "passed_rules", "score"],
-            "properties": {
-              "rules": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "List of rule slugs in this group."
-              },
-              "passed_rules": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                },
-                "description": "List of slugs for rules that passed."
-              },
-              "score": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 100,
-                "description": "Percentage score for this group."
-              }
-            }
-          }
-        }
       }
     }
   },

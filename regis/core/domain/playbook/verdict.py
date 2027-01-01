@@ -104,13 +104,8 @@ def format_counts(v: Verdict) -> str:
 
 
 def _source(final_report: dict[str, Any]) -> dict[str, Any] | None:
-    """Pick the playbook result to render: playbooks[0], else top-level hoisted."""
-    playbooks = final_report.get("playbooks") or []
-    if playbooks:
-        return playbooks[0]
-    if "tier" in final_report or "rules" in final_report:
-        return final_report
-    return None
+    """Pick the playbook result to render: the first one, if any."""
+    return next(iter(final_report.get("playbooks") or []), None)
 
 
 def build_verdict(final_report: dict[str, Any]) -> Verdict:

@@ -73,7 +73,11 @@ def test_evaluate_reports_the_source_of_a_signed_playbook(
     result = _evaluate(tmp_path)
     assert result.exit_code == 0, result.output
     report = json.loads((tmp_path / "out" / "report.json").read_text())
-    assert report["playbook"]["source"] == {"uri": URI, "digest": DIGEST, "signer": KEY}
+    assert report["playbooks"][0]["source"] == {
+        "uri": URI,
+        "digest": DIGEST,
+        "signer": KEY,
+    }
     assert "signed by sha256:" in result.output
     assert f"Evaluating playbook: {URI}" in result.output
     assert store.fetched == [(URI, False)]
@@ -106,7 +110,7 @@ def test_evaluate_allows_an_unsigned_playbook_and_says_so(
     assert store.fetched == [(URI, True)]
     assert "--allow-unsigned-playbook" in result.output
     report = json.loads((tmp_path / "out" / "report.json").read_text())
-    assert report["playbook"]["source"]["unsigned_allowed"] is True
+    assert report["playbooks"][0]["source"]["unsigned_allowed"] is True
 
 
 def test_evaluate_refuses_an_invalid_pulled_bundle(monkeypatch, tmp_path):
@@ -130,7 +134,7 @@ def test_analyze_rerun_carries_the_source(monkeypatch, tmp_path, bundle):
     )
     assert result.exit_code == 0, result.output
     report = json.loads((report_dir / "report.json").read_text())
-    assert report["playbook"]["source"]["digest"] == DIGEST
+    assert report["playbooks"][0]["source"]["digest"] == DIGEST
 
 
 def test_push_validates_then_pushes(monkeypatch, tmp_path, bundle):

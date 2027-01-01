@@ -25,4 +25,4 @@ The context is the [`context` view](../model/views/context.mmd) of the [LikeC4 m
 
 ## The report contract
 
-Integrations depend on the report, not on regis's code. The report carries `schemaVersion` (`REPORT_SCHEMA_VERSION`, today 6) and is described by `regis/schemas/report/report.schema.json`. Any breaking change to its structure raises `schemaVersion`, is announced in the pull request, and the integrations are warned. Integrations refuse or warn on a version they do not know; regis itself never gates on it.
+Integrations depend on the report, not on regis's code. The report carries `schemaVersion` (`REPORT_SCHEMA_VERSION`, today 8) and is described by `regis/schemas/report/report.schema.json`. Any breaking change to its structure raises `schemaVersion`, is announced in the pull request, and the integrations are warned. Integrations refuse or warn on a version they do not know; regis itself never gates on it.

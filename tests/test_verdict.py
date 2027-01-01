@@ -156,30 +156,6 @@ def test_worst_level_warning_when_no_critical():
     assert v.worst_level == "warning"
 
 
-def test_build_verdict_from_top_level_hoisted_fields():
-    # No `playbooks` key: build_verdict falls back to top-level hoisted fields
-    # (the `--evaluate`/rerun shape).
-    report = {
-        "tier": "Gold",
-        "rules_summary": {"score": 100, "total": 1, "passed": 1},
-        "rules": [
-            {
-                "slug": "ok",
-                "level": "info",
-                "passed": True,
-                "status": "passed",
-                "message": "",
-            },
-        ],
-        "badge_labels": [],
-    }
-    v = build_verdict(report)
-    assert v.evaluated is True
-    assert v.tier == "Gold"
-    assert v.tier_icon is None
-    assert (v.passed, v.failed, v.incomplete) == (1, 0, 0)
-
-
 def test_errored_rules_are_counted_apart():
     report = _report(
         rules_summary={"score": 0, "total": 3, "passed": 0},

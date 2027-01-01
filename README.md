@@ -53,7 +53,7 @@ flowchart LR
 Run it with Docker against a public image:
 
 ```bash
-docker run --rm -v "$PWD:/out" ghcr.io/sncfdevelopers/regis analyze alpine:latest --evaluate --html -D /out
+docker run --rm -v "$PWD:/out" ghcr.io/sncfdevelopers/regis analyze alpine:latest --html -D /out
 ```
 
 Open `report.html`: the verdict, each rule that passed or failed, and the facts behind it. Next,

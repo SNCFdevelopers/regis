@@ -3,7 +3,7 @@
 ## Command
 
 ```bash
-uv run regis analyze alpine:latest --evaluate --html --output-dir reports/alpine
+uv run regis analyze alpine:latest --html --output-dir reports/alpine
 ```
 
 ## Playbook used

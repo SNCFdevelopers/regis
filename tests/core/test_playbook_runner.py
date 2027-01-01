@@ -102,11 +102,11 @@ def test_load_playbooks_attaches_the_source_of_a_pulled_playbook(tmp_path):
     }
     loaded = load_playbooks((str(bundle),), {str(bundle): source})
     report = run_playbooks((str(bundle),), _envelope(), preloaded=loaded)
-    assert report["playbook"]["source"] == source
+    assert report["playbooks"][0]["source"] == source
 
 
-def test_a_sarif_receipt_binds_one_playbook_to_its_own_hash(tmp_path):
-    """With several playbooks, the top-level rules are the first one's, as is ``playbook``."""
+def test_each_sarif_run_binds_one_playbook_to_its_own_hash(tmp_path):
+    """With several playbooks, no run mixes the rules of one with the hash of another."""
     paths = []
     for name, slugs in (("first", ["a", "b"]), ("second", ["c"])):
         rules = [
@@ -134,13 +134,14 @@ def test_a_sarif_receipt_binds_one_playbook_to_its_own_hash(tmp_path):
 
     first, second = report["playbooks"]
     assert first["ruleset_hash"] != second["ruleset_hash"]
-    assert report["rules_summary"] == first["rules_summary"]
-    sarif = build_sarif(report)["runs"][0]
-    assert [r["id"] for r in sarif["tool"]["driver"]["rules"]] == [
-        "a",
-        "b",
-        "regis-evaluated",
+    assert [
+        (
+            run["properties"]["ruleset_hash"],
+            [rule["id"] for rule in run["tool"]["driver"]["rules"]],
+            run["results"][0]["properties"]["evaluated"],
+        )
+        for run in build_sarif(report)["runs"]
+    ] == [
+        (first["ruleset_hash"], ["a", "b", "regis-evaluated"], 2),
+        (second["ruleset_hash"], ["c", "regis-evaluated"], 1),
     ]
-    (receipt,) = sarif["results"]
-    assert receipt["properties"]["evaluated"] == 2
-    assert receipt["properties"]["ruleset_hash"] == first["ruleset_hash"]

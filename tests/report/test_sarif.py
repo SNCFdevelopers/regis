@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from regis.adapters.driven.report.sarif import DOCS_BASE, render_sarif
 
 
@@ -29,7 +31,7 @@ def _report(rules, *, digest="sha256-AAA"):
             "tag": "3.9-slim",
             "digest": digest,
         },
-        "rules": rules,
+        "playbooks": [{"playbook_name": "base", "rules": rules}],
     }
 
 
@@ -229,19 +231,47 @@ def test_clean_run_emits_pass_receipt_keyed_to_digest():
     assert rules[receipt["ruleIndex"]]["id"] == receipt["ruleId"]
 
 
-def test_clean_receipt_carries_ruleset_hash_when_present():
-    rpt = _report([_rule("a", "warning", "passed")])
-    rpt["playbook"] = {"ruleset_hash": "sha256:abc123"}
-    s = json.loads(render_sarif(rpt))
-    receipt = s["runs"][0]["results"][0]
-    assert receipt["properties"]["ruleset_hash"] == "sha256:abc123"
+@pytest.mark.parametrize("status", ["passed", "failed"])
+def test_the_run_carries_the_ruleset_hash_breached_or_clean(status):
+    rpt = _report([_rule("a", "warning", status)])
+    rpt["playbooks"][0]["ruleset_hash"] = "sha256:abc123"
+    (run,) = json.loads(render_sarif(rpt))["runs"]
+    assert run["properties"] == {"ruleset_hash": "sha256:abc123"}
 
 
-def test_clean_receipt_omits_ruleset_hash_when_absent():
-    # No playbook block -> no ruleset_hash property (backward compatible).
-    s = json.loads(render_sarif(_report([_rule("a", "warning", "passed")])))
-    receipt = s["runs"][0]["results"][0]
-    assert "ruleset_hash" not in receipt["properties"]
+def test_no_ruleset_hash_when_the_playbook_has_none():
+    (run,) = json.loads(render_sarif(_report([_rule("a", "warning", "passed")])))[
+        "runs"
+    ]
+    assert "properties" not in run
+
+
+def test_one_run_per_playbook_each_in_its_own_category():
+    # GitHub Code Scanning refuses two runs of one category in a file. It reads the
+    # category up to the last "/" of the id.
+    rpt = _report([_rule("a", "critical", "failed")])
+    rpt["playbooks"] += [
+        {"playbook_name": "base", "rules": [_rule("b", "info", "passed")]},
+        {"playbook_name": "team/web", "rules": [_rule("c", "info", "failed")]},
+    ]
+    runs = json.loads(render_sarif(rpt))["runs"]
+    assert [[r["ruleId"] for r in run["results"]] for run in runs] == [
+        ["a"],
+        ["regis-evaluated"],
+        ["c"],
+    ]
+    assert [run["automationDetails"]["id"].rpartition("/")[0] for run in runs] == [
+        "regis/library/python/base",
+        "regis/library/python/base-2",
+        "regis/library/python/team-web",
+    ]
+
+
+def test_a_report_no_playbook_judged_gives_one_empty_run():
+    rpt = _report([])
+    del rpt["playbooks"]
+    (run,) = json.loads(render_sarif(rpt))["runs"]
+    assert run["results"] == []
 
 
 # --- houba SARIF ingestion-profile contract (cross-repo drift insurance) ---

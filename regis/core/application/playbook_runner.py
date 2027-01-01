@@ -18,6 +18,7 @@ from typing import Any
 import jsonschema
 
 from regis.core.domain.errors import PlaybookError
+from regis.core.model.report import REPORT_SCHEMA_VERSION
 
 # Base of the published schema ``$id``; every GitHub-hosted ``$id`` under
 # ``regis/schemas`` must start with it (tests/core/test_playbook_runner.py).
@@ -25,12 +26,13 @@ SCHEMAS_BASE_URI = (
     "https://raw.githubusercontent.com/SNCFdevelopers/regis/main/regis/schemas/"
 )
 
-#: The report keys a judgment writes. A report judged again loses them first.
+#: The report keys a judgment writes, or wrote: up to ``schemaVersion`` 7, the top
+#: level also copied the first playbook. A report judged again loses them all.
 _VERDICT_KEYS = frozenset(
     {
         "playbooks",
-        "playbook",
         "links",
+        "playbook",
         "rules",
         "rules_summary",
         "tier",
@@ -55,6 +57,14 @@ def _load(pb_path: str) -> dict[str, Any]:
         ) from exc
     except OSError as exc:
         raise PlaybookError(f"Failed to read playbook '{pb_path}': {exc}") from exc
+
+
+def unjudged(report: Mapping[str, Any]) -> dict[str, Any]:
+    """Return *report* without its verdict: what an analysis alone had written.
+
+    A report of an earlier ``schemaVersion`` matches the current schema only so.
+    """
+    return {k: v for k, v in report.items() if k not in _VERDICT_KEYS}
 
 
 def default_playbook_paths() -> tuple[str, ...]:
@@ -91,7 +101,6 @@ def run_playbooks(
     playbook_paths: tuple[str, ...],
     analysis_report: Mapping[str, Any],
     *,
-    show_rules: bool = False,
     on_progress: Callable[[str], None] | None = None,
     preloaded: Mapping[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
@@ -101,17 +110,16 @@ def run_playbooks(
         playbook_paths: Local playbook files or bundle directories.
             When empty, the built-in default playbook is used.
         analysis_report: The analyzer output envelope to evaluate against.
-        show_rules: When ``True``, progress messages include per-rule icons.
         on_progress: Optional callback invoked with a progress message string
-            for each notable step (playbook load, score summary, rule listing).
+            for each notable step (playbook load, score summary).
             Replaces click echoes — callers provide their own sink.
         preloaded: Playbooks already loaded by :func:`load_playbooks`, by path.
             A path found there is not loaded again.
 
     Returns:
         A copy of ``analysis_report`` whose verdict keys come from these playbooks
-        alone: a verdict it already carried is dropped. ``playbook`` is the first
-        one; ``rules``, ``rules_summary``, ``tier`` and ``badges`` are copied from it.
+        alone: a verdict it already carried is dropped. ``playbooks`` holds one
+        result per playbook, in order, and ``links`` the links of them all.
 
     Raises:
         PlaybookError: When a playbook cannot be loaded, fails schema
@@ -124,7 +132,12 @@ def run_playbooks(
             on_progress(msg)
 
     resolved_paths = playbook_paths or default_playbook_paths()
-    unjudged = {k: v for k, v in analysis_report.items() if k not in _VERDICT_KEYS}
+    final_report = unjudged(analysis_report)
+    # What is written has the current structure, whatever version was read. A later
+    # version is kept: it is not this regis's to lower.
+    read_version = final_report.get("schemaVersion")
+    if not isinstance(read_version, int) or read_version < REPORT_SCHEMA_VERSION:
+        final_report["schemaVersion"] = REPORT_SCHEMA_VERSION
 
     playbook_results: list[dict[str, Any]] = []
 
@@ -133,7 +146,7 @@ def run_playbooks(
         shown = (pb_def.get("source") or {}).get("uri", pb_path)
         _progress(f"  Evaluating playbook: {shown}...")
 
-        pb_result = evaluate(pb_def, unjudged, source_name=Path(pb_path).stem)
+        pb_result = evaluate(pb_def, final_report, source_name=Path(pb_path).stem)
         playbook_results.append(pb_result)
 
         rs = pb_result.get("rules_summary", {})
@@ -146,27 +159,8 @@ def run_playbooks(
         rules_score = rs.get("score", pb_result.get("score", 0))
         _progress(f"    ({passed_count}/{total_count} rules passed, {rules_score}%)\n")
 
-        if show_rules and pb_result.get("rules"):
-            _progress("    Rules Evaluation Summary:")
-            for r in pb_result["rules"]:
-                icon = "✅" if r["passed"] else "❌"
-                if r["status"] == "incomplete":
-                    icon = "⚠️"
-                elif r["status"] == "error":
-                    icon = "‼️"
-                _progress(f"      {icon} [{r['slug']}] {r['message']}")
-            _progress("")
-
-    final_report = {**unjudged}
     if playbook_results:
-        first = playbook_results[0]
         final_report["playbooks"] = playbook_results
-        final_report["playbook"] = first
-        # The top level copies one playbook, the one ``playbook`` names.
-        final_report["rules"] = first["rules"]
-        final_report["rules_summary"] = first["rules_summary"]
-        final_report["tier"] = first.get("tier")
-        final_report["badges"] = first.get("badges", [])
 
     all_links: list[dict[str, Any]] = []
     for pb_res in playbook_results:

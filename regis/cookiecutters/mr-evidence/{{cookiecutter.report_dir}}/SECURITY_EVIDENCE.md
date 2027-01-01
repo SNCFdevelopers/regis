@@ -10,12 +10,14 @@ Analysis performed on **{{ cookiecutter.regis.request.timestamp }}**.
 - **Repository**: `{{ cookiecutter.regis.request.repository }}`
 - **Tag**: `{{ cookiecutter.regis.request.tag }}`
 
-## 📊 Playbook Results: {{ cookiecutter.regis.playbook.playbook_name }}
+{% for playbook in cookiecutter.regis.playbooks %}
 
-- **Score**: `{{ cookiecutter.regis.playbook.score }}%`
-{% set tier = cookiecutter.regis.playbook.tier | default(None) %}
-{% if tier %}- **Tier**: `{{ tier }}`
+## 📊 Playbook Results: {{ playbook.playbook_name }}
+
+- **Score**: `{{ playbook.score }}%`
+{% if playbook.tier | default(None) %}- **Tier**: `{{ playbook.tier }}`
 {% endif %}
+{% endfor %}
 
 {% set cve = cookiecutter.regis.results.cve | default({}) %}
 {% if cve %}
