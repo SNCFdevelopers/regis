@@ -12,7 +12,7 @@ analyzer, whatever the playbook judged.
   new `spec.analyzers` field lists it.
 - `metadata` always runs, so a malformed `--meta` still exits 3.
 - With `--cache`, a cached report is served only when it holds every analyzer read by
-  the playbooks that judge it, the built-in one with `--evaluate`. Otherwise the image
+  the playbooks that judge it, the built-in one without `--playbook`. Otherwise the image
   is analyzed again.
 - The progress output names the analyzers left out.
 

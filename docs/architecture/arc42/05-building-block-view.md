@@ -9,7 +9,7 @@ A layer may import only the layers below it. import-linter enforces it (`[tool.i
 | Layer | Package | Holds |
 | --- | --- | --- |
 | Driving adapter | `regis/adapters/driving/cli/` | `cli.py`, `commands/`, and `composition.py`, the composition root that wires use cases to driven adapters |
-| Application | `regis/core/application/` | the use cases `AnalyzeImage` and `Evaluate`, which own the analyzer loop, the playbooks and the output, and `playbook_runner` |
+| Application | `regis/core/application/` | the use cases `AnalyzeImage`, which owns the analyzer loop, and `JudgeReport`, which judges a report against the playbooks, validates it and emits it, and `playbook_runner` |
 | Domain | `regis/core/domain/` | `analyzers/` (`BaseAnalyzer`, discovery, 14 analyzers), `playbook/` (loader, evaluator, verdict), `rules/` (CEL engine, load-time checks, regis functions), `context.py` (`AnalysisContext`), `manifest.py`, `errors.py` |
 | Ports | `regis/core/ports/` | `ImageInspector`, `ToolRunner`, `ReportSink`, `PresentationRenderer`, `AnalyzerProvider` |
 | Model | `regis/core/model/` | value objects `ImageReference`, `Report`, `REPORT_SCHEMA_VERSION` |

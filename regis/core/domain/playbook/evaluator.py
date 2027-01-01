@@ -79,14 +79,18 @@ def evaluate(
     # 0. Evaluate the playbook's declared rules (resolved against the criterion catalogue)
     rules_results = evaluate_rules(report, playbook)
 
-    # Inject rule results into the report so they are available in context (via dots)
+    # Rule results are read by conditions and templates (via dots), from a copy: the
+    # caller's report stays as it was, so one playbook never sees another's rules.
     # NamedList allows lookup by slug (e.g. rules.cve-no-critical.passed)
-    report["rules"] = NamedList(rules_results["rules"])
-    report["rules_summary"] = {
-        "score": rules_results["score"],
-        "total": rules_results["all_rules"],
-        "passed": rules_results["passed_rules"],
-        "by_tag": rules_results["by_tag"],
+    report = {
+        **report,
+        "rules": NamedList(rules_results["rules"]),
+        "rules_summary": {
+            "score": rules_results["score"],
+            "total": rules_results["all_rules"],
+            "passed": rules_results["passed_rules"],
+            "by_tag": rules_results["by_tag"],
+        },
     }
 
     result: dict[str, Any] = {

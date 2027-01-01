@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -16,8 +16,12 @@ from regis.adapters.driven.analyzers.entry_point_provider import (
 )
 from regis.adapters.driven.registry.client import RegistryClient
 from regis.adapters.driven.registry.parser import parse_image_url
-from regis.adapters.driving.cli.composition import build_analyze_image, build_evaluate
+from regis.adapters.driving.cli.composition import (
+    build_analyze_image,
+    build_judge_report,
+)
 from regis.core.application.analyze_image import AnalyzerOutcome
+from regis.core.application.judge_report import JudgedReport
 from regis.core.application.playbook_runner import (
     load_playbooks as _load_playbooks,
 )
@@ -28,8 +32,13 @@ from regis.core.domain.errors import (
     UntrustedPlaybookError,
 )
 from regis.core.domain.vex import VexDocument
-from regis.core.domain.producers import parse_duration
-from regis.core.domain.rules.breach import breached_slugs
+from regis.core.domain.producers import aged_warnings, parse_duration
+from regis.core.domain.results import (
+    inputs_differ,
+    with_metadata,
+    with_result,
+    without_result,
+)
 from regis.core.model.image_reference import ImageReference
 from regis.utils.report import (
     _echo_progress,
@@ -370,45 +379,102 @@ def _missing_from_cache(
     return sorted(set(selected) - held - aside)
 
 
-def _evaluate_and_emit(
-    report: dict[str, Any],
+def _judge(
+    report: Mapping[str, Any],
+    playbooks: Mapping[str, dict[str, Any]],
     *,
-    output_dir_template: str,
-    output_template: str | None,
     formats: list[str],
-    playbook_paths: tuple[str, ...],
-    show_rules: bool,
-    replay: bool = True,
-    theme: str = "default",
-    pretty: bool = True,
-    sections: str = "all",
-    allow_remote_templates: bool = False,
-    playbooks: Mapping[str, dict[str, Any]] | None = None,
-) -> dict[str, Any]:
-    """Evaluate an existing report and emit it through the Evaluate use-case.
+    list_rules: bool = False,
+    **sink_options: Any,
+) -> JudgedReport:
+    """Judge a report and emit it: the one step every path to a verdict ends with.
 
-    The ``--rerun`` and cache-hit flows go through here, so they write their files
-    the way a fresh analysis does.
+    ``sink_options`` go to :func:`build_judge_report` (where and how to write).
     """
     try:
-        return build_evaluate(
-            output_dir_template=output_dir_template,
-            output_template=output_template,
-            theme=theme,
-            pretty=pretty,
-            sections=sections,
-            allow_remote_templates=allow_remote_templates,
-        ).run(
+        return build_judge_report(**sink_options).run(
             report,
+            playbooks,
             formats=formats,
-            playbook_paths=playbook_paths,
-            playbooks=playbooks,
-            show_rules=show_rules,
-            replay=replay,
-            on_playbook_progress=_echo_progress,
+            list_rules=list_rules,
+            on_progress=_echo_progress,
         )
     except PlaybookError as exc:
         raise click.ClickException(str(exc)) from exc
+
+
+def _conclude(
+    judged: JudgedReport, *, fail: bool, fail_level: str, quiet: bool
+) -> None:
+    """Show the verdict, then exit with the code it calls for.
+
+    A malformed call outranks the verdict: exit 3 comes before any breach check, so
+    the caller is told the invocation was wrong rather than that the image was refused.
+    """
+    _render_verdict_block(judged.report, quiet=quiet)
+    _exit_if_metadata_invalid(judged.report, quiet=quiet)
+    breaches = judged.breaches(fail_level) if fail else []
+    if breaches:
+        click.echo(
+            f"\nError: Analysis failed due to {len(breaches)} rule breaches "
+            f"at level '{fail_level}' or above.",
+            err=True,
+        )
+        sys.exit(1)
+
+
+def _metadata_result(
+    metadata: dict[str, Any], schemas: Sequence[Path], *, advisory: bool
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Validate the metadata of a call; return the result and its producer."""
+    from regis.core.domain.analyzers.metadata import MetadataAnalyzer
+
+    try:
+        result = MetadataAnalyzer(
+            metadata=metadata, meta_schema_paths=schemas, advisory=advisory
+        ).analyze()
+    except AnalyzerError as exc:
+        raise click.ClickException(str(exc)) from exc
+    # Metadata runs no tool: its entry is only what it declares.
+    return result, {"depends_on": MetadataAnalyzer.depends_on}
+
+
+def _read_cache(
+    path: Path,
+    to_cover: Mapping[str, type[BaseAnalyzer]],
+    *,
+    metadata: dict[str, Any],
+    has_vex: bool,
+    has_sources: bool,
+    quiet: bool,
+) -> dict[str, Any] | None:
+    """Return the cached report when its results answer this call, else say why not.
+
+    Only the analyzer results are worth reusing. The metadata it carries is the
+    one of an earlier call, and its verdict the one of an earlier judgment.
+    """
+    if not path.exists():
+        return None
+    try:
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        ensure_schema_version(cached)
+        invalid = _invalid_report(cached)
+    except Exception as exc:  # noqa: BLE001 - an unreadable cache is a miss
+        logger.debug("Cache lookup failed: %s", exc)
+        return None
+    if invalid:
+        reason = f"does not match the report schema ({invalid})"
+    elif missing := _missing_from_cache(cached, to_cover):
+        reason = f"lacks {', '.join(missing)}"
+    elif differs := inputs_differ(
+        cached, metadata=metadata, has_vex=has_vex, has_sources=has_sources
+    ):
+        reason = f"is not reused: {differs}"
+    else:
+        _info(f"  Using cached report from {path}", quiet=quiet)
+        return cached
+    _info(f"  Cached report at {path} {reason}: analyzing again.", quiet=quiet)
+    return None
 
 
 def _load_vex(paths: tuple[Path, ...]) -> tuple[VexDocument, ...]:
@@ -681,7 +747,7 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     "--evaluate",
     is_flag=True,
     default=False,
-    help="Run rules evaluation after analysis and add results to report.",
+    help="List the result of each rule while the playbooks judge the report.",
 )
 @click.option(
     "--fail",
@@ -834,28 +900,14 @@ def analyze(
         else:
             effective_meta = metadata_dict
 
-        def validate_metadata() -> dict[str, Any]:
+        def validate_metadata() -> tuple[dict[str, Any], dict[str, Any]]:
             schemas = _resolve_meta_schemas(
-                playbook_paths,
-                meta_schema_paths,
-                has_meta=bool(meta),
-                quiet=quiet,
+                playbook_paths, meta_schema_paths, has_meta=bool(meta), quiet=quiet
             )
-            meta_analyzer = MetadataAnalyzer(
-                metadata=effective_meta,
-                meta_schema_paths=schemas,
-                advisory=meta_advisory,
-            )
-            try:
-                return meta_analyzer.analyze()
-            except AnalyzerError as exc:
-                raise click.ClickException(str(exc)) from exc
+            return _metadata_result(effective_meta, schemas, advisory=meta_advisory)
 
-        # Metadata runs no tool: its entry is only what it declares.
-        meta_producer: dict[str, Any] = {"depends_on": MetadataAnalyzer.depends_on}
         if rerun == MetadataAnalyzer.name:
-            result = validate_metadata()
-            producer = meta_producer
+            result, producer = validate_metadata()
         else:
             from regis.adapters.driven.registry.auth import resolve_credentials
 
@@ -887,39 +939,30 @@ def analyze(
             if metadata_dict:
                 # New --meta values are validated as in a full run, so an invalid
                 # one still exits 3 instead of hiding behind the old result.
-                existing_report.setdefault("results", {})[MetadataAnalyzer.name] = (
-                    validate_metadata()
+                existing_report = with_result(
+                    existing_report, MetadataAnalyzer.name, *validate_metadata()
                 )
-                if isinstance(existing_report.get("producers"), dict):
-                    existing_report["producers"][MetadataAnalyzer.name] = meta_producer
 
-        existing_report.setdefault("results", {})[rerun] = result
-        # The rerun result has a producer of its own; the others keep theirs. A
-        # report written before producers existed gets none: one entry alone
-        # would read as if the other results had no producer to name.
-        if isinstance(existing_report.get("producers"), dict):
-            existing_report["producers"][rerun] = producer
+        existing_report = with_result(existing_report, rerun, result, producer)
         if metadata_dict:
-            existing_report["metadata"] = effective_meta
+            existing_report = with_metadata(existing_report, effective_meta)
 
         formats = ["json"]
         if markdown:
             formats.append("md")
         if sarif:
             formats.append("sarif")
-        ensure_schema_version(existing_report)
-        rerun_report = _evaluate_and_emit(
+        judged = _judge(
             existing_report,
+            playbooks,
+            formats=formats,
+            list_rules=evaluate,
             output_dir_template=str(report_dir.resolve()),
             output_template="report.{format}",
-            formats=formats,
-            playbook_paths=playbook_paths,
-            playbooks=playbooks,
-            show_rules=evaluate,
             pretty=pretty,
             allow_remote_templates=allow_remote_templates,
         )
-        _exit_if_metadata_invalid(rerun_report, quiet=quiet)
+        _conclude(judged, fail=fail, fail_level=fail_level, quiet=quiet)
         return
 
     # Normal analysis flow requires a URL
@@ -968,79 +1011,65 @@ def analyze(
     file_tmpl = output_template or "report.{format}"
 
     selected = _select_analyzers(analyzer_names, skip_analyzers, playbooks, quiet=quiet)
-    # The cache is keyed by digest alone. A report cached under another playbook, or
-    # with fewer analyzers, may lack what the playbooks about to judge it read. It
-    # only counts as a hit when it covers them.
-    to_cover: Mapping[str, type[BaseAnalyzer]] = {}
-    if cache and not analyzer_names:
-        if playbook_paths:
-            to_cover = selected
-        elif evaluate:
-            to_cover = _read_by_default_playbook(selected)
+    metadata_dict = _parse_meta(meta)
+    meta_schemas = _resolve_meta_schemas(
+        playbook_paths, meta_schema_paths, has_meta=bool(meta), quiet=quiet
+    )
 
-    final_report: dict[str, Any] | None = None
-    if cache:
-        try:
-            dummy_report: dict[str, Any] = {
-                "request": {
-                    "registry": ref.registry,
-                    "repository": ref.repository,
-                    "tag": ref.tag,
-                    "digest": digest,
-                }
-            }
-            cache_dir = format_output_path(dir_tmpl, dummy_report, "json")
-            cache_file = format_output_path(file_tmpl, dummy_report, "json")
-            cache_path = cache_dir / cache_file
-
-            if cache_path.exists():
-                cached = json.loads(cache_path.read_text(encoding="utf-8"))
-                ensure_schema_version(cached)
-                invalid = _invalid_report(cached)
-                missing = _missing_from_cache(cached, to_cover)
-                if invalid:
-                    _info(
-                        f"  Cached report at {cache_path} does not match the report "
-                        f"schema ({invalid}): analyzing again.",
-                        quiet=quiet,
-                    )
-                elif missing:
-                    _info(
-                        f"  Cached report at {cache_path} lacks "
-                        f"{', '.join(missing)}: analyzing again.",
-                        quiet=quiet,
-                    )
-                else:
-                    _info(f"  Using cached report from {cache_path}", quiet=quiet)
-                    final_report = cached
-        except Exception as exc:
-            logger.debug("Cache lookup failed: %s", exc)
-
-    if final_report is not None:
-        final_report = _evaluate_and_emit(
-            final_report,
+    def _finish(report: Mapping[str, Any]) -> None:
+        judged = _judge(
+            report,
+            playbooks,
+            formats=formats,
+            list_rules=evaluate,
             output_dir_template=dir_tmpl,
             output_template=output_template,
-            formats=formats,
-            playbook_paths=playbook_paths,
-            playbooks=playbooks,
-            show_rules=evaluate,
-            replay=bool(evaluate or playbook_paths),
             theme=theme,
             pretty=pretty,
             sections=sections,
             allow_remote_templates=allow_remote_templates,
         )
-        _render_verdict_block(final_report, quiet=quiet)
-        if evaluate and fail:
-            breached = breached_slugs(final_report.get("rules", []), fail_level)
-            if breached:
-                click.echo(
-                    f"\nError: Analysis failed due to {len(breached)} rule breaches "
-                    f"at level '{fail_level}' or above.",
-                    err=True,
-                )
-                sys.exit(1)
+        _conclude(judged, fail=fail, fail_level=fail_level, quiet=quiet)
+
+    cached: dict[str, Any] | None = None
+    if cache:
+        location: dict[str, Any] = {
+            "request": {
+                "registry": ref.registry,
+                "repository": ref.repository,
+                "tag": ref.tag,
+                "digest": digest,
+            }
+        }
+        # The cache is keyed by digest alone. A report cached under another playbook,
+        # or with fewer analyzers, may lack what the playbooks about to judge it read.
+        cached = _read_cache(
+            format_output_path(dir_tmpl, location, "json")
+            / format_output_path(file_tmpl, location, "json"),
+            selected
+            if analyzer_names or playbook_paths
+            else _read_by_default_playbook(selected),
+            metadata=metadata_dict,
+            has_vex=bool(vex_paths),
+            has_sources=bool(source_paths),
+            quiet=quiet,
+        )
+
+    if cached is not None:
+        from regis.core.domain.analyzers.document import DocumentAnalyzer
+        from regis.core.domain.analyzers.metadata import MetadataAnalyzer
+
+        # What reads the call rather than the image is this call's, as in a full run.
+        cached = without_result(cached, DocumentAnalyzer.name)
+        cached = with_metadata(cached, metadata_dict)
+        if MetadataAnalyzer.name in selected:
+            result, producer = _metadata_result(
+                metadata_dict, meta_schemas, advisory=meta_advisory
+            )
+            cached = with_result(cached, MetadataAnalyzer.name, result, producer)
+        else:
+            cached = without_result(cached, MetadataAnalyzer.name)
+        _finish(cached)
         return
 
     effective_workers = min(max_workers, len(selected))
@@ -1074,62 +1103,26 @@ def analyze(
     use_case = build_analyze_image(
         username,
         password,
-        output_dir_template=dir_tmpl,
-        output_template=output_template,
-        theme=theme,
-        pretty=pretty,
-        sections=sections,
-        allow_remote_templates=allow_remote_templates,
         tool_timeout=tool_timeout,
         auths=list(auth) if auth else None,
         vex_documents=_load_vex(vex_paths),
     )
-
-    def _on_playbook_progress(msg: str) -> None:
-        _info(msg, quiet=quiet, err=True)
-
-    from regis.core.application.analyze_image import AnalysisResult
-
-    analysis: AnalysisResult
     try:
-        analysis = use_case.run_and_evaluate(
+        report = use_case.analyze(
             image,
             selected,
             url=url,
             digest=digest,
-            formats=formats,
-            metadata=_parse_meta(meta) or None,
-            meta_schema_paths=_resolve_meta_schemas(
-                playbook_paths,
-                meta_schema_paths,
-                has_meta=bool(meta),
-                quiet=quiet,
-            ),
+            metadata=metadata_dict or None,
+            meta_schema_paths=meta_schemas,
             meta_advisory=meta_advisory,
             sources=_load_sources(source_paths),
-            playbook_paths=playbook_paths,
-            playbooks=playbooks,
-            show_rules=evaluate,
-            on_playbook_progress=_on_playbook_progress,
-            fail_level=fail_level,
             max_workers=effective_workers,
             on_progress=_on_progress,
         )
-    except (AnalyzerError, PlaybookError) as exc:
+    except AnalyzerError as exc:
         raise click.ClickException(str(exc)) from exc
-
-    _render_verdict_block(analysis.report, quiet=quiet)
-    # A malformed call outranks the verdict: exit 3 before any breach check, so the
-    # caller is told the invocation was wrong rather than that the image was refused.
-    _exit_if_metadata_invalid(analysis.report, quiet=quiet)
-    if evaluate and fail and analysis.has_breaches:
-        click.echo(
-            f"\nError: Analysis failed due to {analysis.breach_count} rule breaches "
-            f"at level '{fail_level}' or above.",
-            err=True,
-        )
-        sys.exit(1)
-    return
+    _finish(report)
 
 
 @click.command(name="evaluate")
@@ -1272,28 +1265,22 @@ def evaluate_cmd(
     if sections != "all" and not html_single:
         click.echo("  Warning: --sections has no effect without --html.", err=True)
 
-    playbook_paths, playbooks = _prepare_playbooks(
+    _, playbooks = _prepare_playbooks(
         playbook_paths, allow_unsigned=allow_unsigned_playbook, quiet=False
     )
-    try:
-        build_evaluate(
-            output_dir_template=output_dir_template or "reports/dry-run/{timestamp}",
-            output_template=output_template,
-            theme=theme,
-            pretty=pretty,
-            sections=sections,
-            allow_remote_templates=allow_remote_templates,
-        ).run(
-            analysis_report,
-            formats=formats,
-            playbook_paths=playbook_paths,
-            playbooks=playbooks,
-            on_playbook_progress=_echo_progress,
-            max_age=max_age_delta,
-            on_warning=lambda message: click.echo(f"  Warning: {message}", err=True),
-        )
-    except PlaybookError as exc:
-        raise click.ClickException(str(exc)) from exc
+    for message in aged_warnings(analysis_report, max_age=max_age_delta):
+        click.echo(f"  Warning: {message}", err=True)
+    _judge(
+        analysis_report,
+        playbooks,
+        formats=formats,
+        output_dir_template=output_dir_template or "reports/dry-run/{timestamp}",
+        output_template=output_template,
+        theme=theme,
+        pretty=pretty,
+        sections=sections,
+        allow_remote_templates=allow_remote_templates,
+    )
 
 
 @click.command(name="list")

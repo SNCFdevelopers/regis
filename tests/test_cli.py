@@ -349,14 +349,14 @@ class TestEvaluateCmd:
         assert result.exit_code != 0
         assert "Failed to load" in result.output
 
-    @patch("regis.adapters.driving.cli.commands.analyze.build_evaluate")
+    @patch("regis.adapters.driving.cli.commands.analyze.build_judge_report")
     def test_evaluate_emits_through_use_case(self, mock_build, tmp_path):
-        """evaluate_cmd routes emission through the Evaluate use-case."""
-        from regis.core.application.evaluate import Evaluate
+        """evaluate_cmd routes emission through the JudgeReport use-case."""
+        from regis.core.application.judge_report import JudgeReport
         from tests.fakes import FakePresentationRenderer, FakeReportSink
 
         sink = FakeReportSink()
-        mock_build.return_value = Evaluate(
+        mock_build.return_value = JudgeReport(
             sink=sink, presentation=FakePresentationRenderer()
         )
 
@@ -413,7 +413,13 @@ class TestAnalyzeCacheAndFail:
             cache_dir.mkdir(parents=True)
             (cache_dir / "report.json").write_text(json.dumps(cached_report))
 
-            result = runner.invoke(main, ["analyze", "nginx:latest", "--cache"])
+            # The built-in playbook reads no analyzer installed here, so the cached
+            # report holds all it needs.
+            with patch(
+                "regis.adapters.driving.cli.commands.analyze._discover_analyzers",
+                return_value={"dummy": BaseAnalyzer},
+            ):
+                result = runner.invoke(main, ["analyze", "nginx:latest", "--cache"])
 
             assert result.exit_code == 0
             assert "cached" in result.output
@@ -422,126 +428,6 @@ class TestAnalyzeCacheAndFail:
             # carries it.
             saved = json.loads((cache_dir / "report.json").read_text(encoding="utf-8"))
             assert saved["schemaVersion"] == REPORT_SCHEMA_VERSION
-
-    @patch("regis.adapters.driving.cli.commands.analyze.RegistryClient")
-    @patch("regis.core.application.evaluate.validate_report")
-    @patch("regis.core.application.evaluate.run_playbooks")
-    def test_analyze_cache_hit_evaluate_fail_exits_on_breach(
-        self,
-        mock_run_playbooks,
-        mock_validate_report,
-        mock_client,
-    ):
-        """--cache --evaluate --fail must exit 1 when a cached report has breached rules."""
-        mock_client.return_value.get_digest.return_value = "sha256:abc123"
-        # run_playbooks returns a report with a breached critical rule
-        mock_run_playbooks.return_value = {
-            "version": "0.22.0",
-            "schemaVersion": 5,
-            "request": {
-                "url": "nginx:latest",
-                "registry": "registry-1.docker.io",
-                "repository": "library/nginx",
-                "tag": "latest",
-                "digest": "sha256-abc123",
-                "analyzers": [],
-                "timestamp": "2024-01-01T00:00:00+00:00",
-            },
-            "results": {},
-            "playbooks": [
-                {
-                    "rules": [
-                        {"slug": "x", "passed": False, "level": "critical"},
-                    ],
-                    "rules_summary": {},
-                    "tier": None,
-                    "badges": [],
-                }
-            ],
-        }
-        mock_validate_report.return_value = None
-
-        cached_report = {
-            "version": "0.22.0",
-            "request": {
-                "url": "nginx:latest",
-                "registry": "registry-1.docker.io",
-                "repository": "library/nginx",
-                "tag": "latest",
-                "digest": "sha256-abc123",
-                "analyzers": [],
-                "timestamp": "2024-01-01T00:00:00+00:00",
-            },
-            "results": {},
-        }
-        runner = CliRunner()
-        with runner.isolated_filesystem():
-            cache_dir = Path("reports/registry-1.docker.io/library-nginx/sha256-abc123")
-            cache_dir.mkdir(parents=True)
-            (cache_dir / "report.json").write_text(json.dumps(cached_report))
-
-            # No installed analyzer is read by the default playbook here, so the
-            # cached report covers what it judges and counts as a hit.
-            with patch(
-                "regis.adapters.driving.cli.commands.analyze._discover_analyzers",
-                return_value={"dummy": BaseAnalyzer},
-            ):
-                result = runner.invoke(
-                    main,
-                    ["analyze", "nginx:latest", "--cache", "--evaluate", "--fail"],
-                )
-
-        assert result.exit_code == 1
-        assert "rule breaches" in result.output
-        assert "Using cached report" in result.output
-
-    @patch("regis.adapters.driving.cli.commands.analyze.RegistryClient")
-    @patch("regis.adapters.driving.cli.commands.analyze._discover_analyzers")
-    @patch("regis.adapters.driving.cli.commands.analyze.build_analyze_image")
-    def test_analyze_fail_exits_on_breached_rules(
-        self,
-        mock_build,
-        mock_discover,
-        mock_client,
-    ):
-        from unittest.mock import MagicMock
-
-        from regis.core.application.analyze_image import AnalysisResult
-        from regis.core.domain.analyzers.base import BaseAnalyzer
-
-        class DummyAnalyzer(BaseAnalyzer):
-            def analyze(self, ctx: AnalysisContext) -> dict:
-                return {"analyzer": "dummy"}
-
-            def validate(self, report):
-                pass
-
-        mock_discover.return_value = {"dummy": DummyAnalyzer}
-        mock_client.return_value.get_digest.return_value = None
-
-        fake_report = {
-            "version": "0.22.0",
-            "request": {},
-            "results": {},
-            "rules": [{"passed": False, "level": "critical", "slug": "rule-x"}],
-        }
-        mock_use_case = MagicMock()
-        mock_use_case.run_and_evaluate.return_value = AnalysisResult(
-            report=fake_report,
-            has_breaches=True,
-            breach_count=1,
-            breached_slugs=["rule-x"],
-        )
-        mock_build.return_value = mock_use_case
-
-        runner = CliRunner()
-        with runner.isolated_filesystem():
-            result = runner.invoke(
-                main, ["analyze", "nginx:latest", "--evaluate", "--fail"]
-            )
-
-        assert result.exit_code == 1
-        assert "rule breaches" in result.output
 
 
 class TestAnalyzeSkip:

@@ -43,13 +43,13 @@ _Output options:_
 
 _Evaluation options:_
 
-- `--evaluate`: Run rules evaluation after analysis and add results to report.
-- `--fail`: Fail command execution if any rule is breached.
+- `--evaluate`: List the result of each rule while the playbooks judge the report. The playbooks judge it with or without this option.
+- `--fail`: Exit `1` if any rule of any playbook is breached. Applies to a fresh analysis, `--cache` and `--rerun` alike.
 - `--fail-level [info|warning|critical]`: Minimum rule level that triggers a command failure (default: critical).
 
 _Performance / caching:_
 
-- `--cache`: Use existing `report.json` as cache if available.
+- `--cache`: Reuse the analyzer results of an existing `report.json`, if they answer this call. The metadata is validated and the playbooks judge again on every call. The image is analyzed again when an analyzer is missing, or when the call passes `--vex`, `--source` or other `analyzers.*` metadata.
 - `--max-workers INTEGER`: Maximum number of analyzers to run in parallel (default: 4).
 - `--tool-timeout INTEGER`: Seconds allowed to syft, grype, trufflehog and the image copy (default: 300).
 

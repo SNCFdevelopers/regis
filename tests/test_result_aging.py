@@ -5,27 +5,24 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from unittest.mock import patch
 
 import pytest
 from click.testing import CliRunner
 
 from regis.adapters.driving.cli.cli import main
 from regis.core.application.analyze_image import AnalyzeImage
-from regis.core.application.evaluate import Evaluate
 from regis.core.domain.analyzers.base import BaseAnalyzer
 from regis.core.domain.analyzers.endoflife import EndOfLifeAnalyzer
 from regis.core.domain.producers import (
     AgedResult,
     aged_results,
+    aged_warnings,
     format_duration,
     inputs_digest,
     parse_duration,
 )
 from tests.fakes import (
     FakeImageInspector,
-    FakePresentationRenderer,
-    FakeReportSink,
     FakeToolRunner,
 )
 
@@ -37,8 +34,6 @@ def _use_case() -> AnalyzeImage:
     return AnalyzeImage(
         tools=FakeToolRunner(),
         inspector_factory=lambda image: FakeImageInspector(),
-        sink=FakeReportSink(),
-        presentation=FakePresentationRenderer(),
     )
 
 
@@ -131,22 +126,13 @@ def test_full_run_passes_the_meta_to_the_entry() -> None:
     meta = {"analyzers": {"reads": {"v": "1"}}}
     from regis.core.model.image_reference import ImageReference
 
-    with patch(
-        "regis.core.application.analyze_image.run_playbooks",
-        lambda paths, report, **kwargs: dict(report),
-    ):
-        report = (
-            _use_case()
-            .run_and_evaluate(
-                ImageReference(registry="r.test", repository="a", tag="1"),
-                {"reads": _Run},
-                url="a:1",
-                digest="sha256:d",
-                formats=["json"],
-                metadata=meta,
-            )
-            .report
-        )
+    report = _use_case().analyze(
+        ImageReference(registry="r.test", repository="a", tag="1"),
+        {"reads": _Run},
+        url="a:1",
+        digest="sha256:d",
+        metadata=meta,
+    )
     assert report["producers"]["reads"]["inputs_digest"] == inputs_digest({"v": "1"})
 
 
@@ -284,45 +270,21 @@ def test_describe(aged: AgedResult, expected: str) -> None:
 # --- regis evaluate -------------------------------------------------------------
 
 
-def _evaluate(report: dict, **kwargs: Any) -> list[str]:
-    warnings: list[str] = []
-    Evaluate(sink=FakeReportSink(), presentation=FakePresentationRenderer()).run(
-        report,
-        formats=["json"],
-        replay=False,
-        on_warning=warnings.append,
-        now=NOW,
-        **kwargs,
-    )
-    return warnings
-
-
-def test_evaluate_warns_about_each_aged_result() -> None:
+def test_warns_about_each_aged_result() -> None:
     report = _report(freshness={"depends_on": "time"}, sbom={"depends_on": "image"})
-    assert _evaluate(report, max_age=DAY) == [
+    assert aged_warnings(report, max_age=DAY, now=NOW) == [
         "results.freshness depends on the date and was produced 4d ago (over 1d)."
     ]
 
 
-def test_evaluate_warns_when_the_report_has_no_producers() -> None:
-    warnings = _evaluate({"results": {}}, max_age=DAY)
-    assert len(warnings) == 1 and "no producers" in warnings[0]
+def test_warns_when_the_report_has_no_producers() -> None:
+    (warning,) = aged_warnings({"results": {}}, max_age=DAY)
+    assert "no producers" in warning
 
 
-def test_evaluate_checks_nothing_without_max_age() -> None:
-    assert _evaluate(_report(freshness={"depends_on": "time"})) == []
-
-
-def test_evaluate_uses_the_clock_by_default() -> None:
-    warnings: list[str] = []
-    Evaluate(sink=FakeReportSink(), presentation=FakePresentationRenderer()).run(
-        _report(freshness={"depends_on": "time"}),
-        formats=["json"],
-        replay=False,
-        max_age=DAY,
-        on_warning=warnings.append,
-    )
-    assert len(warnings) == 1
+def test_warnings_use_the_clock_by_default() -> None:
+    report = _report(freshness={"depends_on": "time"}, timestamp="2020-01-01T00:00:00Z")
+    assert len(aged_warnings(report, max_age=DAY)) == 1
 
 
 def _cli(tmp_path: Any, *args: str) -> Any:
@@ -343,19 +305,9 @@ def _cli(tmp_path: Any, *args: str) -> Any:
     }
     path = tmp_path / "report.json"
     path.write_text(json.dumps(report))
-    sink = FakeReportSink()
-    with (
-        patch(
-            "regis.adapters.driving.cli.commands.analyze.build_evaluate",
-            return_value=Evaluate(sink=sink, presentation=FakePresentationRenderer()),
-        ),
-        patch(
-            "regis.core.application.evaluate.run_playbooks",
-            lambda paths, report, **kwargs: dict(report),
-        ),
-        patch("regis.core.application.evaluate.validate_report"),
-    ):
-        return CliRunner().invoke(main, ["evaluate", str(path), *args])
+    return CliRunner().invoke(
+        main, ["evaluate", str(path), "-D", str(tmp_path / "out"), *args]
+    )
 
 
 def test_cli_warns_and_still_replays(tmp_path: Any) -> None:

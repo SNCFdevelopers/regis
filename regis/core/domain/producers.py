@@ -140,6 +140,25 @@ def aged_results(
     return aged
 
 
+def aged_warnings(
+    report: Mapping[str, Any], *, max_age: timedelta, now: datetime | None = None
+) -> list[str]:
+    """Say, one sentence each, which results of *report* may no longer hold.
+
+    Ages are measured at *now*, the current time by default.
+    """
+    if not has_producers(report):
+        return [
+            "The report does not say what produced its results (no producers): "
+            "it cannot tell which ones have aged."
+        ]
+    moment = now or datetime.now(timezone.utc)
+    return [
+        aged.describe(max_age)
+        for aged in aged_results(report, now=moment, max_age=max_age)
+    ]
+
+
 def has_producers(report: Mapping[str, Any]) -> bool:
     """Whether *report* says what produced its results."""
     return isinstance(report.get("producers"), Mapping)

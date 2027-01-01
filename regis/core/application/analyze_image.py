@@ -20,25 +20,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from regis.core.application.playbook_runner import (
-    promote_first_playbook,
-    run_playbooks,
-    validate_report,
-)
 from regis.core.domain.analyzers.document import DocumentAnalyzer
 from regis.core.domain.analyzers.metadata import MetadataAnalyzer
 from regis.core.domain.context import AnalysisContext
 from regis.core.domain.errors import AnalyzerError, RegistryError, ToolError
 from regis.core.domain.producers import inputs_digest
-from regis.core.domain.rules.breach import breached_slugs
 from regis.core.domain.upstream import UpstreamLookup
 from regis.core.domain.vex import VexDocument
 from regis.core.model.image_reference import ImageReference
-from regis.core.model.report import REPORT_SCHEMA_VERSION, Report
+from regis.core.model.report import REPORT_SCHEMA_VERSION
 from regis.core.ports.document_fetcher import DocumentFetcher
 from regis.core.ports.image_inspector import ImageInspector
-from regis.core.ports.presentation_renderer import PresentationRenderer
-from regis.core.ports.report_sink import ReportSink
 from regis.core.ports.tool_runner import ToolRunner
 
 logger = logging.getLogger(__name__)
@@ -73,16 +65,6 @@ class AnalyzerOutcome:
 ProgressCallback = Callable[[AnalyzerOutcome], None]
 
 
-@dataclass(frozen=True)
-class AnalysisResult:
-    """Outcome of a full analyze-and-evaluate run."""
-
-    report: dict[str, Any]
-    has_breaches: bool
-    breach_count: int
-    breached_slugs: list[str]
-
-
 # Maps a caught exception to (error stub "type", AnalyzerOutcome error_type).
 _ERROR_KIND: tuple[tuple[type[BaseException], str], ...] = (
     (RegistryError, "registry"),
@@ -112,8 +94,6 @@ class AnalyzeImage:
         *,
         tools: ToolRunner,
         inspector_factory: InspectorFactory,
-        sink: ReportSink,
-        presentation: PresentationRenderer,
         tools_decorator: ToolsDecorator | None = None,
         document_fetcher: DocumentFetcher | None = None,
         upstream_inspector_factory: InspectorFactory | None = None,
@@ -126,8 +106,6 @@ class AnalyzeImage:
         self._upstream_inspector_factory = upstream_inspector_factory
         self._tools = tools
         self._inspector_factory = inspector_factory
-        self._sink = sink
-        self._presentation = presentation
         self._tools_decorator = tools_decorator
 
     # ------------------------------------------------------------------
@@ -344,63 +322,47 @@ class AnalyzeImage:
         return reports
 
     # ------------------------------------------------------------------
-    # Full pipeline: analyze + playbooks + emit
+    # The report of a run, before any playbook judges it
     # ------------------------------------------------------------------
 
-    def run_and_evaluate(
+    def analyze(
         self,
         image: ImageReference,
         selected: Mapping[str, type],
         *,
         url: str,
         digest: str,
-        formats: list[str],
         metadata: dict[str, Any] | None = None,
         meta_schema_paths: Sequence[Path] = (),
         meta_advisory: bool = False,
-        playbook_paths: tuple[str, ...] = (),
-        show_rules: bool = False,
-        on_playbook_progress: Callable[[str], None] | None = None,
-        fail_level: str = "critical",
         max_workers: int = 4,
         on_progress: ProgressCallback | None = None,
         sources: dict[str, dict[str, Any]] | None = None,
-        playbooks: Mapping[str, dict[str, Any]] | None = None,
-    ) -> AnalysisResult:
-        """Run analyzers, assemble the envelope, evaluate playbooks, validate, emit.
+    ) -> dict[str, Any]:
+        """Run the analyzers and assemble their report, not yet judged.
 
         Args:
             image: The image reference to analyze.
             selected: Mapping of analyzer name to class.
             url: The image URL string (for the request envelope).
             digest: The resolved image digest.
-            formats: Output formats to emit (e.g. ``["json"]``).
             metadata: Optional arbitrary metadata to embed in the report envelope.
             meta_schema_paths: Schemas extending the well-known metadata schema, in
                 resolution order. Resolved by the caller (bundle schemas first, then
                 explicit ``--meta-schema`` paths).
             meta_advisory: Record the metadata check as advisory. Validation and
                 the report are unchanged; only the caller suspends its own sanction.
-            playbook_paths: Paths to playbook files/dirs; uses built-in default when
-                empty.
-            show_rules: When ``True``, progress messages include per-rule icons.
-            on_playbook_progress: Optional callback invoked with progress messages
-                during playbook evaluation.
-            playbooks: Playbooks already loaded, by path; they are not loaded again.
-            fail_level: Severity threshold for breach detection
-                (``"critical"`` | ``"warning"`` | ``"info"`` | ``"none"``).
             max_workers: Maximum threads for the analyzer loop.
             on_progress: Optional callback invoked once per analyzer completion.
             sources: The validated ``--source`` declarations. Without them the
                 ``document`` analyzer is left out of the run.
 
         Returns:
-            An :class:`AnalysisResult` with the final report and breach summary.
+            The report envelope: request, results, producers and metadata.
 
         Raises:
             AnalyzerError: When ``selected`` is empty (no analyzers to run), or when a
                 declared metadata schema cannot be read.
-            PlaybookError: When report schema validation fails.
         """
         from importlib.metadata import version as _pkg_version
 
@@ -487,19 +449,4 @@ class AnalyzeImage:
         if metadata:
             envelope["metadata"] = metadata
 
-        final_report = run_playbooks(
-            playbook_paths,
-            envelope,
-            show_rules=show_rules,
-            on_progress=on_playbook_progress,
-            **({"preloaded": playbooks} if playbooks else {}),
-        )
-        if show_rules:
-            promote_first_playbook(final_report)
-
-        validate_report(final_report)
-        self._sink.emit(Report(final_report), formats=formats)
-        self._presentation.render(Report(final_report))
-
-        breached = breached_slugs(final_report.get("rules", []), fail_level)
-        return AnalysisResult(final_report, bool(breached), len(breached), breached)
+        return envelope

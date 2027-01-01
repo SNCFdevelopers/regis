@@ -60,7 +60,7 @@ model {
       description 'Hexagonal core; each layer imports only the layers below it'
 
       application = component 'Application' {
-        description 'Use cases AnalyzeImage and Evaluate'
+        description 'Use cases AnalyzeImage and JudgeReport'
       }
       domain = component 'Domain' {
         description 'Analyzers, playbook engine, CEL conditions'

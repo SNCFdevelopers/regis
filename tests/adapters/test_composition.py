@@ -10,7 +10,10 @@ from regis.adapters.driven.registry.caching_image_inspector import (
 from regis.adapters.driven.registry.regctl_image_inspector import RegctlImageInspector
 from regis.adapters.driven.report.file_report_sink import FileReportSink
 from regis.adapters.driven.tools.subprocess_tool_runner import SubprocessToolRunner
-from regis.adapters.driving.cli.composition import build_analyze_image
+from regis.adapters.driving.cli.composition import (
+    build_analyze_image,
+    build_judge_report,
+)
 from regis.core.application.analyze_image import AnalyzeImage
 from regis.core.model.image_reference import ImageReference
 
@@ -78,54 +81,18 @@ def test_upstream_inspector_gets_the_credentials_of_its_own_registry():
     assert (client.username, client.password) == ("hub", "token")
 
 
-def test_build_wires_file_report_sink_with_default_template():
-    """Default call wires a FileReportSink with the default output_dir_template."""
-    uc = build_analyze_image("user", "pass")
-    assert isinstance(uc._sink, FileReportSink)
+def test_build_judge_report_wires_where_it_writes():
+    from regis.adapters.driven.report.presentation_renderer import (
+        CookiecutterPresentationRenderer,
+    )
+    from regis.core.application.judge_report import JudgeReport
 
-
-def test_build_captures_custom_output_dir_template():
-    """Custom output_dir_template is forwarded to the FileReportSink."""
-    uc = build_analyze_image("user", "pass", output_dir_template="reports/custom")
+    uc = build_judge_report(output_dir_template="reports/custom")
+    assert isinstance(uc, JudgeReport)
     assert isinstance(uc._sink, FileReportSink)
     assert uc._sink._output_dir_template == "reports/custom"
-
-
-def test_build_evaluate_returns_wired_evaluate():
-    from regis.adapters.driving.cli.composition import build_evaluate
-    from regis.core.application.evaluate import Evaluate
-
-    ev = build_evaluate()
-    assert isinstance(ev, Evaluate)
-    assert isinstance(ev._sink, FileReportSink)
-
-
-def test_build_evaluate_captures_custom_output_dir_template():
-    from regis.adapters.driving.cli.composition import build_evaluate
-
-    ev = build_evaluate(output_dir_template="reports/dry-run/custom")
-    assert ev._sink._output_dir_template == "reports/dry-run/custom"
-
-
-def test_build_analyze_image_wires_presentation_renderer():
-    from regis.adapters.driven.report.presentation_renderer import (
-        CookiecutterPresentationRenderer,
-    )
-
-    uc = build_analyze_image("user", "pass", output_dir_template="reports/custom")
     assert isinstance(uc._presentation, CookiecutterPresentationRenderer)
     assert uc._presentation._output_dir_template == "reports/custom"
-
-
-def test_build_evaluate_wires_presentation_renderer():
-    from regis.adapters.driven.report.presentation_renderer import (
-        CookiecutterPresentationRenderer,
-    )
-    from regis.adapters.driving.cli.composition import build_evaluate
-
-    ev = build_evaluate(output_dir_template="reports/dry-run/custom")
-    assert isinstance(ev._presentation, CookiecutterPresentationRenderer)
-    assert ev._presentation._output_dir_template == "reports/dry-run/custom"
 
 
 def test_build_analyze_image_wires_caching_tool_runner():
