@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from regis.core.domain.playbook.conclusion import conclude
+from regis.core.domain.playbook.conclusion import INCONCLUSIVE, conclude
 from regis.core.domain.playbook.conditions import evaluate_condition
 from regis.core.domain.playbook.context import NamedList
 from regis.core.domain.playbook.presentation import resolve_presentation
@@ -143,7 +143,7 @@ def evaluate(
     )
     if conclusion:
         result["conclusion"] = conclusion
-        if undecided:
+        if undecided and conclusion == INCONCLUSIVE:
             logger.warning(
                 "No conclusion on the image: could not compute the condition of tier %s",
                 ", ".join(f"'{name}'" for name in undecided),

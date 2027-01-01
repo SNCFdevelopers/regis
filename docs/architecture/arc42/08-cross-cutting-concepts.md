@@ -12,7 +12,7 @@ Each analyzer output, the playbook (`apiVersion: regis.io/v1alpha1`, `kind: Play
 
 A rule whose condition reads a key the report lacks is `incomplete`, with `missing_keys`. A criterion must fail closed on missing data: a missing scan is a failure, never zero findings. `cve-count` and `cve-matching` do so.
 
-The conclusion of a playbook fails closed too: with an `incomplete` critical rule, a rule in `error` or a tier condition that could not be computed, it is `inconclusive`, never `accepted`.
+The conclusion of a playbook fails closed too: with an `incomplete` critical rule, a rule in `error` or a tier condition that could not be computed, it is `inconclusive`, never `accepted`. A `critical` rule that did fail, on a tier that does not accept, still makes it `refused`.
 
 ## External tools
 

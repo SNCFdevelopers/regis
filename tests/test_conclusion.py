@@ -65,6 +65,28 @@ def test_an_incomplete_critical_rule_is_inconclusive(tiers):
     assert _conclusion(tiers, _rule(MISSING)) == "inconclusive"
 
 
+@pytest.mark.parametrize("unfinished", [MISSING, NOT_A_BOOLEAN])
+def test_a_certain_critical_failure_refuses_whatever_is_unfinished(unfinished):
+    rules = [{**_rule("false"), "slug": "failed"}, _rule(unfinished)]
+    assert _conclusion([KO, OK], *rules) == "refused"
+    # the tier that could not be computed cannot hide the failure either
+    assert _conclusion([{**OK, "condition": MISSING}, KO], *rules) == "refused"
+
+
+def test_a_critical_failure_alone_does_not_refuse():
+    failed = {**_rule("false"), "slug": "failed"}
+    assert _conclusion([OK], failed) == "accepted"
+    # on an accepting tier, or on none, what is unfinished leaves a doubt
+    assert _conclusion([OK], failed, _rule(MISSING)) == "inconclusive"
+    nothing = [{**OK, "condition": "false"}]
+    assert _conclusion(nothing, failed, _rule(MISSING)) == "inconclusive"
+
+
+def test_a_failure_below_critical_does_not_settle_a_doubt():
+    failed = {**_rule("false", "warning"), "slug": "failed"}
+    assert _conclusion([KO, OK], failed, _rule(MISSING)) == "inconclusive"
+
+
 def test_an_incomplete_rule_below_critical_still_concludes():
     assert _conclusion([OK], _rule(MISSING, "warning")) == "accepted"
 
