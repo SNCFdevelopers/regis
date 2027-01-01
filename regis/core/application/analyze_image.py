@@ -379,7 +379,7 @@ class AnalyzeImage:
             meta_schema_paths: Schemas extending the well-known metadata schema, in
                 resolution order. Resolved by the caller (bundle schemas first, then
                 explicit ``--meta-schema`` paths).
-            meta_advisory: Record the metadata check as a derogation. Validation and
+            meta_advisory: Record the metadata check as advisory. Validation and
                 the report are unchanged; only the caller suspends its own sanction.
             playbook_paths: Paths to playbook files/dirs; uses built-in default when
                 empty.

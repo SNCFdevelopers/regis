@@ -6,6 +6,7 @@ The word "rule" used to mean four things. It is split into four layers: **findin
 
 | english | definition |
 | --- | --- |
+| advisory mode | a run with `--meta-advisory`: a metadata violation is reported but does not fail the run, and the report says so. It never changes the verdict; not a derogation, which in uske is a lighter track |
 | analyzer | a plugin (`BaseAnalyzer`) that inspects an image and produces findings, metrics and default criteria; registered under the `regis.analyzers` entry-point group |
 | check | the `regis check` command only; never a synonym for criterion |
 | component | an item of an SBOM's inventory; not a finding |
@@ -17,4 +18,5 @@ The word "rule" used to mean four things. It is split into four layers: **findin
 | presentation | the `spec.presentation` section of a playbook, which drives how the report is rendered |
 | report | the serialised output of a run, versioned by `schemaVersion`; the contract integrations read |
 | rule | a policy decision in a playbook: a criterion with its options, a level and a slug |
-| tier | an outcome of a playbook, chosen by a condition over the rules' results |
+| tier | the level a playbook places an image at, chosen by a condition over the rules' results |
+| verdict | what regis says of one image, by digest, against one playbook: the tier reached and the result of each rule. What a consumer decides from it, such as placing the image, is not the verdict |

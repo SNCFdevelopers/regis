@@ -485,7 +485,7 @@ For a hard governance gate, use **both**: `required` in the schema so a missing 
 the pipeline, and a rule over `metadata.*` so the report itself states the requirement. See
 [Using metadata in rules, badges, and checklists](#using-metadata-in-rules-badges-and-checklists).
 
-### Derogation: `--meta-advisory`
+### Advisory mode: `--meta-advisory`
 
 The party that ships a `meta.schema.json` and the party whose pipeline pays for a violation are
 not always the same — a governance team may publish the bundle while a caller only consumes it.
@@ -506,9 +506,9 @@ What it changes and what it does not:
 | `results.metadata.metadata_validation` | names the fields    | names the fields — unchanged                  |
 | `results.metadata.enforcement`         | `"enforcing"`       | `"advisory"`                                  |
 | Warning on stderr                      | error, then exit    | warning, **not silenced by `--quiet`**        |
-| A rule breach with `--fail`            | `1`                 | `1` — the derogation never covers the verdict |
+| A rule breach with `--fail`            | `1`                 | `1` — the advisory mode never covers the verdict |
 
-The derogation is recorded in the report, not just in the command line, so a downstream
+The advisory mode is recorded in the report, not just in the command line, so a downstream
 orchestrator reading a stored report sees that it was used and **can refuse it**:
 
 ```bash
@@ -516,7 +516,7 @@ jq -e '.results.metadata.enforcement == "enforcing"' report.json
 ```
 
 Use it to cross a migration, or when you do not own the schema that constrains you — not as a
-standing setting. It is a documented derogation, which is why it leaves a trace.
+standing setting. That is why it leaves a trace.
 
 ### Supplying metadata
 

@@ -442,7 +442,7 @@ class TestRerunMetadata:
         assert report["results"]["metadata"]["schema_sources"] == []
 
 
-class TestAdvisoryDerogation:
+class TestAdvisoryMode:
     """--meta-advisory suspends the sanction; it never hides the finding."""
 
     def test_advisory_exits_zero_but_still_reports(self, runner, tmp_path, mock_infra):
@@ -503,7 +503,7 @@ class TestAdvisoryDerogation:
         assert kwargs["meta_advisory"] is True
 
     def test_enforcing_is_the_default(self, runner, tmp_path, mock_infra):
-        """Non-regression: without the derogation the sanction still applies."""
+        """Non-regression: without the advisory mode the sanction still applies."""
         schema = _schema(tmp_path / "s.json", "SAISINE_URL")
         mock_infra["set_report"](
             _report(valid=False, sources=[schema], invalid_field="SAISINE_URL")
@@ -525,7 +525,7 @@ class TestAdvisoryDerogation:
         assert kwargs["meta_advisory"] is False
 
     def test_advisory_does_not_mask_a_rule_breach(self, runner, tmp_path, mock_infra):
-        """The derogation covers the metadata contract only, never the verdict."""
+        """The advisory mode covers the metadata contract only, never the verdict."""
         schema = _schema(tmp_path / "s.json", "SAISINE_URL")
         mock_infra["set_report"](
             _report(
@@ -555,7 +555,7 @@ class TestAdvisoryDerogation:
 
 
 class TestRerunAdvisory:
-    """The derogation is available on the rerun path too, and recorded there."""
+    """The advisory mode is available on the rerun path too, and recorded there."""
 
     def test_rerun_advisory_exits_zero_and_records(self, runner, tmp_path):
         schema = _schema(tmp_path / "s.json", "SAISINE_URL")

@@ -95,10 +95,10 @@ class MetadataAnalyzer(BaseAnalyzer):
                 order (playbook bundles first, then explicit ``--meta-schema``
                 paths). Every source is merged via ``allOf``, so a source can only
                 add constraints — never relax another's.
-            advisory: Record the run as a derogation. It changes nothing about the
+            advisory: Record the run as advisory. It changes nothing about the
                 validation or what is reported — only the caller's sanction is
                 suspended — and it is written to ``enforcement`` so a downstream
-                consumer can see the derogation and refuse it.
+                consumer can see the advisory mode and refuse it.
         """
         self._metadata: dict[str, Any] = metadata or {}
         self._meta_schema_paths = tuple(meta_schema_paths)

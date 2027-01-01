@@ -114,32 +114,32 @@ rather than continuing without it.
 - **WHEN** `--meta-schema` names a path that does not exist
 - **THEN** the invocation is rejected as a usage error (exit 2)
 
-### Requirement: Visible derogation
+### Requirement: Visible advisory mode
 
-Regis SHALL provide a derogation (`--meta-advisory`, or `REGIS_META_ADVISORY`) that suspends the
+Regis SHALL provide an advisory mode (`--meta-advisory`, or `REGIS_META_ADVISORY`) that suspends the
 exit-3 sanction without suspending the finding: validation still runs, the report still records
 the violation, and `results.metadata.enforcement` SHALL be `"advisory"` so a downstream consumer
-can see that a derogation was used and refuse it. Without the derogation, `enforcement` SHALL be
+can see that the advisory mode was used and refuse it. Without the advisory mode, `enforcement` SHALL be
 `"enforcing"`.
 
-#### Scenario: Derogation returns zero but reports the violation
+#### Scenario: Advisory mode returns zero but reports the violation
 
 - **WHEN** `analyze --meta-schema S --meta-advisory` runs without a field `S` requires
 - **THEN** the exit code is 0, `results.metadata.valid` is false,
   `results.metadata.metadata_validation` names the field, and
   `results.metadata.enforcement` is `"advisory"`
 
-#### Scenario: Derogation stays legible
+#### Scenario: Advisory mode stays legible
 
-- **WHEN** the derogation applies, including under `--quiet`
+- **WHEN** the advisory mode applies, including under `--quiet`
 - **THEN** the violation and the schemas it was checked against are written to stderr
 
-#### Scenario: Derogation covers the metadata contract only
+#### Scenario: Advisory mode covers the metadata contract only
 
-- **WHEN** the derogation applies and a critical rule breaches with `--fail`
-- **THEN** the process exits 1 — the derogation never masks the verdict on the image
+- **WHEN** the advisory mode applies and a critical rule breaches with `--fail`
+- **THEN** the process exits 1 — the advisory mode never masks the verdict on the image
 
 #### Scenario: Enforcing is the default
 
-- **WHEN** no derogation is requested
+- **WHEN** no advisory mode is requested
 - **THEN** `results.metadata.enforcement` is `"enforcing"` and a violation exits 3
