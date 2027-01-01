@@ -314,7 +314,7 @@ class TestMetadataAnalyzerAdvisoryMode:
             metadata={}, meta_schema_paths=[schema], advisory=True
         ).analyze()
         assert result["enforcement"] == "advisory"
-        # The derogation suspends the sanction, not the constatation.
+        # The advisory mode suspends the sanction, not the constatation.
         assert result["valid"] is False
         assert result["metadata_validation"]["SAISINE_URL"]["valid"] is False
         assert result["schema_sources"] == [str(schema)]

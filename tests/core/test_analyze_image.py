@@ -761,7 +761,7 @@ def test_run_and_evaluate_metadata_only_selection(monkeypatch):
 
 
 def test_run_and_evaluate_forwards_advisory(monkeypatch, tmp_path):
-    """Advisory travels to the analyzer so the emitted report carries the derogation."""
+    """Advisory travels to the analyzer so the emitted report carries the advisory mode."""
     from regis.core.domain.analyzers.metadata import MetadataAnalyzer
 
     _no_playbooks(monkeypatch)

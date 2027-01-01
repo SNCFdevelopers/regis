@@ -34,7 +34,7 @@ regis analyze myimage:latest -p ./my-bundle/ -m PROJECT_ID=PROJ-42
 party whose pipeline fails need not be the same. `--meta-advisory` (or
 `REGIS_META_ADVISORY=1`) suspends the sanction without hiding the finding — exit 0, the report
 still records what is missing, and `results.metadata.enforcement` becomes `"advisory"` so
-whoever reads the report sees that a derogation was used:
+whoever reads the report sees that the advisory mode was used:
 
 ```bash
 regis analyze myimage:latest -p ./their-bundle/ --meta-advisory -m PROJECT_ID=PROJ-42
@@ -42,7 +42,7 @@ regis analyze myimage:latest -p ./their-bundle/ --meta-advisory -m PROJECT_ID=PR
 ```
 
 Use it to cross the migration, then drop it. A consumer that wants the guarantee can reject a
-report carrying the derogation:
+report of an advisory run:
 
 ```bash
 jq -e '.results.metadata.enforcement == "enforcing"' report.json
@@ -64,14 +64,14 @@ outcomes should add the new code:
 ```bash
 regis analyze "$IMAGE" -p ./regime/ --fail -m SAISINE_URL="$SAISINE_URL"
 case $? in
-  0) echo "admitted" ;;
+  0) echo "accepted" ;;
   1) echo "refused by the rules" ;;
   2) echo "bad invocation (regis usage)" ;;
   3) echo "malformed call: metadata missing or invalid" ;;
 esac
 ```
 
-A caller that must not accept a derogation checks the report rather than the exit code:
+A caller that must not accept an advisory run checks the report rather than the exit code:
 
 ```bash
 jq -e '.results.metadata.enforcement == "enforcing"' report.json

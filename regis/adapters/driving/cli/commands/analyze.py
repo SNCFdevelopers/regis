@@ -449,9 +449,9 @@ def _load_sources(paths: tuple[Path, ...]) -> dict[str, dict[str, Any]]:
 
 
 def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
-    """Exit 3 when metadata violates a schema in force, unless a derogation applies.
+    """Exit 3 when metadata violates a schema in force, unless the run is advisory.
 
-    The derogation is read from the report (``results.metadata.enforcement``) rather
+    The advisory mode is read from the report (``results.metadata.enforcement``) rather
     than from the flag, so the normal and ``--rerun`` paths share one rule and the
     written artefact is the single source of truth for what was enforced.
 
@@ -479,7 +479,7 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
         return
 
     if result.get("enforcement") == "advisory":
-        # Never silenced by --quiet: a derogation the operator asked for is exactly
+        # Never silenced by --quiet: an advisory mode the operator asked for is exactly
         # what a later reader needs to see, and it is recorded in the report too.
         click.echo(
             click.style(
@@ -634,7 +634,7 @@ def _exit_if_metadata_invalid(report: dict[str, Any], *, quiet: bool) -> None:
     help=(
         "Report metadata violations without failing: keeps the findings in the report "
         "and returns 0. Records enforcement='advisory' so a downstream consumer sees "
-        "the derogation and can refuse it."
+        "the advisory mode and can refuse it."
     ),
 )
 @click.option(

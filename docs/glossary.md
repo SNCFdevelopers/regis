@@ -6,6 +6,7 @@ The word "rule" used to mean four things. It is split into four layers: **findin
 
 | english | definition |
 | --- | --- |
+| advisory mode | a run with `--meta-advisory`: a metadata violation is reported but does not fail the run, and the report says so. It never changes the verdict; not a derogation, which in uske is a lighter track |
 | analyzer | a plugin (`BaseAnalyzer`) that inspects an image and produces findings, metrics and default criteria; registered under the `regis.analyzers` entry-point group |
 | check | the `regis check` command only; never a synonym for criterion |
 | component | an item of an SBOM's inventory; not a finding |
