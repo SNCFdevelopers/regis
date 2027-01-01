@@ -72,14 +72,14 @@ def _build_context(report: dict[str, Any], sections: str) -> dict[str, Any]:
         badge_emoji,
         build_verdict,
         format_counts,
-        tier_label,
+        headline,
     )
 
     _v = build_verdict(report)
     verdict_view = None
     if _v.evaluated:
         verdict_view = {
-            "headline": f"{tier_label(_v.tier, _v.tier_icon)} · {_v.score}/100",
+            "headline": headline(_v.tier, _v.tier_icon, _v.score, _v.conclusion),
             "score": _v.score,
             "counts": format_counts(_v),
             "badges": [

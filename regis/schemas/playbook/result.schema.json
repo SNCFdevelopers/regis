@@ -84,6 +84,11 @@
       "type": "string",
       "description": "Stable identifier of the earned tier, when the playbook declares one. Absent otherwise."
     },
+    "conclusion": {
+      "type": "string",
+      "enum": ["accepted", "refused", "inconclusive"],
+      "description": "Whether the playbook accepts the image. accepted: the evaluation is complete and the tier reached accepts. refused: it is complete and no accepting tier is reached. inconclusive: it is not complete (a critical rule is incomplete, a rule is in error, or a tier condition could not be computed). Absent when the playbook marks no tier with accepts: the report then does not say whether the image is accepted. Since schemaVersion 9."
+    },
     "badges": {
       "type": "array",
       "items": {

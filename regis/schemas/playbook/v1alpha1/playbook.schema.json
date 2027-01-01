@@ -1157,6 +1157,11 @@
                 "type": "string",
                 "description": "Optional display icon (emoji) for the tier."
               },
+              "accepts": {
+                "type": "boolean",
+                "default": false,
+                "description": "Whether an image that reaches this tier is accepted. Once one tier is true, the report carries a conclusion: accepted, refused or inconclusive."
+              },
               "condition": {
                 "$ref": "#/$defs/condition"
               }

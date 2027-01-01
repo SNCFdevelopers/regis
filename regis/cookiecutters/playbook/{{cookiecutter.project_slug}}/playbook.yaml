@@ -8,6 +8,8 @@ metadata:
   labels:
     app.kubernetes.io/version: "1.0.0"
 spec:
+  # Add `accepts: true` to the tiers that accept an image: the report then
+  # carries a conclusion (accepted, refused or inconclusive).
   tiers:
     - name: Gold
       condition: rules_summary.score > 90

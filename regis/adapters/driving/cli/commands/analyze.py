@@ -73,7 +73,7 @@ def _info(msg: str, *, quiet: bool, err: bool = True) -> None:
 
 
 def _render_verdict_block(final_report: dict[str, Any], *, quiet: bool) -> None:
-    """Print the evaluation verdict (tier · score, badges, failed rules) to stderr.
+    """Print the evaluation verdict (tier · score · conclusion, badges, failed rules) to stderr.
 
     Multi-line block, click-coloured. Suppressed under --quiet. Prints nothing
     when no playbook was evaluated.
@@ -86,17 +86,17 @@ def _render_verdict_block(final_report: dict[str, Any], *, quiet: bool) -> None:
         badge_emoji,
         build_verdict,
         format_counts,
+        headline,
         level_emoji,
-        tier_label,
     )
 
     v = build_verdict(final_report)
     if not v.evaluated:
         return
 
-    # Headline: "🥈 Silver · 78/100"
-    headline = f"{tier_label(v.tier, v.tier_icon)} · {v.score}/100"
-    click.echo(f"  {click.style(headline, bold=True)}", err=True)
+    # Headline: "🥈 Silver · 78/100 · accepted"
+    title = headline(v.tier, v.tier_icon, v.score, v.conclusion)
+    click.echo(f"  {click.style(title, bold=True)}", err=True)
 
     # Counts line (shared across surfaces)
     click.echo(f"  {format_counts(v)}", err=True)

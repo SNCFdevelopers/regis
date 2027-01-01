@@ -128,19 +128,19 @@ def validate_report(report: dict[str, Any]) -> None:
 
 
 def _verdict_markdown(report: dict[str, Any]) -> list[str]:
-    """Render the verdict header (tier · score, badges, failed rules) as md lines."""
+    """Render the verdict header (tier · score · conclusion, badges, failed rules) as md lines."""
     from regis.core.domain.playbook.verdict import (
         badge_emoji,
         build_verdict,
         format_counts,
-        tier_label,
+        headline,
     )
 
     v = build_verdict(report)
     if not v.evaluated:
         return []
 
-    lines = [f"## {tier_label(v.tier, v.tier_icon)} · {v.score}/100", ""]
+    lines = [f"## {headline(v.tier, v.tier_icon, v.score, v.conclusion)}", ""]
     lines += [f"**{format_counts(v)}**", ""]
 
     if v.badges:
@@ -242,12 +242,17 @@ def _render_markdown(report: dict[str, Any]) -> str:
     if playbooks:
         lines += ["## Playbook results", ""]
         lines += ["| Playbook | Verdict | Failing rules |", "| --- | --- | --- |"]
-        from regis.core.domain.playbook.verdict import tier_label
+        from regis.core.domain.playbook.verdict import headline
 
         for pb in playbooks:
             # Keys written by the playbook engine (core/domain/playbook/evaluator.py).
             name = pb.get("playbook_name", "")
-            verdict = f"{tier_label(pb.get('tier'), pb.get('tier_icon'))} · {pb.get('score', 0)}/100"
+            verdict = headline(
+                pb.get("tier"),
+                pb.get("tier_icon"),
+                pb.get("score", 0),
+                pb.get("conclusion"),
+            )
             failing = sum(
                 1
                 for r in pb.get("rules") or []

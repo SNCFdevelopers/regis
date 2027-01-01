@@ -12,6 +12,8 @@ Each analyzer output, the playbook (`apiVersion: regis.io/v1alpha1`, `kind: Play
 
 A rule whose condition reads a key the report lacks is `incomplete`, with `missing_keys`. A criterion must fail closed on missing data: a missing scan is a failure, never zero findings. `cve-count` and `cve-matching` do so.
 
+The conclusion of a playbook fails closed too: with an `incomplete` critical rule, a rule in `error` or a tier condition that could not be computed, it is `inconclusive`, never `accepted`.
+
 ## External tools
 
 Every tool is pinned with a sha256 per architecture in `regis/adapters/driven/tools/manifest.yaml`, read by both the lazy fetcher and the `Dockerfile`. Outputs are parsed from JSON and checked against regis's schemas; an unreadable output becomes a `tool` error carrying the exit code and the start of stdout and stderr.

@@ -10,6 +10,7 @@ The word "rule" used to mean four things. It is split into four layers: **findin
 | analyzer | a plugin (`BaseAnalyzer`) that inspects an image and produces findings, metrics and default criteria; registered under the `regis.analyzers` entry-point group |
 | check | the `regis check` command only; never a synonym for criterion |
 | component | an item of an SBOM's inventory; not a finding |
+| conclusion | what a verdict says of the image in one word: `accepted`, `refused` or `inconclusive`. Absent when the playbook marks no tier with `accepts`. Placing or deploying the image stays the decision of the consumer |
 | criterion | a reusable, parameterised condition an analyzer ships, such as `cve-count`; its parameters are `criterion.params` in CEL conditions. Formerly "default rule" or "template" |
 | finding | a problem an analyzer detects locally |
 | integration | a project outside this repository that runs regis or reads its report, such as `regis-gitlab`, `regis-action` or `regis-backstage` |
@@ -19,4 +20,4 @@ The word "rule" used to mean four things. It is split into four layers: **findin
 | report | the serialised output of a run, versioned by `schemaVersion`; the contract integrations read |
 | rule | a policy decision in a playbook: a criterion with its options, a level and a slug |
 | tier | the level a playbook places an image at, chosen by a condition over the rules' results |
-| verdict | what regis says of one image, by digest, against one playbook: the tier reached and the result of each rule. What a consumer decides from it, such as placing the image, is not the verdict |
+| verdict | what regis says of one image, by digest, against one playbook: the tier reached, the result of each rule and, when the playbook marks the tiers that accept, the conclusion. What a consumer decides from it, such as placing the image, is not the verdict |

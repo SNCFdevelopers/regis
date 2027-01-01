@@ -60,6 +60,8 @@ class Verdict:
     incompletes: list[RuleLine] = field(default_factory=list)
     #: Rules whose condition could not be computed: a playbook error.
     errors: list[RuleLine] = field(default_factory=list)
+    #: accepted, refused or inconclusive; None when no tier of the playbook accepts.
+    conclusion: str | None = None
     playbook_name: str | None = None
     playbook_version: str | None = None
     ruleset_hash: str | None = None
@@ -70,6 +72,14 @@ def tier_label(tier: str | None, icon: str | None) -> str:
     if not tier:
         return TIER_NONE_LABEL
     return f"{icon or TIER_FALLBACK_ICON} {tier}"
+
+
+def headline(
+    tier: str | None, icon: str | None, score: int, conclusion: str | None
+) -> str:
+    """Render the verdict headline, e.g. '🥇 Gold · 95/100 · accepted'."""
+    line = f"{tier_label(tier, icon)} · {score}/100"
+    return f"{line} · {conclusion}" if conclusion else line
 
 
 def badge_emoji(klass: str) -> str:
@@ -177,6 +187,7 @@ def build_verdict(final_report: dict[str, Any]) -> Verdict:
         failures=[_line(r) for r in failed],
         incompletes=[_line(r) for r in incomplete],
         errors=[_line(r) for r in errored],
+        conclusion=src.get("conclusion"),
         playbook_name=src.get("playbook_name"),
         playbook_version=src.get("playbook_version"),
         ruleset_hash=src.get("ruleset_hash"),
