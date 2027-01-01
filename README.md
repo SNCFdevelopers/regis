@@ -6,7 +6,7 @@
 
 Together they form an admission gate for container images. [knock](https://github.com/SNCFdevelopers/knock)
 plans every import, update or rebuild; [regis](https://github.com/SNCFdevelopers/regis) judges each image
-against a declarative playbook; knock applies only what was accepted; [uske](https://github.com/SNCFdevelopers/uske)
+against a declarative playbook; knock admits only what was accepted; [uske](https://github.com/SNCFdevelopers/uske)
 runs this screening on a schedule and records every decision.
 
 ```mermaid
@@ -45,8 +45,11 @@ flowchart LR
 - **Explains every refusal**: the rule, the fact from the image, and the threshold it crossed.
 - **Writes two reports**: `report.json` for machines, an HTML report for people (plus SARIF and
   Markdown).
-- **Replays**: the same image and the same playbook give the same verdict, and the report says which
-  playbook produced it.
+- **Replays**: `regis evaluate` applies a playbook to a report again, without a new scan, and the
+  report says which playbook produced the verdict.
+
+regis does not sign its reports. What a signed verdict proves, and who can forge one, is in the
+[threat model](https://github.com/SNCFdevelopers/knock/blob/main/docs/explanation/threat-model.md).
 
 ## Quick start
 
