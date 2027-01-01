@@ -4,7 +4,7 @@ The ``evaluate`` function is the main entry point. It:
 1. Builds the evaluation context from the analysis report.
 2. Evaluates the playbook's declared rules.
 3. Assembles the result dict.
-4. Resolves tiers, badges, links, and presentation directives.
+4. Resolves the tier and the conclusion, badges, links, and presentation directives.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from regis.core.domain.playbook.conclusion import conclude
 from regis.core.domain.playbook.conditions import evaluate_condition
 from regis.core.domain.playbook.context import NamedList
 from regis.core.domain.playbook.presentation import resolve_presentation
@@ -75,6 +76,7 @@ def evaluate(
     - ``playbook_name``  — name of the playbook
     - ``rules``          — per-rule evaluation results
     - ``score``          — overall percentage of rules passed (0–100)
+    - ``conclusion``     — accepted, refused or inconclusive, when a tier accepts
     """
     # 0. Evaluate the playbook's declared rules (resolved against the criterion catalogue)
     rules_results = evaluate_rules(report, playbook)
@@ -117,20 +119,35 @@ def evaluate(
     }
 
     # Resolve tiers
-    tiers = playbook.get("tiers", [])
-    if tiers:
-        for tier in tiers:
-            condition = tier.get("condition")
-            if condition:
-                reached = evaluate_condition(
-                    condition, full_context, label=f"tier {tier.get('name')}"
-                )
-                if reached is not None and reached.holds:
-                    result["tier"] = tier.get("name")
-                    result["tier_icon"] = tier.get("icon")
-                    if tier.get("id"):
-                        result["tier_id"] = tier["id"]
-                    break
+    tiers = playbook.get("tiers") or []
+    reached = None
+    undecided = []
+    for tier in tiers:
+        outcome = evaluate_condition(
+            tier.get("condition"), full_context, label=f"tier {tier.get('name')}"
+        )
+        if outcome is None:
+            continue
+        if outcome.holds:
+            reached = tier
+            result["tier"] = tier.get("name")
+            result["tier_icon"] = tier.get("icon")
+            if tier.get("id"):
+                result["tier_id"] = tier["id"]
+            break
+        if outcome.incomplete or outcome.error is not None:
+            undecided.append(tier.get("name"))
+
+    conclusion = conclude(
+        tiers, result["rules"], reached=reached, undecided=bool(undecided)
+    )
+    if conclusion:
+        result["conclusion"] = conclusion
+        if undecided:
+            logger.warning(
+                "No conclusion on the image: could not compute the condition of tier %s",
+                ", ".join(f"'{name}'" for name in undecided),
+            )
 
     # Resolve badges
     badges = playbook.get("badges", [])

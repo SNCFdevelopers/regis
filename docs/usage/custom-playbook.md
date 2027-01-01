@@ -38,6 +38,7 @@ metadata:
 spec:
   tiers:
     - name: Gold
+      accepts: true # an image that reaches this tier is accepted
       condition: rules_summary.score > 90
     - name: Silver
       condition: rules_summary.score > 70
@@ -65,7 +66,8 @@ Key concepts:
 - **Rules** (under `spec.rules`): Each rule binds a provider criterion (`criterion:`) with a
   unique `slug`, a `level` that affects scoring, and provider-specific `options`.
 - **Tiers** (under `spec.tiers`): Named compliance levels resolved from `rules_summary.score`
-  using [CEL](https://cel.dev) conditions.
+  using [CEL](https://cel.dev) conditions. Mark those that accept an image with `accepts: true`:
+  the report then says whether the image is [accepted](../concepts/playbooks.md#conclusion).
 - **Results path**: Raw analyser data is accessible via dot-notation
   (for example, `results.cve.critical_count`).
 

@@ -36,7 +36,7 @@ Playbooks use a Kubernetes-style resource envelope. Every `playbook.yaml` must d
 
 | Field               | Required | Description                                                                                                                                     |
 | ------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `spec.tiers`        | no       | Compliance tier thresholds (Gold / Silver / Bronze).                                                                                            |
+| `spec.tiers`        | no       | Compliance tiers, and which of them accept an image.                                                                                            |
 | `spec.rules`        | no       | Rules: bindings of a criterion (provider + criterion slug + options).                                                                           |
 | `spec.badges`       | no       | Dynamic status badges displayed in the report header.                                                                                           |
 | `spec.presentation` | no       | Platform-neutral presentation directives (badge labels, checklists, templates) consumed by integrations (e.g. GitLab MR, GitHub PR, Backstage). |
@@ -89,6 +89,39 @@ spec:
 ```
 
 The evaluator checks tiers in the order they are defined. The first tier whose condition evaluates to truthy is assigned to the report. The `icon` is surfaced in the analyze verdict block and reports; a tier without an `icon` renders with a neutral marker.
+
+### Conclusion
+
+A tier name means something only to those who know the playbook. Mark the tiers that accept an
+image with `accepts: true`, and the report says whether the image is accepted:
+
+```yaml
+spec:
+  tiers:
+    - name: Rejected
+      condition: '!rules["cve-critical"].passed'
+    - name: Production
+      accepts: true
+      condition: rules_summary.score > 90
+    - name: To fix
+      condition: "true"
+```
+
+Each entry of `playbooks` in the report then carries a `conclusion`:
+
+| `conclusion`   | When                                                                                                                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `accepted`     | The evaluation is complete and the tier reached is marked `accepts: true`.                                                                                                               |
+| `refused`      | The evaluation is complete and the image reaches another tier, or none.                                                                                                                  |
+| `inconclusive` | The evaluation is not complete: a `critical` rule is `incomplete`, a rule of any level is in `error`, or the condition of a tier tried before the one reached could not be computed.     |
+| absent         | The playbook marks no tier. The report does not say whether the image is accepted: do not read it as accepted, nor deduce the answer from the tier name. |
+
+- An `incomplete` rule below `critical` does not prevent a conclusion. It lowers the score, as
+  a failed rule does. Give a rule the level `critical` when its data must be there.
+- A failed `critical` rule does not refuse the image by itself: the tier conditions decide. Put
+  a tier that catches it first, as `Rejected` above.
+- The built-in playbook marks no tier: which images to accept is your policy.
+- The conclusion does not change the exit code. `--fail` still follows the rules.
 
 ### Badges
 

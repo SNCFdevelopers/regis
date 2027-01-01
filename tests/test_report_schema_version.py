@@ -75,7 +75,7 @@ class TestEnsureSchemaVersion:
     def test_constant_is_seven(self):
         from regis.utils.report import REPORT_SCHEMA_VERSION
 
-        assert REPORT_SCHEMA_VERSION == 8
+        assert REPORT_SCHEMA_VERSION == 9
 
     def test_sets_when_missing(self):
         from regis.utils.report import REPORT_SCHEMA_VERSION, ensure_schema_version

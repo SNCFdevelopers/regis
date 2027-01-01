@@ -307,13 +307,14 @@
       <h2 class="section-title">Playbook results</h2>
       <table>
         <thead>
-          <tr><th>Playbook</th><th>Tier</th><th>Score</th><th>Failing rules</th></tr>
+          <tr><th>Playbook</th><th>Tier</th><th>Conclusion</th><th>Score</th><th>Failing rules</th></tr>
         </thead>
         <tbody>
           {% for pb in report.playbooks %}
           <tr>
             <td>{{ pb.playbook_name | default('—') }}{% if pb.playbook_version %} <span class="muted">{{ pb.playbook_version }}</span>{% endif %}</td>
             <td>{% if pb.tier %}{{ pb.tier_icon | default('') }} {{ pb.tier }}{% else %}—{% endif %}</td>
+            <td>{{ pb.conclusion | default('—') }}</td>
             <td>{{ pb.score | default('—') }}{% if pb.score is not none %}%{% endif %}</td>
             <td>{{ pb.rules | default([]) | rejectattr('passed') | rejectattr('status', 'equalto', 'incomplete') | list | length }}</td>
           </tr>

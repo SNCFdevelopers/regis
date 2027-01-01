@@ -163,7 +163,7 @@ def test_a_version_7_report_can_still_be_judged(run: _Run, args) -> None:
     )
     assert result.exit_code == 0, result.output
     assert "analyzing again" not in result.output
-    assert run.report["schemaVersion"] == 8
+    assert run.report["schemaVersion"] == 9
     assert [pb["playbook_name"] for pb in run.report["playbooks"]] == ["strict"]
     assert not {"playbook", "rules", "rules_summary", "tier", "badges"} & set(
         run.report

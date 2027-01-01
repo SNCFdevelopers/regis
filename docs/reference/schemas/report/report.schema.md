@@ -356,24 +356,25 @@ Must be one of:
 
 **Description:** Final playbook result produced by regis, containing metadata and analyzer results.
 
-| Property                                                 | Pattern | Type            | Deprecated | Definition | Title/Description                                                                                       |
-| -------------------------------------------------------- | ------- | --------------- | ---------- | ---------- | ------------------------------------------------------------------------------------------------------- |
-| + [playbook_name](#playbooks_items_playbook_name )       | No      | string          | No         | -          | Identifier of the playbook that was executed.                                                           |
-| - [playbook_version](#playbooks_items_playbook_version ) | No      | string or null  | No         | -          | SemVer of the playbook that produced this report.                                                       |
-| - [ruleset_hash](#playbooks_items_ruleset_hash )         | No      | string          | No         | -          | Tamper-evident sha256 fingerprint of the resolved, enforced ruleset (sha256:<hex>).                     |
-| - [source](#playbooks_items_source )                     | No      | object          | No         | -          | Where the playbook came from, when it was pulled from a registry (oci://). Absent for a local playbook. |
-| - [api_version](#playbooks_items_api_version )           | No      | string or null  | No         | -          | apiVersion of the playbook that produced this result (e.g. "regis.io/v1alpha1").                        |
-| - [sidebar](#playbooks_items_sidebar )                   | No      | object          | No         | -          | Sidebar navigation metadata for the report UI.                                                          |
-| - [version](#playbooks_items_version )                   | No      | string or null  | No         | -          | Version of regis that generated this report.                                                            |
-| - [tier](#playbooks_items_tier )                         | No      | string or null  | No         | -          | The earned tier (e.g. Gold, Silver, Bronze) based on playbook conditions.                               |
-| - [tier_id](#playbooks_items_tier_id )                   | No      | string          | No         | -          | Stable identifier of the earned tier, when the playbook declares one. Absent otherwise.                 |
-| - [badges](#playbooks_items_badges )                     | No      | array of object | No         | -          | -                                                                                                       |
-| - [rules](#playbooks_items_rules )                       | No      | array of object | No         | -          | -                                                                                                       |
-| - [rules_summary](#playbooks_items_rules_summary )       | No      | object          | No         | -          | -                                                                                                       |
-| + [score](#playbooks_items_score )                       | No      | integer         | No         | -          | Overall percentage of the playbook's rules that passed.                                                 |
-| - [links](#playbooks_items_links )                       | No      | array of object | No         | -          | External links associated with this playbook result.                                                    |
-| - [checklists](#playbooks_items_checklists )             | No      | array of object | No         | -          | Resolved checklists surfaced to downstream integrations.                                                |
-| - [templates](#playbooks_items_templates )               | No      | array of object | No         | -          | Cookiecutter templates surfaced to downstream integrations.                                             |
+| Property                                                 | Pattern | Type             | Deprecated | Definition | Title/Description                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------------------------------------- | ------- | ---------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| + [playbook_name](#playbooks_items_playbook_name )       | No      | string           | No         | -          | Identifier of the playbook that was executed.                                                                                                                                                                                                                                                                                                                                                                                                 |
+| - [playbook_version](#playbooks_items_playbook_version ) | No      | string or null   | No         | -          | SemVer of the playbook that produced this report.                                                                                                                                                                                                                                                                                                                                                                                             |
+| - [ruleset_hash](#playbooks_items_ruleset_hash )         | No      | string           | No         | -          | Tamper-evident sha256 fingerprint of the resolved, enforced ruleset (sha256:<hex>).                                                                                                                                                                                                                                                                                                                                                           |
+| - [source](#playbooks_items_source )                     | No      | object           | No         | -          | Where the playbook came from, when it was pulled from a registry (oci://). Absent for a local playbook.                                                                                                                                                                                                                                                                                                                                       |
+| - [api_version](#playbooks_items_api_version )           | No      | string or null   | No         | -          | apiVersion of the playbook that produced this result (e.g. "regis.io/v1alpha1").                                                                                                                                                                                                                                                                                                                                                              |
+| - [sidebar](#playbooks_items_sidebar )                   | No      | object           | No         | -          | Sidebar navigation metadata for the report UI.                                                                                                                                                                                                                                                                                                                                                                                                |
+| - [version](#playbooks_items_version )                   | No      | string or null   | No         | -          | Version of regis that generated this report.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| - [tier](#playbooks_items_tier )                         | No      | string or null   | No         | -          | The earned tier (e.g. Gold, Silver, Bronze) based on playbook conditions.                                                                                                                                                                                                                                                                                                                                                                     |
+| - [tier_id](#playbooks_items_tier_id )                   | No      | string           | No         | -          | Stable identifier of the earned tier, when the playbook declares one. Absent otherwise.                                                                                                                                                                                                                                                                                                                                                       |
+| - [conclusion](#playbooks_items_conclusion )             | No      | enum (of string) | No         | -          | Whether the playbook accepts the image. accepted: the evaluation is complete and the tier reached accepts. refused: it is complete and no accepting tier is reached. inconclusive: it is not complete (a critical rule is incomplete, a rule is in error, or a tier condition could not be computed). Absent when the playbook marks no tier with accepts: the report then does not say whether the image is accepted. Since schemaVersion 9. |
+| - [badges](#playbooks_items_badges )                     | No      | array of object  | No         | -          | -                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| - [rules](#playbooks_items_rules )                       | No      | array of object  | No         | -          | -                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| - [rules_summary](#playbooks_items_rules_summary )       | No      | object           | No         | -          | -                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| + [score](#playbooks_items_score )                       | No      | integer          | No         | -          | Overall percentage of the playbook's rules that passed.                                                                                                                                                                                                                                                                                                                                                                                       |
+| - [links](#playbooks_items_links )                       | No      | array of object  | No         | -          | External links associated with this playbook result.                                                                                                                                                                                                                                                                                                                                                                                          |
+| - [checklists](#playbooks_items_checklists )             | No      | array of object  | No         | -          | Resolved checklists surfaced to downstream integrations.                                                                                                                                                                                                                                                                                                                                                                                      |
+| - [templates](#playbooks_items_templates )               | No      | array of object  | No         | -          | Cookiecutter templates surfaced to downstream integrations.                                                                                                                                                                                                                                                                                                                                                                                   |
 
 #### <a name="playbooks_items_playbook_name"></a>8.1.1. Property `playbook_name`
 
@@ -556,7 +557,20 @@ Specific value: `true`
 
 **Description:** Stable identifier of the earned tier, when the playbook declares one. Absent otherwise.
 
-#### <a name="playbooks_items_badges"></a>8.1.10. Property `badges`
+#### <a name="playbooks_items_conclusion"></a>8.1.10. Property `conclusion`
+
+|          |                    |
+| -------- | ------------------ |
+| **Type** | `enum (of string)` |
+
+**Description:** Whether the playbook accepts the image. accepted: the evaluation is complete and the tier reached accepts. refused: it is complete and no accepting tier is reached. inconclusive: it is not complete (a critical rule is incomplete, a rule is in error, or a tier condition could not be computed). Absent when the playbook marks no tier with accepts: the report then does not say whether the image is accepted. Since schemaVersion 9.
+
+Must be one of:
+* "accepted"
+* "refused"
+* "inconclusive"
+
+#### <a name="playbooks_items_badges"></a>8.1.11. Property `badges`
 
 |          |                   |
 | -------- | ----------------- |
@@ -574,7 +588,7 @@ Specific value: `true`
 | --------------------------------------------- | ----------- |
 | [badges items](#playbooks_items_badges_items) | -           |
 
-##### <a name="playbooks_items_badges_items"></a>8.1.10.1. badges items
+##### <a name="playbooks_items_badges_items"></a>8.1.11.1. badges items
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -589,7 +603,7 @@ Specific value: `true`
 | + [class](#playbooks_items_badges_items_class ) | No      | enum (of string) | No         | -          | Visual style indicator.                            |
 | - [label](#playbooks_items_badges_items_label ) | No      | string           | No         | -          | The full label string (scope or scope: value).     |
 
-###### <a name="playbooks_items_badges_items_slug"></a>8.1.10.1.1. Property `slug`
+###### <a name="playbooks_items_badges_items_slug"></a>8.1.11.1.1. Property `slug`
 
 |          |          |
 | -------- | -------- |
@@ -597,7 +611,7 @@ Specific value: `true`
 
 **Description:** Unique identifier for the badge.
 
-###### <a name="playbooks_items_badges_items_scope"></a>8.1.10.1.2. Property `scope`
+###### <a name="playbooks_items_badges_items_scope"></a>8.1.11.1.2. Property `scope`
 
 |          |          |
 | -------- | -------- |
@@ -605,7 +619,7 @@ Specific value: `true`
 
 **Description:** Domain of the badge (e.g., 'security', 'hygiene').
 
-###### <a name="playbooks_items_badges_items_value"></a>8.1.10.1.3. Property `value`
+###### <a name="playbooks_items_badges_items_value"></a>8.1.11.1.3. Property `value`
 
 |          |                  |
 | -------- | ---------------- |
@@ -613,7 +627,7 @@ Specific value: `true`
 
 **Description:** Display value or grade (e.g., 'A', '95%').
 
-###### <a name="playbooks_items_badges_items_class"></a>8.1.10.1.4. Property `class`
+###### <a name="playbooks_items_badges_items_class"></a>8.1.11.1.4. Property `class`
 
 |          |                    |
 | -------- | ------------------ |
@@ -627,7 +641,7 @@ Must be one of:
 * "error"
 * "information"
 
-###### <a name="playbooks_items_badges_items_label"></a>8.1.10.1.5. Property `label`
+###### <a name="playbooks_items_badges_items_label"></a>8.1.11.1.5. Property `label`
 
 |          |          |
 | -------- | -------- |
@@ -635,7 +649,7 @@ Must be one of:
 
 **Description:** The full label string (scope or scope: value).
 
-#### <a name="playbooks_items_rules"></a>8.1.11. Property `rules`
+#### <a name="playbooks_items_rules"></a>8.1.12. Property `rules`
 
 |          |                   |
 | -------- | ----------------- |
@@ -653,7 +667,7 @@ Must be one of:
 | ------------------------------------------- | ----------- |
 | [rules items](#playbooks_items_rules_items) | -           |
 
-##### <a name="playbooks_items_rules_items"></a>8.1.11.1. rules items
+##### <a name="playbooks_items_rules_items"></a>8.1.12.1. rules items
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -676,7 +690,7 @@ Must be one of:
 | - [missing_keys](#playbooks_items_rules_items_missing_keys ) | No      | array of string  | No         | -          | Data keys the condition needed but could not read. Empty unless status is incomplete.                                                                                                                   |
 | - [error](#playbooks_items_rules_items_error )               | No      | string           | No         | -          | Why the condition could not be computed. Present only when status is error.                                                                                                                             |
 
-###### <a name="playbooks_items_rules_items_slug"></a>8.1.11.1.1. Property `slug`
+###### <a name="playbooks_items_rules_items_slug"></a>8.1.12.1.1. Property `slug`
 
 |          |          |
 | -------- | -------- |
@@ -684,7 +698,7 @@ Must be one of:
 
 **Description:** Unique identifier for the rule.
 
-###### <a name="playbooks_items_rules_items_description"></a>8.1.11.1.2. Property `description`
+###### <a name="playbooks_items_rules_items_description"></a>8.1.12.1.2. Property `description`
 
 |          |          |
 | -------- | -------- |
@@ -692,7 +706,7 @@ Must be one of:
 
 **Description:** Human-readable name of the rule.
 
-###### <a name="playbooks_items_rules_items_level"></a>8.1.11.1.3. Property `level`
+###### <a name="playbooks_items_rules_items_level"></a>8.1.12.1.3. Property `level`
 
 |          |          |
 | -------- | -------- |
@@ -700,7 +714,7 @@ Must be one of:
 
 **Description:** Severity level of the rule (e.g. critical, warning, info). Distinct from the playbook tier.
 
-###### <a name="playbooks_items_rules_items_tags"></a>8.1.11.1.4. Property `tags`
+###### <a name="playbooks_items_rules_items_tags"></a>8.1.12.1.4. Property `tags`
 
 |          |                   |
 | -------- | ----------------- |
@@ -720,13 +734,13 @@ Must be one of:
 | ----------------------------------------------------- | ----------- |
 | [tags items](#playbooks_items_rules_items_tags_items) | -           |
 
-###### <a name="playbooks_items_rules_items_tags_items"></a>8.1.11.1.4.1. tags items
+###### <a name="playbooks_items_rules_items_tags_items"></a>8.1.12.1.4.1. tags items
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="playbooks_items_rules_items_passed"></a>8.1.11.1.5. Property `passed`
+###### <a name="playbooks_items_rules_items_passed"></a>8.1.12.1.5. Property `passed`
 
 |          |           |
 | -------- | --------- |
@@ -734,7 +748,7 @@ Must be one of:
 
 **Description:** Whether the rule criteria were met.
 
-###### <a name="playbooks_items_rules_items_status"></a>8.1.11.1.6. Property `status`
+###### <a name="playbooks_items_rules_items_status"></a>8.1.12.1.6. Property `status`
 
 |          |                    |
 | -------- | ------------------ |
@@ -748,7 +762,7 @@ Must be one of:
 * "incomplete"
 * "error"
 
-###### <a name="playbooks_items_rules_items_message"></a>8.1.11.1.7. Property `message`
+###### <a name="playbooks_items_rules_items_message"></a>8.1.12.1.7. Property `message`
 
 |          |          |
 | -------- | -------- |
@@ -756,7 +770,7 @@ Must be one of:
 
 **Description:** Reasoning or details for the rule result.
 
-###### <a name="playbooks_items_rules_items_analyzers"></a>8.1.11.1.8. Property `analyzers`
+###### <a name="playbooks_items_rules_items_analyzers"></a>8.1.12.1.8. Property `analyzers`
 
 |          |                   |
 | -------- | ----------------- |
@@ -776,13 +790,13 @@ Must be one of:
 | --------------------------------------------------------------- | ----------- |
 | [analyzers items](#playbooks_items_rules_items_analyzers_items) | -           |
 
-###### <a name="playbooks_items_rules_items_analyzers_items"></a>8.1.11.1.8.1. analyzers items
+###### <a name="playbooks_items_rules_items_analyzers_items"></a>8.1.12.1.8.1. analyzers items
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="playbooks_items_rules_items_criterion"></a>8.1.11.1.9. Property `criterion`
+###### <a name="playbooks_items_rules_items_criterion"></a>8.1.12.1.9. Property `criterion`
 
 |          |          |
 | -------- | -------- |
@@ -790,7 +804,7 @@ Must be one of:
 
 **Description:** Slug of the criterion template this rule instantiated, when applicable.
 
-###### <a name="playbooks_items_rules_items_observed"></a>8.1.11.1.10. Property `observed`
+###### <a name="playbooks_items_rules_items_observed"></a>8.1.12.1.10. Property `observed`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -799,7 +813,7 @@ Must be one of:
 
 **Description:** Image facts the rule's condition read, keyed by dotted path (results.* or request.*). Large lists and objects are summarized.
 
-###### <a name="playbooks_items_rules_items_threshold"></a>8.1.11.1.11. Property `threshold`
+###### <a name="playbooks_items_rules_items_threshold"></a>8.1.12.1.11. Property `threshold`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -808,7 +822,7 @@ Must be one of:
 
 **Description:** Rule parameters the condition read, keyed by parameter name. Empty when the condition hard-codes its threshold.
 
-###### <a name="playbooks_items_rules_items_missing_keys"></a>8.1.11.1.12. Property `missing_keys`
+###### <a name="playbooks_items_rules_items_missing_keys"></a>8.1.12.1.12. Property `missing_keys`
 
 |          |                   |
 | -------- | ----------------- |
@@ -828,13 +842,13 @@ Must be one of:
 | --------------------------------------------------------------------- | ----------- |
 | [missing_keys items](#playbooks_items_rules_items_missing_keys_items) | -           |
 
-###### <a name="playbooks_items_rules_items_missing_keys_items"></a>8.1.11.1.12.1. missing_keys items
+###### <a name="playbooks_items_rules_items_missing_keys_items"></a>8.1.12.1.12.1. missing_keys items
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="playbooks_items_rules_items_error"></a>8.1.11.1.13. Property `error`
+###### <a name="playbooks_items_rules_items_error"></a>8.1.12.1.13. Property `error`
 
 |          |          |
 | -------- | -------- |
@@ -842,7 +856,7 @@ Must be one of:
 
 **Description:** Why the condition could not be computed. Present only when status is error.
 
-#### <a name="playbooks_items_rules_summary"></a>8.1.12. Property `rules_summary`
+#### <a name="playbooks_items_rules_summary"></a>8.1.13. Property `rules_summary`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -856,7 +870,7 @@ Must be one of:
 | + [passed](#playbooks_items_rules_summary_passed ) | No      | array of string | No         | -          | -                 |
 | - [by_tag](#playbooks_items_rules_summary_by_tag ) | No      | object          | No         | -          | -                 |
 
-##### <a name="playbooks_items_rules_summary_score"></a>8.1.12.1. Property `score`
+##### <a name="playbooks_items_rules_summary_score"></a>8.1.13.1. Property `score`
 
 |          |           |
 | -------- | --------- |
@@ -867,7 +881,7 @@ Must be one of:
 | **Minimum**  | &ge; 0   |
 | **Maximum**  | &le; 100 |
 
-##### <a name="playbooks_items_rules_summary_total"></a>8.1.12.2. Property `total`
+##### <a name="playbooks_items_rules_summary_total"></a>8.1.13.2. Property `total`
 
 |          |                   |
 | -------- | ----------------- |
@@ -885,13 +899,13 @@ Must be one of:
 | --------------------------------------------------------- | ----------- |
 | [total items](#playbooks_items_rules_summary_total_items) | -           |
 
-###### <a name="playbooks_items_rules_summary_total_items"></a>8.1.12.2.1. total items
+###### <a name="playbooks_items_rules_summary_total_items"></a>8.1.13.2.1. total items
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-##### <a name="playbooks_items_rules_summary_passed"></a>8.1.12.3. Property `passed`
+##### <a name="playbooks_items_rules_summary_passed"></a>8.1.13.3. Property `passed`
 
 |          |                   |
 | -------- | ----------------- |
@@ -909,13 +923,13 @@ Must be one of:
 | ----------------------------------------------------------- | ----------- |
 | [passed items](#playbooks_items_rules_summary_passed_items) | -           |
 
-###### <a name="playbooks_items_rules_summary_passed_items"></a>8.1.12.3.1. passed items
+###### <a name="playbooks_items_rules_summary_passed_items"></a>8.1.13.3.1. passed items
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-##### <a name="playbooks_items_rules_summary_by_tag"></a>8.1.12.4. Property `by_tag`
+##### <a name="playbooks_items_rules_summary_by_tag"></a>8.1.13.4. Property `by_tag`
 
 |                           |                                                                                                                                   |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -926,7 +940,7 @@ Must be one of:
 | ----------------------------------------------------------------- | ------- | ------ | ---------- | ---------- | ----------------- |
 | - [](#playbooks_items_rules_summary_by_tag_additionalProperties ) | No      | object | No         | -          | -                 |
 
-###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties"></a>8.1.12.4.1. Property `additionalProperties`
+###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties"></a>8.1.13.4.1. Property `additionalProperties`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -939,7 +953,7 @@ Must be one of:
 | + [passed_rules](#playbooks_items_rules_summary_by_tag_additionalProperties_passed_rules ) | No      | array of string | No         | -          | -                 |
 | + [score](#playbooks_items_rules_summary_by_tag_additionalProperties_score )               | No      | integer         | No         | -          | -                 |
 
-###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties_rules"></a>8.1.12.4.1.1. Property `rules`
+###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties_rules"></a>8.1.13.4.1.1. Property `rules`
 
 |          |                   |
 | -------- | ----------------- |
@@ -957,13 +971,13 @@ Must be one of:
 | ------------------------------------------------------------------------------------- | ----------- |
 | [rules items](#playbooks_items_rules_summary_by_tag_additionalProperties_rules_items) | -           |
 
-###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties_rules_items"></a>8.1.12.4.1.1.1. rules items
+###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties_rules_items"></a>8.1.13.4.1.1.1. rules items
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties_passed_rules"></a>8.1.12.4.1.2. Property `passed_rules`
+###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties_passed_rules"></a>8.1.13.4.1.2. Property `passed_rules`
 
 |          |                   |
 | -------- | ----------------- |
@@ -981,13 +995,13 @@ Must be one of:
 | --------------------------------------------------------------------------------------------------- | ----------- |
 | [passed_rules items](#playbooks_items_rules_summary_by_tag_additionalProperties_passed_rules_items) | -           |
 
-###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties_passed_rules_items"></a>8.1.12.4.1.2.1. passed_rules items
+###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties_passed_rules_items"></a>8.1.13.4.1.2.1. passed_rules items
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties_score"></a>8.1.12.4.1.3. Property `score`
+###### <a name="playbooks_items_rules_summary_by_tag_additionalProperties_score"></a>8.1.13.4.1.3. Property `score`
 
 |          |           |
 | -------- | --------- |
@@ -998,7 +1012,7 @@ Must be one of:
 | **Minimum**  | &ge; 0   |
 | **Maximum**  | &le; 100 |
 
-#### <a name="playbooks_items_score"></a>8.1.13. Property `score`
+#### <a name="playbooks_items_score"></a>8.1.14. Property `score`
 
 |          |           |
 | -------- | --------- |
@@ -1011,7 +1025,7 @@ Must be one of:
 | **Minimum**  | &ge; 0   |
 | **Maximum**  | &le; 100 |
 
-#### <a name="playbooks_items_links"></a>8.1.14. Property `links`
+#### <a name="playbooks_items_links"></a>8.1.15. Property `links`
 
 |          |                   |
 | -------- | ----------------- |
@@ -1031,7 +1045,7 @@ Must be one of:
 | ------------------------------------------- | ----------- |
 | [links items](#playbooks_items_links_items) | -           |
 
-##### <a name="playbooks_items_links_items"></a>8.1.14.1. links items
+##### <a name="playbooks_items_links_items"></a>8.1.15.1. links items
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -1043,7 +1057,7 @@ Must be one of:
 | + [label](#playbooks_items_links_items_label ) | No      | string | No         | -          | Display label for the link. |
 | + [url](#playbooks_items_links_items_url )     | No      | string | No         | -          | Target URL.                 |
 
-###### <a name="playbooks_items_links_items_label"></a>8.1.14.1.1. Property `label`
+###### <a name="playbooks_items_links_items_label"></a>8.1.15.1.1. Property `label`
 
 |          |          |
 | -------- | -------- |
@@ -1051,7 +1065,7 @@ Must be one of:
 
 **Description:** Display label for the link.
 
-###### <a name="playbooks_items_links_items_url"></a>8.1.14.1.2. Property `url`
+###### <a name="playbooks_items_links_items_url"></a>8.1.15.1.2. Property `url`
 
 |          |          |
 | -------- | -------- |
@@ -1059,7 +1073,7 @@ Must be one of:
 
 **Description:** Target URL.
 
-#### <a name="playbooks_items_checklists"></a>8.1.15. Property `checklists`
+#### <a name="playbooks_items_checklists"></a>8.1.16. Property `checklists`
 
 |          |                   |
 | -------- | ----------------- |
@@ -1079,7 +1093,7 @@ Must be one of:
 | ----------------------------------------------------- | ----------- |
 | [checklists items](#playbooks_items_checklists_items) | -           |
 
-##### <a name="playbooks_items_checklists_items"></a>8.1.15.1. checklists items
+##### <a name="playbooks_items_checklists_items"></a>8.1.16.1. checklists items
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -1091,7 +1105,7 @@ Must be one of:
 | + [title](#playbooks_items_checklists_items_title ) | No      | string          | No         | -          | Display title for the checklist. |
 | + [items](#playbooks_items_checklists_items_items ) | No      | array of object | No         | -          | -                                |
 
-###### <a name="playbooks_items_checklists_items_title"></a>8.1.15.1.1. Property `title`
+###### <a name="playbooks_items_checklists_items_title"></a>8.1.16.1.1. Property `title`
 
 |          |          |
 | -------- | -------- |
@@ -1099,7 +1113,7 @@ Must be one of:
 
 **Description:** Display title for the checklist.
 
-###### <a name="playbooks_items_checklists_items_items"></a>8.1.15.1.2. Property `items`
+###### <a name="playbooks_items_checklists_items_items"></a>8.1.16.1.2. Property `items`
 
 |          |                   |
 | -------- | ----------------- |
@@ -1117,7 +1131,7 @@ Must be one of:
 | ------------------------------------------------------------ | ----------- |
 | [items items](#playbooks_items_checklists_items_items_items) | -           |
 
-###### <a name="playbooks_items_checklists_items_items_items"></a>8.1.15.1.2.1. items items
+###### <a name="playbooks_items_checklists_items_items_items"></a>8.1.16.1.2.1. items items
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -1129,19 +1143,19 @@ Must be one of:
 | + [label](#playbooks_items_checklists_items_items_items_label )     | No      | string  | No         | -          | -                 |
 | + [checked](#playbooks_items_checklists_items_items_items_checked ) | No      | boolean | No         | -          | -                 |
 
-###### <a name="playbooks_items_checklists_items_items_items_label"></a>8.1.15.1.2.1.1. Property `label`
+###### <a name="playbooks_items_checklists_items_items_items_label"></a>8.1.16.1.2.1.1. Property `label`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="playbooks_items_checklists_items_items_items_checked"></a>8.1.15.1.2.1.2. Property `checked`
+###### <a name="playbooks_items_checklists_items_items_items_checked"></a>8.1.16.1.2.1.2. Property `checked`
 
 |          |           |
 | -------- | --------- |
 | **Type** | `boolean` |
 
-#### <a name="playbooks_items_templates"></a>8.1.16. Property `templates`
+#### <a name="playbooks_items_templates"></a>8.1.17. Property `templates`
 
 |          |                   |
 | -------- | ----------------- |
@@ -1161,7 +1175,7 @@ Must be one of:
 | --------------------------------------------------- | ----------- |
 | [templates items](#playbooks_items_templates_items) | -           |
 
-##### <a name="playbooks_items_templates_items"></a>8.1.16.1. templates items
+##### <a name="playbooks_items_templates_items"></a>8.1.17.1. templates items
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
@@ -1179,39 +1193,39 @@ Must be one of:
 | [item 0](#playbooks_items_templates_items_anyOf_i0) |
 | [item 1](#playbooks_items_templates_items_anyOf_i1) |
 
-###### <a name="playbooks_items_templates_items_anyOf_i0"></a>8.1.16.1.1. Property `item 0`
+###### <a name="playbooks_items_templates_items_anyOf_i0"></a>8.1.17.1.1. Property `item 0`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
 | **Type**                  | `object`                                                                    |
 | **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
 
-###### <a name="autogenerated_heading_2"></a>8.1.16.1.1.1. The following properties are required
+###### <a name="autogenerated_heading_2"></a>8.1.17.1.1.1. The following properties are required
 * url
 
-###### <a name="playbooks_items_templates_items_anyOf_i1"></a>8.1.16.1.2. Property `item 1`
+###### <a name="playbooks_items_templates_items_anyOf_i1"></a>8.1.17.1.2. Property `item 1`
 
 |                           |                                                                             |
 | ------------------------- | --------------------------------------------------------------------------- |
 | **Type**                  | `object`                                                                    |
 | **Additional properties** | ![Any type: allowed](https://img.shields.io/badge/Any%20type-allowed-green) |
 
-###### <a name="autogenerated_heading_3"></a>8.1.16.1.2.1. The following properties are required
+###### <a name="autogenerated_heading_3"></a>8.1.17.1.2.1. The following properties are required
 * package
 
-###### <a name="playbooks_items_templates_items_url"></a>8.1.16.1.3. Property `url`
+###### <a name="playbooks_items_templates_items_url"></a>8.1.17.1.3. Property `url`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="playbooks_items_templates_items_package"></a>8.1.16.1.4. Property `package`
+###### <a name="playbooks_items_templates_items_package"></a>8.1.17.1.4. Property `package`
 
 |          |          |
 | -------- | -------- |
 | **Type** | `string` |
 
-###### <a name="playbooks_items_templates_items_directory"></a>8.1.16.1.5. Property `directory`
+###### <a name="playbooks_items_templates_items_directory"></a>8.1.17.1.5. Property `directory`
 
 |          |          |
 | -------- | -------- |

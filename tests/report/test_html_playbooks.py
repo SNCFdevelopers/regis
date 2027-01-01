@@ -25,6 +25,7 @@ def test_shows_playbook_name_version_and_tier() -> None:
                     "playbook_version": "1.2.0",
                     "tier": "quarantine",
                     "tier_icon": "🚫",
+                    "conclusion": "refused",
                     "score": 40,
                     "rules": [{"passed": False}, {"passed": True}],
                 }
@@ -35,6 +36,7 @@ def test_shows_playbook_name_version_and_tier() -> None:
     assert "pilot-sncf" in table
     assert "1.2.0" in table
     assert "quarantine" in table
+    assert "refused" in table
     assert "—" not in table
 
 
